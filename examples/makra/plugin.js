@@ -17,7 +17,7 @@ hejka.on("command", async (c) => {
   await hejka.insertText(c.account, c.jid, text);
 });
 
-hejka.filter("outgoing", (msg) => {
+hejka.filter("send", (msg) => {
   const trimmed = (msg.text || "").trim();
   if (trimmed === "/m1" || trimmed === "/m2" || trimmed === "/m3") {
     const text = macroText(trimmed.slice(1));
