@@ -54,3 +54,59 @@ cargo test -p hejka-wasm
    ```
 
 Szczegółowy przykład implementacji znajdziesz w [crates/hejka-net-demo/src/lib.rs](crates/hejka-net-demo/src/lib.rs), a pełną obsługę po stronie hosta w [crates/hejka-wasm/src/session.rs](crates/hejka-wasm/src/session.rs).
+
+## Tworzenie własnej prostej wtyczki (krok po kroku)
+
+1. **Utwórz nowy projekt Rust:**
+   ```bash
+   cargo new --lib moja-wtyczka
+   cd moja-wtyczka
+   ```
+
+2. **Skonfiguruj `Cargo.toml` jako bibliotekę `cdylib`:**
+   ```toml
+   [package]
+   name = "moja-wtyczka"
+   version = "0.1.0"
+   edition = "2024"
+
+   [lib]
+   crate-type = ["cdylib"]
+
+   [dependencies]
+   serde_json = "1"
+   ```
+
+3. **Zaimplementuj obsługę zdarzeń w `src/lib.rs`:**
+   Wtyczka utrzymuje swój stan i na każdą wiadomość wejściową (`start` lub `event`) zwraca tablicę akcji JSON, np.:
+   ```rust
+   use serde_json::{Value, json};
+
+   pub fn handle(msg: &Value) -> Vec<Value> {
+       match msg.get("type").and_then(Value::as_str) {
+           Some("start") => vec![],
+           Some("event") => {
+               let name = msg.get("name").and_then(Value::as_str).unwrap_or("");
+               if name == "connect" {
+                   vec![json!({
+                       "api": 2,
+                       "type": "action",
+                       "name": "connection",
+                       "args": { "state": "connected" }
+                   })]
+               } else {
+                   vec![]
+               }
+           }
+           _ => vec![],
+       }
+   }
+   ```
+   Pełny wzorzec (wraz z obsługą gniazd TCP/TLS i buforowaniem) znajduje się w [crates/hejka-net-demo/src/lib.rs](crates/hejka-net-demo/src/lib.rs).
+
+4. **Zbuduj moduł `.wasm`:**
+   ```bash
+   cargo build --target wasm32-unknown-unknown --release
+   ```
+   Wynikowy plik znajdziesz w `target/wasm32-unknown-unknown/release/moja_wtyczka.wasm`.
+
