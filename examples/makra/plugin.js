@@ -8,8 +8,8 @@ function macroText(id) {
 }
 
 hejka.on("command", async (c) => {
-  if (c.id !== "m1" && c.id !== "m2" && c.id !== "m3") return;
-  const text = macroText(c.id);
+  if (c.command !== "m1" && c.command !== "m2" && c.command !== "m3") return;
+  const text = macroText(c.command);
   if (!text) {
     await hejka.notify("To makro jest puste. Ustaw je w opcjach wtyczki.", "Makra");
     return;
