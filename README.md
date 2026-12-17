@@ -73,6 +73,9 @@ Opis i przykłady odpowiadają programowi Hejka IM **0.9.7** (API wtyczek 3). Wt
 wersję API, której używa; program obsługuje API 1, 2 i 3. Funkcje dodane w późniejszych wersjach programu są
 w opisie oznaczone („od 0.9.6” itd.).
 
+Wersję programu i API w tym pliku, `tools/pack-addon.py` i kod `examples/przekaznik/src/lib.rs` uzupełnia
+z programu jego `tools/sync-sdk.py` – zmieniaj je w repozytorium programu.
+
 ## Zmiana opisu API
 
 Źródłem jest `docs/WTYCZKI.md`; po zmianie: `python3 -I tools/sdk-site.py` (nie edytuj `docs/sdk.html` ręcznie).
