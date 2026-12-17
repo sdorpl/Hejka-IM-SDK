@@ -14,8 +14,9 @@ hejka.on("command", async (c) => {
     await hejka.notify("To makro jest puste. Ustaw je w opcjach wtyczki.", "Makra");
     return;
   }
+  const account = String(c.account || "").split("/")[0];
   const jid = String(c.jid || "").split("/")[0];
-  await hejka.insertText(c.account, jid, text);
+  await hejka.insertText(account, jid, text);
 });
 
 hejka.filter("send", (msg) => {
