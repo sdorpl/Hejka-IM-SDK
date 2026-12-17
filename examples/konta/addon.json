@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "kind": "plugin",
+  "id": "konta",
+  "name": "Konta i uwaga",
+  "version": "1.0",
+  "author": "Hejka IM",
+  "description": "Przykładowa wtyczka API 3: pokazuje konta programu (adres, sieć, połączenie, stan, gotowość listy), zapisuje w dzienniku wczytanie listy i zmiany nazw i grup kontaktów, powiadamia o prośbach o uwagę i sama prosi kontakt o uwagę z menu kontaktu.",
+  "license": "CC0-1.0",
+  "plugin": {
+    "api": 3,
+    "script": "plugin.js",
+    "permissions": ["status.read", "contacts.read", "messages.read", "messages.send", "notify"],
+    "commands": [
+      { "id": "konta", "label": "Konta programu", "place": "program" },
+      { "id": "uwaga", "label": "Poproś o uwagę (wtyczka)", "place": "contact" }
+    ]
+  }
+}

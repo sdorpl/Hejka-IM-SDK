@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "kind": "plugin",
+  "id": "zaczep-pytanie",
+  "name": "Zaczepy – pytanie",
+  "version": "1.0",
+  "author": "Hejka IM",
+  "description": "Przykładowa wtyczka API 3 (para z „Zaczepy – odpowiedź”): polecenie w menu Program wysyła innym wtyczkom wiadomość „przyklad/ping” i czeka na „przyklad/pong”.",
+  "license": "CC0-1.0",
+  "plugin": {
+    "api": 3,
+    "script": "plugin.js",
+    "permissions": [],
+    "commands": [
+      { "id": "ping", "label": "Zapytaj inne wtyczki", "place": "program" }
+    ]
+  }
+}

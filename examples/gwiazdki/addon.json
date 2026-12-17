@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "kind": "plugin",
+  "id": "gwiazdki",
+  "name": "Gwiazdki",
+  "version": "1.0",
+  "author": "Hejka IM",
+  "description": "Przykładowa wtyczka API 3: oznacza gwiazdką kontakty zaznaczone na liście (Ctrl+klik) albo jeden kontakt z jego menu, liczy znaki zaznaczonego tekstu w oknie rozmowy. Polecenia mają własne ikony, a polecenia gwiazdek są w podmenu.",
+  "license": "CC0-1.0",
+  "plugin": {
+    "api": 3,
+    "script": "plugin.js",
+    "permissions": ["contacts.read", "notify", "storage"],
+    "icons": { "gwiazdka": "ikony/gwiazdka.svg", "licz": "ikony/licz.svg" },
+    "commands": [
+      { "id": "oznacz", "label": "Oznacz gwiazdką", "place": "contacts", "icon": "gwiazdka", "group": "Gwiazdki" },
+      { "id": "zdejmij", "label": "Usuń gwiazdkę", "place": "contacts", "group": "Gwiazdki" },
+      { "id": "pokaz", "label": "Kontakty z gwiazdką", "place": "program", "icon": "gwiazdka" },
+      { "id": "licz", "label": "Policz znaki", "place": "text", "icon": "licz" }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "kind": "plugin",
+  "id": "niewyslane",
+  "name": "Niewysłane",
+  "version": "1.0",
+  "author": "Hejka IM",
+  "description": "Przykładowa wtyczka API 3: zapamiętuje tekst, który został w polu pisania zamykanej karty. Gdy rozmowa wróci, przypomina o nim wierszem informacji i znaczkiem przy karcie, a przycisk w oknie rozmów wstawia go z powrotem.",
+  "license": "CC0-1.0",
+  "plugin": {
+    "api": 3,
+    "script": "plugin.js",
+    "permissions": ["tabs.read", "tabs.write", "messages.read", "chat.info", "chat.insert", "storage"],
+    "icons": { "notatka": "ikony/notatka.svg" },
+    "commands": [
+      { "id": "przywroc", "label": "Przywróć niewysłany tekst", "place": "chat" }
+    ]
+  }
+}

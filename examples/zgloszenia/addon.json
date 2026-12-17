@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "kind": "plugin",
+  "id": "zgloszenia",
+  "name": "Numery zgłoszeń",
+  "version": "1.0",
+  "author": "Hejka IM",
+  "description": "Przykładowa wtyczka API 3: w rozmowach zamienia numery zgłoszeń („#1234”) i strony wiki („wiki:Hasło”) na odnośniki do serwisu projektu. Wzorce i adresy podaje opis wtyczki – skrypt nie widzi wiadomości.",
+  "license": "CC0-1.0",
+  "plugin": {
+    "api": 3,
+    "script": "plugin.js",
+    "permissions": ["http"],
+    "http": ["zgloszenia.hejka.example", "wiki.hejka.example"],
+    "links": [
+      { "pattern": "#{liczba}", "url": "https://zgloszenia.hejka.example/{liczba}" },
+      { "pattern": "wiki:{slowo}", "url": "https://wiki.hejka.example/{slowo}" }
+    ]
+  }
+}

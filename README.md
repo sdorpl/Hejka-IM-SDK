@@ -1,131 +1,80 @@
 # Hejka IM SDK
 
-SDK oraz środowisko uruchomieniowe (runner WASM) do tworzenia wtyczek protokołowych dla komunikatora **Hejka IM**.
+Wszystko, czego potrzeba do pisania **wtyczek** do komunikatora [Hejka IM](https://github.com/sdorpl/hejka-im) –
+bez znajomości i bez pobierania kodu programu. Wtyczka rozmawia z programem wyłącznie komunikatami JSON
+opisanymi w `docs/WTYCZKI.md`; nie ma plików nagłówkowych ani bibliotek programu do dołączania.
 
-## Czy potrzebne są pliki nagłówkowe?
+Licencja: GPL-3.0-or-later (`LICENSE`).
 
-**Nie.** Wtyczki do Hejka IM są modułami **WebAssembly (`wasm32-unknown-unknown`)** i komunikują się z hostem (`hejka-wasm`) za pomocą komunikatów JSON przekazywanych przez pamięć WASM (bez FFI C/C++ i bez plików `.h`).
+## Co jest w repozytorium
 
-## Struktura repozytorium
+| Ścieżka | Zawartość |
+|---|---|
+| `docs/WTYCZKI.md` | pełny opis API wtyczek (API 1–3): `addon.json`, uprawnienia, zdarzenia, akcje, limity, wtyczki protokołowe WASM |
+| `docs/sdk.html` | ten sam opis jako strona z indeksem wszystkich zdarzeń i akcji (otwórz w przeglądarce) |
+| `docs/PACZKA.md` | paczka `.hjk` i wspólne pola `addon.json` |
+| `examples/` | działające przykłady – wtyczki JS (API 1–3) i wtyczki protokołowe WASM w Ruście |
+| `tools/pack-addon.py` | pakowanie katalogu dodatku w paczkę `.hjk` |
+| `tools/sdk-site.py` | generowanie `docs/sdk.html` z `docs/WTYCZKI.md` (`--check` – czy aktualna) |
 
-- `crates/hejka-net-demo` – przykładowa wtyczka protokołowa („Przekaźnik”), gotowy wzór dla twórców.
-- `crates/hejka-wasm` – wykonawca wtyczek WASM (host `wasmi`, obsługa gniazd TCP/TLS, WebSocket, zegarów, sesji konta i testy integracyjne).
-- `crates/hejka-core` – współdzielone typy i logika rdzenia Hejka IM.
-- `crates/hejka-xmpp` – warstwa sieciowa / transportowa używana przez hosta.
+## Dwa rodzaje wtyczek
 
-## Wymagania
+**Wtyczka JS** – skrypt `plugin.js` uruchamiany przez program w osobnym wątku (Web Worker), z dostępem do
+obiektu `hejka` w granicach uprawnień z `addon.json`: polecenia w menu, filtry wiadomości, powiadomienia,
+karty rozmów, dane kontaktów, własne rozszerzenia XMPP i inne. Nie trzeba nic kompilować.
 
-- Rust (MSRV `1.88`, edition `2024`)
-- Target WASM:
-  ```bash
-  rustup target add wasm32-unknown-unknown
-  ```
+**Wtyczka protokołowa (WASM)** – moduł `.wasm` (cel `wasm32-unknown-unknown`) dodający do Hejki **inną sieć**
+(jak dodatki GG, IRC, Discord). Program uruchamia osobną instancję modułu dla każdego konta tej sieci,
+podaje mu zdarzenia (`start`, `connect`, dane z gniazda, zegary…) i wykonuje zwrócone akcje (otwarcie gniazda,
+wiadomość przychodząca, lista kontaktów…). Moduł eksportuje `hejka_alloc` i `hejka_message` i importuje
+`hejka.send` – szczegóły w `docs/WTYCZKI.md`, „Wtyczki protokołowe (WASM)”.
 
-## Szybki start
+## Przykłady
 
-### 1. Zbuduj przykładową wtyczkę do WASM
+| Katalog | Rodzaj | Co pokazuje |
+|---|---|---|
+| `examples/autoodpowiedz` | JS, API 1 | autoodpowiedź w stanie „Nieobecny”, polecenia w menu |
+| `examples/statystyki` | JS, API 2 | licznik wiadomości, karta w oknie rozmów |
+| `examples/skroty` | JS, API 2 | filtry wiadomości – rozwijanie skrótów |
+| `examples/makra` | JS, API 3 | makra tekstowe z przycisków rozmowy i skrótów `/m1`… |
+| `examples/konta`, `niewyslane`, `gwiazdki`, `otwieranie`, `zgloszenia`, `utwor`, `pukanie`, `zaczep-*`, `nowosci` | JS, API 3 | konta, szkice, ikony i podmenu, otwieranie okien, własne odnośniki, słuchany utwór, rozszerzenia XMPP, wiadomości między wtyczkami, źródła powiadomień |
+| `examples/hello-plugin` | WASM, Rust | najmniejszy szkielet wtyczki protokołowej |
+| `examples/przekaznik` | WASM, Rust | pełna mała sieć: gniazdo TCP, wiersze JSON, wszystkie akcje sterowane przez serwer |
+
+Opis przykładów JS – w `docs/WTYCZKI.md` (na początku) i w komentarzu na górze każdego `plugin.js`.
+
+## Szybki start – wtyczka JS
 
 ```bash
-cargo build -p hejka-net-demo --target wasm32-unknown-unknown --release
+cp -r examples/autoodpowiedz moja-wtyczka
+# zmień "id" i "name" w moja-wtyczka/addon.json, potem plugin.js
+python3 -I tools/pack-addon.py moja-wtyczka moja-wtyczka.hjk
 ```
 
-Gotowy moduł `.wasm` znajdziesz w `target/wasm32-unknown-unknown/release/hejka_net_demo.wasm`.
+Paczkę instaluje się w programie: Program → „Zainstaluj dodatek z pliku…” (albo przeciągnięcie na okno).
+Instalator pokazuje uprawnienia wtyczki; dziennik wtyczki i jej ustawienia są w Program → „Dodatki…”.
 
-### 2. Uruchom testy hosta
+## Szybki start – wtyczka protokołowa (Rust → WASM)
 
 ```bash
-cargo check -p hejka-wasm
-cargo test -p hejka-wasm
+rustup target add wasm32-unknown-unknown
+cd examples/przekaznik
+./build.sh            # moduł .wasm + paczka przekaznik.hjk
 ```
 
-## Jak działa wtyczka (model zdarzeń i akcji)
+Własną zacznij od kopii `examples/hello-plugin` (albo `examples/przekaznik`): zmień nazwę pakietu w
+`Cargo.toml`, `id` i `protocol` w `addon.json` i obsługę zdarzeń w `src/lib.rs`. Paczka wtyczki protokołowej to
+`addon.json` z polami `plugin.module` (plik `.wasm`) i `plugin.protocol` (nazwa sieci, domena, pole loginu,
+serwery) oraz sam moduł – przykład w `examples/przekaznik/addon.json`, pełny opis w `docs/WTYCZKI.md`.
 
-1. Host uruchamia instancję modułu WASM (jedno konto = jedna instancja) i wysyła wiadomość inicjalizującą:
-   ```json
-   { "type": "start", "api": 2, "settings": { ... } }
-   ```
-2. Kolejne zdarzenia z aplikacji (np. `connect`, `socket-open`, dane z gniazda, zegary) trafiają do wtyczki jako:
-   ```json
-   { "type": "event", "name": "...", "data": { ... } }
-   ```
-3. Wtyczka zwraca listę akcji do wykonania przez hosta, np.:
-   ```json
-   { "api": 2, "type": "action", "name": "socket-open", "args": { "socket": 1, "host": "demo.example.net", "port": 7000, "tls": true } }
-   ```
+## Zgodność
 
-Szczegółowy przykład implementacji znajdziesz w [crates/hejka-net-demo/src/lib.rs](crates/hejka-net-demo/src/lib.rs), a pełną obsługę po stronie hosta w [crates/hejka-wasm/src/session.rs](crates/hejka-wasm/src/session.rs).
+Opis i przykłady odpowiadają programowi Hejka IM **0.9.7** (API wtyczek 3). Wtyczka podaje w `addon.json`
+wersję API, której używa; program obsługuje API 1, 2 i 3. Funkcje dodane w późniejszych wersjach programu są
+w opisie oznaczone („od 0.9.6” itd.).
 
-## Tworzenie własnej prostej wtyczki (krok po kroku)
+## Zmiana opisu API
 
-1. **Utwórz nowy projekt Rust:**
-   ```bash
-   cargo new --lib moja-wtyczka
-   cd moja-wtyczka
-   ```
-
-2. **Skonfiguruj `Cargo.toml` jako bibliotekę `cdylib`:**
-   ```toml
-   [package]
-   name = "moja-wtyczka"
-   version = "0.1.0"
-   edition = "2024"
-
-   [lib]
-   crate-type = ["cdylib"]
-
-   [dependencies]
-   serde_json = "1"
-   ```
-
-3. **Zaimplementuj obsługę zdarzeń w `src/lib.rs`:**
-   Wtyczka utrzymuje swój stan i na każdą wiadomość wejściową (`start` lub `event`) zwraca tablicę akcji JSON, np.:
-   ```rust
-   use serde_json::{Value, json};
-
-   pub fn handle(msg: &Value) -> Vec<Value> {
-       match msg.get("type").and_then(Value::as_str) {
-           Some("start") => vec![],
-           Some("event") => {
-               let name = msg.get("name").and_then(Value::as_str).unwrap_or("");
-               if name == "connect" {
-                   vec![json!({
-                       "api": 2,
-                       "type": "action",
-                       "name": "connection",
-                       "args": { "state": "connected" }
-                   })]
-               } else {
-                   vec![]
-               }
-           }
-           _ => vec![],
-       }
-   }
-   ```
-   Pełny wzorzec (wraz z obsługą gniazd TCP/TLS i buforowaniem) znajduje się w [crates/hejka-net-demo/src/lib.rs](crates/hejka-net-demo/src/lib.rs).
-
-4. **Zbuduj moduł `.wasm`:**
-   ```bash
-   cargo build --target wasm32-unknown-unknown --release
-   ```
-   Wynikowy plik znajdziesz w `target/wasm32-unknown-unknown/release/moja_wtyczka.wasm`.
-
-5. **Spakuj wtyczkę jako `.hjk`:**
-   Paczka wtyczki to archiwum ZIP z rozszerzeniem `.hjk` zawierające `addon.json` oraz skompilowany moduł `.wasm` (lub pliki JS/HTML dla wtyczek interfejsu):
-   ```json
-   {
-     "id": "moja-wtyczka",
-     "name": "Moja Wtyczka",
-     "version": "0.1.0",
-     "api": 3,
-     "protocol": {
-       "wasm": "moja_wtyczka.wasm"
-     }
-   }
-   ```
-
-## Pełna dokumentacja SDK
-
-Pełny opis API (wersje API 1–3, `addon.json`, uprawnienia, ABI modułu WASM, zdarzenia i akcje, obsługa gniazd, WebSocket, okien, pokoi, kanałów, plików i magazynu) znajduje się w pliku [docs/sdk.html](docs/sdk.html) — otwórz go w przeglądarce.
-
-
+Źródłem jest `docs/WTYCZKI.md`; po zmianie: `python3 -I tools/sdk-site.py` (nie edytuj `docs/sdk.html` ręcznie).
+Przykłady wtyczek JS sprawdza test programu (`crates/hejka-theme/tests/examples.rs` w repozytorium Hejka IM,
+który szuka tego repozytorium obok siebie jako `../Hejka-IM-SDK` albo w zmiennej `HEJKA_SDK`).

@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "kind": "plugin",
+  "id": "statystyki",
+  "name": "Statystyki rozmów",
+  "version": "1.0",
+  "author": "Hejka IM",
+  "description": "Przykładowa wtyczka API 2: liczy wiadomości z każdym rozmówcą i pokazuje licznik w podpowiedzi kontaktu, zmienia napis swojego polecenia w menu Program, otwiera rozmowę w tle z menu kontaktu i zamyka kartę przyciskiem w oknie rozmów. Przy pierwszej wiadomości od nowego rozmówcy odtwarza dźwięk.",
+  "license": "CC0-1.0",
+  "plugin": {
+    "api": 2,
+    "script": "plugin.js",
+    "permissions": ["messages.read", "contacts.read", "tabs.read", "tabs.write", "storage", "sound", "notify"],
+    "commands": [
+      { "id": "podsumowanie", "label": "Statystyki rozmów", "place": "program" },
+      { "id": "w-tle", "label": "Otwórz rozmowę w tle", "place": "contact" },
+      { "id": "zamknij", "label": "Zamknij kartę", "place": "chat" }
+    ],
+    "settings": [
+      { "id": "dzwiek", "label": "Dźwięk przy pierwszej wiadomości od nowego rozmówcy", "type": "bool", "default": true }
+    ]
+  }
+}

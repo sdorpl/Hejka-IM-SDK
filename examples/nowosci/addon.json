@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "kind": "plugin",
+  "id": "nowosci",
+  "name": "Nowości",
+  "version": "1.0",
+  "author": "Hejka IM",
+  "description": "Przykładowa wtyczka API 3: źródło powiadomień „Nowości Hejki” z wpisami w widoku „Powiadomienia” (klik otwiera stronę wpisu). „Odśwież wpisy wtyczek” w menu widoku dodaje kolejny wpis. Prawdziwa wtyczka pobierałaby kanał RSS (uprawnienie http).",
+  "license": "CC0-1.0",
+  "plugin": {
+    "api": 3,
+    "script": "plugin.js",
+    "permissions": ["news"],
+    "icons": { "kanal": "ikony/kanal.svg" }
+  }
+}

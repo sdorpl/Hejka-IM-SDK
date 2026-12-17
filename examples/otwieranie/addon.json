@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "kind": "plugin",
+  "id": "otwieranie",
+  "name": "Otwieranie okien",
+  "version": "1.0",
+  "author": "Hejka IM",
+  "description": "Przykładowa wtyczka API 3: z menu kontaktu otwiera jego historię, wizytówkę i okno dodawania kontaktu z podpowiedzianym adresem, z menu Program – własne ustawienia i stronę pomocy w przeglądarce (strona otwiera się tylko po kliknięciu polecenia).",
+  "license": "CC0-1.0",
+  "plugin": {
+    "api": 3,
+    "script": "plugin.js",
+    "permissions": [],
+    "commands": [
+      { "id": "historia", "label": "Historia rozmów", "place": "contact", "group": "Otwórz" },
+      { "id": "wizytowka", "label": "Wizytówka", "place": "contact", "group": "Otwórz" },
+      { "id": "podobny", "label": "Dodaj kontakt z tego serwera…", "place": "contact", "group": "Otwórz" },
+      { "id": "ustawienia", "label": "Ustawienia „Otwierania okien”", "place": "program" },
+      { "id": "pomoc", "label": "Strona pomocy wtyczki", "place": "program" }
+    ],
+    "settings": [
+      { "id": "strona", "label": "Strona pomocy (https://)", "type": "text", "default": "https://hejka.example/pomoc", "max": 200 }
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "kind": "plugin",
+  "id": "przekaznik",
+  "name": "Przekaźnik",
+  "version": "1.0",
+  "description": "Przykładowa sieć: zdarzenia programu do serwera wierszami JSON, wiersze serwera jako akcje.",
+  "license": "GPL-3.0-or-later",
+  "plugin": {
+    "api": 3,
+    "module": "przekaznik.wasm",
+    "protocol": {
+      "name": "Przekaźnik",
+      "domain": "demo",
+      "login": { "label": "Login", "digits": false, "max": 32 }
+    }
+  }
+}

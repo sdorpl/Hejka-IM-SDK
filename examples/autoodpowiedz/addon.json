@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "kind": "plugin",
+  "id": "autoodpowiedz",
+  "name": "Autoodpowiedź",
+  "version": "1.0",
+  "author": "Hejka IM",
+  "description": "Przykładowa wtyczka: gdy twój stan to „Nieobecny”, odpowiada rozmówcom ustawioną wiadomością. Liczy wysłane odpowiedzi (menu Program), wstawia odpowiedź w pole rozmowy (przycisk w oknie rozmów) i wysyła ją z menu kontaktu.",
+  "license": "CC0-1.0",
+  "plugin": {
+    "api": 1,
+    "script": "plugin.js",
+    "permissions": ["messages.read", "messages.send", "status.read", "notify", "chat.insert", "storage"],
+    "commands": [
+      { "id": "licznik", "label": "Autoodpowiedź: licznik", "place": "program" },
+      { "id": "wyslij", "label": "Wyślij autoodpowiedź", "place": "contact" },
+      { "id": "wstaw", "label": "Autoodpowiedź", "place": "chat" }
+    ],
+    "settings": [
+      { "id": "tekst", "label": "Treść odpowiedzi", "type": "text", "max": 500,
+        "default": "Jestem teraz nieobecny – odpiszę, gdy wrócę. (autoodpowiedź)" },
+      { "id": "raz", "label": "Odpowiadaj każdemu rozmówcy tylko raz", "type": "bool", "default": true },
+      { "id": "oddalony", "label": "Odpowiadaj także w stanie „Oddalony”", "type": "bool", "default": false }
+    ]
+  }
+}

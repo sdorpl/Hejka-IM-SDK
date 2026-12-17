@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "kind": "plugin",
+  "id": "zaczep-odpowiedz",
+  "name": "Zaczepy – odpowiedź",
+  "version": "1.0",
+  "author": "Hejka IM",
+  "description": "Przykładowa wtyczka API 3 (para z „Zaczepy – pytanie”): na wiadomość „przyklad/ping” od innej wtyczki odpowiada wiadomością „przyklad/pong”.",
+  "license": "CC0-1.0",
+  "plugin": {
+    "api": 3,
+    "script": "plugin.js",
+    "permissions": []
+  }
+}

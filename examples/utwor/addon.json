@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "kind": "plugin",
+  "id": "utwor",
+  "name": "Słuchany utwór",
+  "version": "1.0",
+  "author": "Hejka IM",
+  "description": "Przykładowa wtyczka API 3: podaje słuchany utwór (kontakty widzą go, gdy użytkownik włączy to w Ustawieniach), wstawia go do opisu w miejsce „{utwor}” i wstrzymuje muzykę na czas automatycznego oddalenia.",
+  "license": "CC0-1.0",
+  "plugin": {
+    "api": 3,
+    "script": "plugin.js",
+    "permissions": ["tune", "status.read", "status.write"],
+    "commands": [
+      { "id": "nastepny", "label": "Następny utwór", "place": "program" }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "kind": "plugin",
+  "id": "skroty",
+  "name": "Skróty",
+  "version": "1.0",
+  "author": "Hejka IM",
+  "description": "Przykładowa wtyczka API 2 z filtrami wiadomości: przed wysłaniem rozwija skróty z ustawień (np. „zw” → „zaraz wracam”), wiadomości zaczętej od „//” nie wysyła (to notatka dla siebie), a w wiadomościach przychodzących może rozwijać te same skróty.",
+  "license": "CC0-1.0",
+  "plugin": {
+    "api": 2,
+    "script": "plugin.js",
+    "permissions": ["messages.filter", "notify"],
+    "settings": [
+      { "id": "skroty", "label": "Skróty (skrót=rozwinięcie, rozdzielone średnikami)", "type": "text", "max": 1000,
+        "default": "zw=zaraz wracam; nwm=nie wiem; pzdr=pozdrawiam" },
+      { "id": "przychodzace", "label": "Rozwijaj skróty w wiadomościach przychodzących", "type": "bool", "default": true }
+    ]
+  }
+}
