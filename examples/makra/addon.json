@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "kind": "plugin",
+  "id": "makra",
+  "name": "Makra",
+  "version": "1.0",
+  "plugin": {
+    "api": 3,
+    "script": "plugin.js",
+    "permissions": ["chat.insert", "messages.filter", "notify", "storage"],
+    "commands": [
+      { "id": "m1", "label": "Wstaw makro 1", "place": "chat", "group": "Makra" },
+      { "id": "m2", "label": "Wstaw makro 2", "place": "chat", "group": "Makra" },
+      { "id": "m3", "label": "Wstaw makro 3", "place": "chat", "group": "Makra" }
+    ],
+    "settings": [
+      { "id": "m1", "label": "Makro 1 (/m1)", "type": "text", "max": 500, "default": "Cześć! W czym mogę pomóc?" },
+      { "id": "m2", "label": "Makro 2 (/m2)", "type": "text", "max": 500, "default": "Zaraz wracam, odezwę się za chwilę." },
+      { "id": "m3", "label": "Makro 3 (/m3)", "type": "text", "max": 500, "default": "Dzięki za wiadomość!" }
+    ]
+  }
+}
