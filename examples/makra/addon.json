@@ -10,9 +10,9 @@
     "script": "plugin.js",
     "permissions": ["chat.insert", "messages.filter", "notify", "storage"],
     "commands": [
-      { "id": "m1", "label": "Wstaw makro 1", "place": "chat", "group": "Makra" },
-      { "id": "m2", "label": "Wstaw makro 2", "place": "chat", "group": "Makra" },
-      { "id": "m3", "label": "Wstaw makro 3", "place": "chat", "group": "Makra" }
+      { "id": "m1", "label": "Makro 1", "place": "chat" },
+      { "id": "m2", "label": "Makro 2", "place": "chat" },
+      { "id": "m3", "label": "Makro 3", "place": "chat" }
     ],
     "settings": [
       { "id": "m1", "label": "Makro 1 (/m1)", "type": "text", "max": 500, "default": "Cześć! W czym mogę pomóc?" },
