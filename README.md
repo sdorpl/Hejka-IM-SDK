@@ -110,3 +110,22 @@ Szczegółowy przykład implementacji znajdziesz w [crates/hejka-net-demo/src/li
    ```
    Wynikowy plik znajdziesz w `target/wasm32-unknown-unknown/release/moja_wtyczka.wasm`.
 
+5. **Spakuj wtyczkę jako `.hjk`:**
+   Paczka wtyczki to archiwum ZIP z rozszerzeniem `.hjk` zawierające `addon.json` oraz skompilowany moduł `.wasm` (lub pliki JS/HTML dla wtyczek interfejsu):
+   ```json
+   {
+     "id": "moja-wtyczka",
+     "name": "Moja Wtyczka",
+     "version": "0.1.0",
+     "api": 3,
+     "protocol": {
+       "wasm": "moja_wtyczka.wasm"
+     }
+   }
+   ```
+
+## Pełna dokumentacja SDK
+
+Pełny opis API (wersje API 1–3, `addon.json`, uprawnienia, ABI modułu WASM, zdarzenia i akcje, obsługa gniazd, WebSocket, okien, pokoi, kanałów, plików i magazynu) znajduje się w pliku [docs/sdk.html](docs/sdk.html) — otwórz go w przeglądarce.
+
+
