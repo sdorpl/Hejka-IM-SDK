@@ -98,7 +98,7 @@ i 2 – z własnym zestawem zdarzeń i akcji (niżej, „Wtyczki protokołowe (W
 | `api` | wersja API – `1`, `2` albo `3`; wtyczka dla innej wersji nie jest instalowana |
 | `script` | plik `.js` w paczce, UTF-8, do 512 KiB |
 | `permissions` | uprawnienia (niżej); nieznane – paczka odrzucona |
-| `commands` | do 16 poleceń (API 3 – do 32): `id` (jak identyfikator dodatku), `label` (do 64 znaków), `place`: `program` (menu Program, nad „Dodatki…”), `contact` (menu kontaktu), `chat` (przycisk na pasku okna rozmów); API 3 także `contacts` (menu kilku kontaktów zaznaczonych Ctrl+klikiem i menu jednego kontaktu – lista kontaktów w zdarzeniu `command`) i `text` (menu pola pisania i menu wiadomości w oknie rozmowy – zaznaczony tekst, bez zaznaczenia całe pole albo treść wiadomości); `icon` (API 3) – nazwa ikony z `plugin.icons`, a od programu 0.9.6 także nazwa ikony z zestawu programu (kontrakt skórek, np. `contact-add`, `room-add`, `account`, `search` – w barwach skórki, jak ikony menu programu; starszy program odrzuci taki opis), pokazywana przed napisem; `group` (API 3, do 64 znaków) – polecenia jednej wtyczki z tym samym `group` w jednym miejscu tworzą podmenu o tym napisie (na pasku okna rozmów – przycisk z menu). Miejsca `contacts` i `text` – tylko wtyczki JS. Od programu 0.8.5 (API 3) także `settings` – przycisk w karcie „Działania” na stronie wtyczki w oknie „Dodatki” (działania konfiguracyjne, które nie zaśmiecają menu programu; `group` – nagłówek grupy przycisków); u wtyczki sieci polecenie idzie do sesji połączonych kont. Od programu 0.9.6 (API 3) także `message` – tylko wtyczki sieci: pozycja menu wiadomości w rozmowach i konferencjach tej sieci (zdarzenie `command` z identyfikatorem wiadomości); polecenia `chat` i `message` wtyczki sieci program pokazuje tylko w oknach tej sieci |
+| `commands` | do 16 poleceń (API 3 – do 32): `id` (jak identyfikator dodatku), `label` (do 64 znaków), `place`: `program` (menu Program, nad „Dodatki…”), `contact` (menu kontaktu), `chat` (przycisk na pasku okna rozmów); API 3 także `contacts` (menu kilku kontaktów zaznaczonych Ctrl+klikiem i menu jednego kontaktu – lista kontaktów w zdarzeniu `command`) i `text` (menu pola pisania i menu wiadomości w oknie rozmowy – zaznaczony tekst, bez zaznaczenia całe pole albo treść wiadomości); `icon` (API 3) – nazwa ikony z `plugin.icons`, a od programu 0.9.6 także nazwa ikony z zestawu programu (kontrakt skórek, np. `contact-add`, `room-add`, `account`, `search` – w barwach skórki, jak ikony menu programu; starszy program odrzuci taki opis), pokazywana przed napisem; `group` (API 3, do 64 znaków) – polecenia jednej wtyczki z tym samym `group` w jednym miejscu tworzą podmenu o tym napisie (na pasku okna rozmów – przycisk z menu). Miejsca `contacts` i `text` – tylko wtyczki JS. Od programu 0.8.5 (API 3) także `settings` – przycisk w karcie „Działania” na stronie wtyczki w oknie „Dodatki” (działania konfiguracyjne, które nie zaśmiecają menu programu; `group` – nagłówek grupy przycisków); u wtyczki sieci polecenie idzie do sesji połączonych kont. Od programu 0.9.6 (API 3) także `message` – tylko wtyczki sieci: pozycja menu wiadomości w rozmowach i konferencjach tej sieci (zdarzenie `command` z identyfikatorem wiadomości); polecenia `chat` i `message` wtyczki sieci program pokazuje tylko w oknach tej sieci. Od programu 0.9.8 (API 3) także `participant` – tylko wtyczki sieci: menu uczestnika na liście konferencji (zdarzenie `command` z `room`, `participant` i `nick`) |
 | `settings` | do 32 pól: `id`, `label`, `type`: `text` (`max` – długość, domyślnie 200, najwięcej 2000), `bool`, `number` (`min`, `max`, liczby całkowite); `default` musi pasować do pola. Od programu 0.8.5 (API 3): `group` (do 64 znaków) – nagłówek grupy pól, `help` (do 300 znaków) – opis pod polem. Strona wtyczki zapisuje zmianę pola od razu (tekst – po chwili) |
 | `http` | API 2: do 16 hostów, z których wtyczka może pobierać i na które może wysyłać (`http-get`, `http-post`) – nazwa dokładna albo `*.domena`, bez adresów IP i portów; tylko razem z uprawnieniem `http` (i odwrotnie); instalator i menedżer pokazują listę. Wtyczka protokołowa może podać wpis `{ "host": …, "plain": true }` – z tego hosta wolno pobierać także bez szyfrowania (`http://`, tylko port 80), np. gdy serwer sieci nie ma HTTPS; instalator dopisuje to przy hoście |
 | `links` | API 3: do 16 własnych odnośników w treści rozmów – `{ "pattern": "#{liczba}", "url": "https://zgloszenia.example.org/{liczba}" }`. Wzorzec (do 200 znaków, bez odstępów) to **tekst dosłowny z polami**, nie wyrażenie regularne: `{liczba}` – cyfry (do 20), `{slowo}` – litery, cyfry i `_` (do 64); 1–3 różne pola rozdzielone tekstem, wzorzec musi mieć tekst dosłowny (sam `{liczba}` zamieniłby każdą liczbę). Pasuje całe słowo wiadomości (bez końcowych znaków przestankowych). `url` – `https://` (do 500 znaków) do hosta z listy `http` (więc wtyczka potrzebuje też uprawnienia `http`), pola tylko ze wzorca – wartości wstawia program (zakodowane jak w adresie). Instalator i menedżer pokazują wzorce i adresy; odnośniki robi okno rozmowy (bez udziału skryptu), klik otwiera przeglądarkę systemu. Tylko wtyczki JS |
@@ -442,9 +442,12 @@ komunikatem „ta funkcja nie jest jeszcze dostępna”.
   `replies` – poprawki, wycofania, reakcje i odpowiedzi w rozmowach, `history` – zaległe wiadomości z serwera
   sieci do archiwum, a od 0.9.6 także starsze przy przewijaniu w górę, `store` – magazyn konta, `calls` – rozmowy głosowe i wideo (niżej, „Od programu 0.9.4”). Od
   programu 0.9.5: `channels` (wymaga `room-list`) – drzewo kanałów w oknie rozmowy (niżej, „Drzewo kanałów”). Od
-  programu 0.9.6: `subject` (wymaga `rooms`) – „Zmień temat…” w menu konferencji (zdarzenie `room-subject`). Bez funkcji
+  programu 0.9.6: `subject` (wymaga `rooms`) – „Zmień temat…” w menu konferencji (zdarzenie `room-subject`). Od
+  programu 0.9.8: `formatting` – style w wiadomościach (niżej, „Od programu 0.9.8”). Bez funkcji
   na liście program jej nie proponuje (menu kontaktu – szare), a sesja odrzuca jej akcje. `typing` i `blocking`
   wtyczki API 1–2 mają bez wpisu; w API 3 trzeba je podać.
+- `protocol.suggest` (API 3, od 0.9.8) – znaki podpowiedzi w polu pisania (`@`, `/`, `:`, `#`): wpisany po nim
+  fragment trafia do wtyczki (zdarzenie `suggest`, niżej, „Od programu 0.9.8”).
 - `protocol.uri` (API 3) – schemat adresów sieci (2–32 znaki: małe litery, cyfry, `+ - .`; nie `xmpp`, `http`
   i inne zarezerwowane), np. `gg`: odnośnik `gg:12345` w rozmowie otwiera rozmowę na pierwszym połączonym koncie
   tej sieci, `gg:12345?add` – okno dodawania kontaktu; login sprawdza program regułami `login`. „Powiązania”
@@ -918,3 +921,91 @@ rozmów w sesji. Numery rozmów: wychodzące nadaje program (od 2³¹), przychod
 
 Koniec sesji konta kończy jej rozmowy. Bez funkcji `calls` program nie proponuje rozmów, a akcje są odrzucane.
 
+
+### Od programu 0.9.8: formatowanie, uczestnicy, podpowiedzi, widoki
+
+Nowe pola i akcje działają od programu 0.9.8 (`host.version` w zdarzeniu `start`); starszy program je pomija
+albo odrzuca opis z nową funkcją przy instalacji.
+
+**Formatowanie wiadomości** (funkcja `formatting` w `protocol.features`). Pole `styles` – lista zakresów (do 256):
+
+```json
+"styles": [{ "start": 0, "end": 3, "bold": true }, { "start": 7, "end": 11, "italic": true, "color": "#00aa00" }]
+```
+
+Pozycje liczone w znakach Unicode treści (`start` włącznie, `end` wyłącznie); flagi `bold`, `italic`,
+`underline`, `strike`, kolor `#rrggbb`. Wtyczka podaje `styles` w `message`, `room-message` i pozycjach
+`history-page` (w `history-message` są tylko sprawdzane – archiwum programu trzyma sam tekst). Program podaje
+`styles` w `send-message`, `room-send` i `correct-message`: użytkownik pisze znaczniki `**pogrubienie**`,
+`_kursywa_`, `__podkreślenie__`, `~~przekreślenie~~`, `{#rrggbb}kolor{/}` (skróty Ctrl+B/I/U/S), a program
+zamienia je na zakresy – `body` przychodzi bez znaczników. Zakresy poza treścią są przycinane, zły zakres
+odrzuca całą akcję; wiadomość, w której obrazki zmieniły treść, idzie bez stylów. Sieć bez `formatting`
+z polem `styles` – akcja odrzucona.
+
+**`silent` w `room-message`** – jak w `message`: bez dźwięku, otwierania okna i licznika wzmianek (np. wyciszony
+kanał).
+
+**Konferencja tylko do odczytu** – `readonly` w `room-joined`: `true`, powód (napis, do 300 znaków) albo `false`
+(znów można pisać); bez pola – bez zmian. Można wysłać `room-joined` ponownie, gdy uprawnienia się zmienią.
+Okno wyłącza pole pisania z powodem w podpowiedzi, a program nie wysyła `room-send`.
+
+**Polecenia w menu uczestnika** – miejsce `participant` (tylko wtyczki sieci, API 3): pozycja menu uczestnika na
+liście konferencji tej sieci. Zdarzenie `command` niesie `room`, `participant` (login sieci uczestnika) i `nick`.
+
+**Obrazki w oknie `dialog`** – pole `{ "name": "z1", "kind": "image", "label": "…", "data": "<base64>" }`:
+PNG, JPEG, GIF albo WebP do 256 KiB, najwyżej 6 w oknie (razem 1 MiB). Tylko do oglądania (galeria) – nie ma
+wartości w `dialog-reply`.
+
+**Podpowiedzi w polu pisania** – `protocol.suggest`: znaki z `@`, `/`, `:`, `#` (np. `["@", ":"]`). Gdy
+użytkownik pisze słowo zaczynające się od takiego znaku, wtyczka dostaje:
+
+| Zdarzenie | Pola |
+|---|---|
+| `suggest` | `to` (rozmowa) albo `room`, `trigger`, `text` (fragment po znaku, do 64 znaków), `request` |
+
+i odpowiada akcją `suggestions` z tym samym `request`:
+
+| Akcja | Pola |
+|---|---|
+| `suggestions` | `request`, `items` – do 20: `label` (do 64 znaków), `insert` (tekst w miejsce wpisanego fragmentu razem ze znakiem, do 256), `description` (opcjonalny, do 120) |
+
+Liczy się tylko odpowiedź na ostatnią prośbę – kolejna litera wysyła nowe `suggest`, a spóźnioną odpowiedź
+program pomija. Pusta lista zamyka podpowiedzi.
+
+**Widoki wtyczki** – gdy `dialog` nie wystarcza: kilka widoków naraz (do 4 na konto), bez czekania na odpowiedź.
+Program pokazuje je w oknie z zakładkami (na telefonie – widok) i składa sam z bloków – bez HTML ani skryptów
+wtyczki.
+
+| Akcja | Pola | Działanie |
+|---|---|---|
+| `view-open` | `view` (identyfikator: litery, cyfry, `_`, `-`, do 32), `title` (do 80), `blocks` (do 24) | otwiera widok albo podmienia treść widoku o tym `view` |
+| `view-close` | `view` | zamyka widok |
+
+| Zdarzenie | Pola | Kiedy |
+|---|---|---|
+| `view-event` | `view`, `action` (przycisk) albo `block` i `item` (element listy, wiersz tabeli), `values` (pola widoku) | działanie użytkownika |
+| `view-closed` | `view` | użytkownik zamknął widok (zakładkę albo okno) |
+
+Bloki (`kind`):
+
+- `text` – `text` (do 4000 znaków, wiele wierszy), `style`: `normal`, `heading`, `dim`;
+- `list` – `id`, `items` (do 200): `id`, `label`, `description`, `image` (base64) – kliknięcie daje `view-event`
+  z `block` i `item`;
+- `table` – `id`, `columns` (do 8), `rows` (do 500): lista komórek albo `{ "id", "cells" }` – wiersz z `id` można
+  wybrać;
+- `images` – `images` (do 16): `data` (base64), `label`;
+- `fields` – `fields` (do 8): `name`, `label`, `value`, `max` (do 2000), `multiline` – wartości przychodzą w `values`
+  każdego `view-event`;
+- `buttons` – `buttons` (do 8): `id`, `label`.
+
+Obrazki: PNG, JPEG, GIF albo WebP do 256 KiB, w widoku najwyżej 16 (razem 2 MiB). Program przyjmuje z okna tylko
+przyciski i elementy z treści otwartego widoku. Koniec sesji konta zamyka jej widoki. Działanie w widoku liczy się
+jak działanie użytkownika (np. `open-url` zaraz potem).
+
+```json
+{ "api": 3, "type": "action", "name": "view-open", "args": { "view": "przypiete", "title": "Przypięte – #ogólny",
+  "blocks": [
+    { "kind": "list", "id": "lista", "items": [{ "id": "m1", "label": "Ala: zebranie o 10", "description": "wczoraj" }] },
+    { "kind": "buttons", "buttons": [{ "id": "odswiez", "label": "Odśwież" }] }
+  ] } }
+```
