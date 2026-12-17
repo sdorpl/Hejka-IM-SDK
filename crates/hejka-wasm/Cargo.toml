@@ -1,0 +1,42 @@
+[package]
+name = "hejka-wasm"
+description = "Hejka IM – wykonawca wtyczek WASM (wtyczki protokołowe: gniazda, zegary, sesja konta)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+hejka-core = { path = "../hejka-core" }
+hejka-xmpp = { path = "../hejka-xmpp" }
+base64 = "0.22"
+serde_json.workspace = true
+tokio = { version = "1", features = ["rt", "macros", "sync", "time", "net", "io-util"] }
+# Interpreter WASM (MIT/Apache-2.0, https://github.com/wasmi-labs/wasmi; decyzja użytkownika
+# 2026-12-08) – bez JIT, działa na Linuksie, Windows i Androidzie. Bez formatu tekstowego WAT.
+wasmi = { version = "2", default-features = false, features = ["std", "stable", "validate", "auto-dispatch"] }
+# Pary kluczy liczone przez program dla wtyczek (API 3, `keypair-*`): RSA-OAEP SHA-256
+# (`rsa` MIT/Apache-2.0, `sha2` MIT/Apache-2.0), losowość systemu (`rand_core` + getrandom).
+rsa = { version = "0.9", default-features = false, features = ["std", "sha2", "u64_digit"] }
+sha2 = "0.10"
+# Strefa czasowa systemu dla wtyczek (`start` → `host.utc_offset`; MIT/Apache-2.0, jak w rdzeniu).
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+rand_core = { version = "0.6", features = ["getrandom"] }
+# WebSocket prowadzony przez program dla wtyczek (API 3, `ws-open`, od 0.9.4): powitanie, ramki,
+# ping/pong nad gniazdem z `hejka_xmpp::stream` (TLS, pośrednik, zaufane certyfikaty).
+# `tokio-tungstenite` – MIT, https://github.com/snapview/tokio-tungstenite; `futures-util` –
+# MIT/Apache-2.0 (Sink/Stream gniazda).
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+# Ciasteczka sesji wtyczki (API 3, `cookies: true`, od 0.9.4) – słoik w pamięci sesji, wtyczka
+# ciasteczek nie widzi. `cookie_store` – MIT/Apache-2.0, https://github.com/pfernie/cookie_store;
+# `url` – MIT/Apache-2.0 (adresy dla słoika).
+cookie_store = { version = "0.22", default-features = false }
+url = "2"
+
+[dev-dependencies]
+# Testy: moduły próbne w formacie tekstowym WAT; sesja – z przykładową wtyczką
+# `hejka-net-demo` budowaną do WASM w trakcie testu.
+wasmi = { version = "2", features = ["wat"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "net", "io-util"] }
