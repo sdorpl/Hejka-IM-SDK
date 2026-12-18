@@ -30,6 +30,9 @@ Przykłady:
   polecenie jednej rozgłasza „przyklad/ping”, druga odpowiada „przyklad/pong”.
 - `examples/nowosci/` (API 3) – źródło powiadomień: wpisy z ikoną źródła w widoku „Powiadomienia”,
   odświeżanie (`news-fetch`), klik otwiera stronę wpisu.
+- wtyczka „Gofile” (repozytorium `Hejka-IM-Gofile`, API 3, od programu 0.9.10) – własna forma doręczenia plików:
+  plik wysłany z okna rozmowy trafia na gofile.io, a rozmówca dostaje odnośnik (`plugin.upload`, niżej
+  „Forma doręczenia plików”).
 
 Paczka: `python3 -I tools/pack-addon.py examples/autoodpowiedz autoodpowiedz.hjk`.
 
@@ -39,7 +42,7 @@ Paczka: `python3 -I tools/pack-addon.py examples/autoodpowiedz autoodpowiedz.hjk
 |---|---|
 | 1 | zdarzenia wiadomości, stanów i poleceń; akcje wysyłania, powiadomień, stanu, wstawiania tekstu, danych wtyczki |
 | 2 | lista kontaktów i wizytówki, dodawanie/usuwanie/blokowanie kontaktów, pokoje i stan pisania, karty okna rozmów, stan jednego konta i stan kierowany, rozłączenie konta, zmiana poleceń, dopisek w podpowiedzi kontaktu, dźwięki, kontrolowany klient HTTP (pobieranie i wysyłanie), filtry wiadomości, wersja i język programu w `start` |
-| 3 | konta programu, gotowość listy, zmiany kontaktów, stan blokady, prośby o uwagę; wiersz informacji w oknie rozmowy, znaczki kart z ikonami wtyczki (`icons`), niewysłany tekst zamkniętej karty; ikony i podmenu poleceń, polecenia dla kilku zaznaczonych kontaktów i dla tekstu z okna rozmowy, znaczki kontaktów; otwieranie okien programu i stron po poleceniu użytkownika; własne odnośniki w treści (`links`) |
+| 3 | od programu 0.9.10 także formy doręczenia plików (`upload`, `files.upload`); konta programu, gotowość listy, zmiany kontaktów, stan blokady, prośby o uwagę; wiersz informacji w oknie rozmowy, znaczki kart z ikonami wtyczki (`icons`), niewysłany tekst zamkniętej karty; ikony i podmenu poleceń, polecenia dla kilku zaznaczonych kontaktów i dla tekstu z okna rozmowy, znaczki kontaktów; otwieranie okien programu i stron po poleceniu użytkownika; własne odnośniki w treści (`links`) |
 
 Program obsługuje wtyczki API 1, 2 i 3. Wtyczka starszego API działa bez zmian (może też wołać nowe akcje,
 które nie wymagają nowych uprawnień); uprawnienia API 2 (`contacts.write`, `rooms.read`, `tabs.read`, `tabs.write`,
@@ -103,6 +106,7 @@ i 2 – z własnym zestawem zdarzeń i akcji (niżej, „Wtyczki protokołowe (W
 | `http` | API 2: do 16 hostów, z których wtyczka może pobierać i na które może wysyłać (`http-get`, `http-post`) – nazwa dokładna albo `*.domena`, bez adresów IP i portów; tylko razem z uprawnieniem `http` (i odwrotnie); instalator i menedżer pokazują listę. Wtyczka protokołowa może podać wpis `{ "host": …, "plain": true }` – z tego hosta wolno pobierać także bez szyfrowania (`http://`, tylko port 80), np. gdy serwer sieci nie ma HTTPS; instalator dopisuje to przy hoście |
 | `links` | API 3: do 16 własnych odnośników w treści rozmów – `{ "pattern": "#{liczba}", "url": "https://zgloszenia.example.org/{liczba}" }`. Wzorzec (do 200 znaków, bez odstępów) to **tekst dosłowny z polami**, nie wyrażenie regularne: `{liczba}` – cyfry (do 20), `{slowo}` – litery, cyfry i `_` (do 64); 1–3 różne pola rozdzielone tekstem, wzorzec musi mieć tekst dosłowny (sam `{liczba}` zamieniłby każdą liczbę). Pasuje całe słowo wiadomości (bez końcowych znaków przestankowych). `url` – `https://` (do 500 znaków) do hosta z listy `http` (więc wtyczka potrzebuje też uprawnienia `http`), pola tylko ze wzorca – wartości wstawia program (zakodowane jak w adresie). Instalator i menedżer pokazują wzorce i adresy; odnośniki robi okno rozmowy (bez udziału skryptu), klik otwiera przeglądarkę systemu. Tylko wtyczki JS |
 | `xmpp` | API 3: `{ "namespaces": ["urn:przyklad:gra:1"] }` – do 8 przestrzeni nazw XML własnych rozszerzeń XMPP (`urn:`, `http://` albo `https://`, do 200 znaków ASCII); razem z uprawnieniem `xmpp`. Przestrzenie programu (lista kontaktów, logowanie, pokoje, archiwum, PEP, rozszerzenia wiadomości, cały `jabber:`…) są zabronione – lista w `crates/hejka-core/src/xmpp_ns.rs` repozytorium programu. Program ogłasza przestrzenie włączonych wtyczek w `disco#info` i skrócie caps; instalator je pokazuje. Tylko wtyczki JS |
+| `upload` | API 3, od programu 0.9.10: `{ "label": "Gofile", "description": "…" }` – własna **forma doręczenia plików**: przycisk o napisie `label` (do 32 znaków) w oknie „Forma doręczenia” (opis do 120 znaków – podpowiedź, na telefonie wiersz listy). Razem z uprawnieniem `files.upload`; wymaga listy `http` (pliki idą tylko na te hosty). Opis – niżej, „Forma doręczenia plików”. Tylko wtyczki JS; starszy program odrzuci taki opis |
 | `icons` | API 3: do 32 ikon wtyczki – nazwa (jak identyfikator: małe litery, cyfry, `-`, `_`) → plik `.svg` albo `.png` w paczce, do 64 KiB; SVG bez skryptów, `foreignObject` i adresów zewnętrznych (jak ikony sieci). Ikony pokazuje program (znaczki karty `tab-badge` i kontaktu `contact-badge`, ikony poleceń), zawsze jako obrazek |
 
 Innych pól w części `plugin` być nie może (paczka zostanie odrzucona).
@@ -130,6 +134,7 @@ Innych pól w części `plugin` być nie może (paczka zostanie odrzucona).
 | `contacts.read` (API 3 – więcej) | także zdarzenia `contact-updated`, `contacts-ready`; pole `blocked` w kontakcie; akcja `contact-badge` |
 | `messages.read` (API 3 – więcej) | także zdarzenie `attention` |
 | `messages.send` (API 3 – więcej) | także akcja `attention-send` |
+| `files.upload` (API 3, od 0.9.10) | forma doręczenia `plugin.upload`: zdarzenia `file-upload`, `file-upload-cancel`; akcje `file-upload-send`, `file-upload-done`, `file-upload-error` |
 | `messages.read` + `tabs.read` (API 3) | pole `draft` w zdarzeniu `tab-closed` |
 | `tabs.write` (API 3 – więcej) | także akcja `tab-badge` |
 | `chat.info` (API 3) | akcja `chat-info` – wiersz informacji w oknie rozmowy |
@@ -187,6 +192,10 @@ hejka.hook(nazwa, (dane, od) => …)    // zaczep na wiadomości innych wtyczek 
 hejka.hookSend(nazwa, dane)           // = call("hook-send", { name, data }) → liczba odbiorców
 hejka.news.source(źródło, nazwa, ikona?)  // = call("news-source", …) – źródło powiadomień
 hejka.news.item(źródło, { title, text?, time?, url? })  // = call("news-item", …) → numer wpisu albo null
+// od programu 0.9.10 (files.upload)
+hejka.upload.send(wysyłka, adres, { method?, field?, form?, headers?, max? })  // = call("file-upload-send", …) → { status, type, body }
+hejka.upload.done(wysyłka, odnośnik, tekst?)  // = call("file-upload-done", { upload, url, text })
+hejka.upload.error(wysyłka, powód)    // = call("file-upload-error", { upload, text })
 ```
 
 Kontakt (`contacts-list`, `contact-get`): `{ account, jid, name, groups, status, description, subscription,
@@ -229,6 +238,8 @@ wczytana w tym połączeniu (jak zdarzenie `contacts-ready`). Kolejność – ja
 | `xmpp-extension` (API 3) | `{ account, from, stanza, payload }` – element z przestrzeni wtyczki w wiadomości (`stanza: "message"`) albo obecności (`"presence"`); do 4 elementów z jednej strofy, bez kopii z archiwum serwera | `xmpp` |
 | `hook` (API 3) | `{ name, data, from }` – wiadomość innej wtyczki (`from` – jej identyfikator, wpisuje program); obsługuje ją `hejka.hook(name, fn)` – `fn(data, from)`, nie `hejka.on` | – (zaczep) |
 | `news-fetch` (API 3) | `{ sources }` – użytkownik wybrał „Odśwież wpisy wtyczek” w menu widoku „Powiadomienia”; `sources` – włączone źródła tej wtyczki | `news` |
+| `file-upload` (API 3, od 0.9.10) | `{ upload, account, jid, room, name, size, type }` – użytkownik wybrał formę doręczenia tej wtyczki dla pliku (`upload` – numer wysyłki, `room` – pokój, `type` – rodzaj pliku według treści i nazwy); niżej „Forma doręczenia plików” | `files.upload` |
+| `file-upload-cancel` (API 3, od 0.9.10) | `{ upload }` – użytkownik przerwał wysyłkę w oknie „Transfery plików” | `files.upload` |
 | `attention` (API 3) | `{ account, jid }` – kontakt prosi o uwagę (XEP-0224); tylko prośby, które program przyjął: opcja „Pozwalaj innym na proszenie o moją uwagę” (Ustawienia → Rozmowa) włączona, kontakt z listy, najwyżej jedna na 10 s od kontaktu | `messages.read` |
 
 Stany: `available` (Połączony), `chatty` (Wolny), `away` (Oddalony), `extended_away` (Nieobecny), `busy` (Zajęty),
@@ -276,6 +287,9 @@ Stany: `available` (Połączony), `chatty` (Wolny), `away` (Oddalony), `extended
 | `hook-send` (API 3) | `name`, `data` – dowolny JSON (do 16 KiB) | – | rozgłoszenie do wtyczek zaczepionych na `name` (wzór `SendHook`) w kolejności rejestracji, bez nadawcy i bez odpowiedzi (odpowiedź – osobna wiadomość). Wynik – liczba odbiorców. **Dane dostaje każda wtyczka, która zaczepi się na nazwę** – nie wysyłaj nimi sekretów; nazwy poprzedzaj identyfikatorem wtyczki albo projektu (`moja-wtyczka/…`). Wtyczki protokołowe (WASM) API 3 – te same akcje i zdarzenie `hook` (do każdej połączonej sesji konta tej wtyczki) |
 | `news-source` (API 3) | `source` – małe litery, cyfry, `-`, `_` (do 32), `name` (do 64 znaków), `icon?` – nazwa z `plugin.icons` | `news` | źródło powiadomień (wzór `NewsSource/Add`) – zgłaszane przy każdym uruchomieniu; do 8 na wtyczkę. Menedżer wtyczek pokazuje źródła z polem „włączone” – wyłączone nie dodaje wpisów, a jego wpisy znikają |
 | `news-item` (API 3) | `source`, `title` (do 200 znaków), `text?`, `time?` (sekundy od 1970 r.; przyszły – „teraz”, starszy niż 30 dni – pominięty), `url?` (`https://`, do 500 znaków) | `news` | wpis w widoku „Powiadomienia” i jego liczniku (wzór `NewsSource/Item`): nazwa i ikona źródła, „tytuł – opis”, klik otwiera `url` w przeglądarce. Ten sam wpis (źródło, tytuł, adres) drugi raz – bez zmian, wynik to jego numer (odświeżenie nie robi z przeczytanego nowego); źródło wyłączone albo „Wpisy wtyczek” wyłączone w Ustawienia → Powiadomienia – `null`. Do 200 wpisów na źródło i 1000 wszystkich (najstarsze wypadają), wpisy żyją 30 dni; usunięcie wtyczki usuwa jej wpisy |
+| `file-upload-send` (API 3, od 0.9.10) | `upload`, `url` (`https://`, host z listy `http`), `method?` (`POST` – domyślnie – albo `PUT`), `field?` (nazwa pola pliku, domyślnie `file`), `form?` (do 16 pól tekstowych `{ nazwa: wartość }` przed plikiem), `headers?` (do 8: `Authorization`, `Accept`, `Accept-Language`, `X-*`), `max?` (jak w `http-get`) | `files.upload` | program wysyła plik formularzem `multipart/form-data` (porcjami, z postępem w oknie transferów; plik do 100 MiB) – **treść pliku nie trafia do wtyczki**. Wynik – odpowiedź serwera `{ status, type, body }` z każdym kodem (ocenia wtyczka); błąd połączenia albo przerwanie – błąd akcji i koniec wysyłki. Raz na wysyłkę, do 60 s po `file-upload` |
+| `file-upload-done` (API 3, od 0.9.10) | `upload`, `url` (`https://`, do 2048 znaków), `text?` (do 500 znaków) | `files.upload` | koniec wysyłki: program wysyła rozmówcy (rozmowa albo pokój) wiadomość „`text`” + odnośnik w drugim wierszu, bez `text` – „nazwa, rozmiar: odnośnik”, jak wiadomość z okna (wiersz w rozmowie, archiwum). Tylko po udanym `file-upload-send`, do 60 s |
+| `file-upload-error` (API 3, od 0.9.10) | `upload`, `text` (do 300 znaków) | `files.upload` | wysyłka nieudana – komunikat „nazwa wtyczki: powód” i „Ponów” w oknie rozmowy |
 | `filter-register` (API 2) | `phase`: `send`, `display` albo (API 3) `status` | `messages.filter` (`status` – `status.write`) | zgłoszenie filtra etapu (woła je `hejka.filter` przy pierwszym filtrze etapu); ważne do zatrzymania wtyczki |
 
 Akcje są ograniczone do 20 naraz i 5 na sekundę – częstsze kończą się błędem „Za dużo akcji naraz”. Akcja ponad
@@ -324,6 +338,50 @@ Zasady:
 - `display` – wiadomości przychodzące na bieżąco (rozmowa i pokój), bez historii z serwera i komunikatów programu.
   Zmieniona treść trafia do okna, powiadomień i zdarzeń wtyczek (`message-in`, `room-message-in`); **archiwum
   zapisuje oryginał**, więc historia wczytana z archiwum pokazuje treść bez zmian.
+
+### Forma doręczenia plików (API 3, od programu 0.9.10)
+
+Wtyczka nie ma dostępu do plików, ale może dodać **własną formę doręczenia** – np. usługę wymiany plików, gdy
+serwer konta nie ma wysyłania (HTTP File Upload) albo rozmówca jest w innej sieci. Opis wtyczki ma pole
+`upload` i uprawnienie `files.upload` (oraz `http` z hostami usługi):
+
+```json
+"permissions": ["files.upload", "http"],
+"http": ["*.gofile.io"],
+"upload": { "label": "Gofile", "description": "Plik na gofile.io – rozmówca dostaje odnośnik do pobrania" }
+```
+
+Przebieg:
+
+1. Użytkownik wysyła plik jak zwykle (przycisk w oknie rozmowy, schowek, przeciągnięcie). Gdy jakaś włączona
+   wtyczka ma formę doręczenia, program zawsze otwiera okno „Forma doręczenia” (także dla zwykłych plików) –
+   formy wtyczek są tam za formami programu (Obrazek, Plik, URL, Bezpośrednio), na telefonie – na liście form.
+   Działają dla każdego konta (Jabber i sieci wtyczek), w rozmowie i w pokoju.
+2. Wybór formy: plik pojawia się w oknie „Transfery plików” (Negocjacja), a wtyczka dostaje `file-upload`.
+3. Wtyczka w ciągu **60 s** woła `file-upload-send` z adresem usługi, nazwą pola pliku i polami formularza.
+   Program wysyła plik (`multipart/form-data`, tylko `https://` na host z `plugin.http`, bez przekierowań,
+   pośrednik z ustawień sieci) i oddaje odpowiedź serwera. Przerwanie w oknie transferów kończy żądanie błędem.
+4. Wtyczka czyta odnośnik z odpowiedzi i w ciągu **60 s** woła `file-upload-done` (rozmówca dostaje wiadomość
+   z odnośnikiem) albo `file-upload-error` (komunikat i „Ponów”). Bez odpowiedzi w czasie – wysyłka nieudana
+   („wtyczka nie odpowiedziała na czas”).
+
+```js
+hejka.on("file-upload", async (f) => {
+  try {
+    const r = await hejka.upload.send(f.upload, "https://upload.gofile.io/uploadfile", { field: "file" });
+    const j = JSON.parse(r.body);
+    if (j.status !== "ok") throw new Error(j.status);
+    await hejka.upload.done(f.upload, j.data.downloadPage, `Plik ${f.name} do pobrania:`);
+  } catch (e) {
+    await hejka.upload.error(f.upload, String(e.message || e)).catch(() => {});
+  }
+});
+```
+
+Zasady: najwyżej 16 wysyłek formą wtyczek naraz; wtyczka obsługuje tylko własne wysyłki (`upload` z jej
+zdarzenia); `file-upload-send` raz na wysyłkę; nagłówki `Content-Type`, `Content-Length`, `Host`, ciasteczka
+i podobne ustawia program. Wtyczka wyłączona albo z odebranym uprawnieniem nie ma formy w oknie, a jej trwające
+wysyłki kończą się po czasie. Rozpoznanie programu: `app.version` w `start` (0.9.10 i nowsze).
 
 ## Protokół wiadomości (API 1–3)
 
