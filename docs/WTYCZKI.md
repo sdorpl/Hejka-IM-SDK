@@ -627,7 +627,8 @@ wiedzieć, czemu nic się nie otworzyło).
 | `connection` | 1 | `state`: `connecting`, `online`, `retrying` (`reason`, `retry_in` w s), `auth-failed` (`reason`), `closed` | stan konta w pasku stanu i zasobniku |
 | `roster` | 1 | `contacts`: `[{id, name, groups}]` | cała lista kontaktów (zastępuje poprzednią) |
 | `presence` | 1 | `id`, `status` (jak w `set-status` albo `unavailable`), `description` | stan kontaktu |
-| `message` | 1 | `from`, `body` (tekst); API 2: `time` (sekundy od 1970 UTC – wiadomość zaległa) albo `sent: true` z `to` zamiast `from`; API 3 (`images`): `images` – do 10 obrazków `{name, type, data}` (do 0.9.9 – 4) (niżej, „Obrazki”); API 3 (`files`, od 0.8.7): `media` – do 4 odnośników do obrazków i nagrań (niżej, „Pliki”) | wiadomość do okna rozmowy, archiwum i powiadomień; `sent` – wysłana z innego programu na tym koncie (w oknie i archiwum jako własna) |
+| `message` | 1 | `from`, `body` (tekst); API 2: `time` (sekundy od 1970 UTC – wiadomość zaległa) albo `sent: true` z `to` zamiast `from`; API 3 (`images`): `images` – do 10 obrazków `{name, type, data}` (do 0.9.9 – 4), od 0.9.11 w wiadomości od rozmówcy z `id` także `images_wait` – nazwy obrazków jeszcze w drodze (niżej, „Obrazki”); API 3 (`files`, od 0.8.7): `media` – do 4 odnośników do obrazków i nagrań (niżej, „Pliki”) | wiadomość do okna rozmowy, archiwum i powiadomień; `sent` – wysłana z innego programu na tym koncie (w oknie i archiwum jako własna) |
+| `message-images` | 3 | `from`, `id` (wiadomości z `images_wait`), `images` – obrazki `{name, type, data}` jak w `message` (nazwy z `images_wait`), `missing` – nazwy obrazków, które nie przyjdą (od 0.9.11, `images`; niżej, „Obrazki”) | obrazki doładowane do wiadomości już pokazanej w rozmowie – program podmienia jej znaczniki `{image-wait:…}` w tym samym wierszu i w archiwum |
 | `chat-state` | 1 | `from`, `state` | kontakt pisze / przestał |
 | `error` | 1 | `text` | komunikat dla użytkownika |
 | `log` | 1 | `text` | wpis w dzienniku programu |
@@ -843,6 +844,22 @@ Cała akcja wtyczki ma najwyżej 6 MiB (JSON, obrazki w base64 – ok. 4/3 rozmi
 liczbą albo rozmiarem obrazków wtyczka dzieli na kolejne akcje `message` tej samej rozmowy (np. po 10 obrazków
 i 4 MiB) – kolejne wiersze z samymi obrazkami okno łączy w jedną galerię. W `send-images` obrazki mają razem
 najwyżej 4 MiB; większą partię program dzieli na kolejne albumy i wysyła je po kolei.
+
+**Obrazki doładowywane** (od programu 0.9.11). Sieć, w której obrazki przychodzą po wiadomości (GG: najpierw
+wiadomość z zapowiedziami, dane każdego obrazka osobno), nie musi wstrzymywać wiadomości. Akcja `message` od
+rozmówcy z `id` może nieść `images_wait` – nazwy obrazków w drodze (do 256, nazwy jak w `images`, różne od nazw
+w `images`); w treści wtyczka stawia znaczniki `{image-wait:<nazwa>}` (brakujące program dopisuje na końcu).
+Okno rozmowy od razu pokazuje wiadomość, a w miejscu każdego znacznika – zastępnik ładowania (kroplę). Gdy obrazek
+przyjdzie, wtyczka wysyła akcję `message-images`: `{ "from": "<kontakt>", "id": "<id wiadomości>", "images": [
+{ "name", "type", "data" } ] }` (do 10 obrazków na akcję – najlepiej po jednym, gdy tylko przyjdzie); obrazek
+sprawdzony jak w `message`. Obrazki, które nie przyjdą (np. minął czas), – `"missing": ["<nazwa>", …]`.
+Program podmienia znaczniki w tym samym wierszu rozmowy i w archiwum: obrazek albo napis „[obrazek
+niedostępny]” (to nie poprawka – wiersz nie dostaje znaku „poprawiona”); kilka obrazków w wierszu – galeria.
+Znacznik `{image-wait:…}` spoza `images_wait` (np. wpisany przez rozmówcę) staje się tekstem `[obrazek …]`;
+`images_wait` bez `id` albo w wiadomości własnej (`sent`) odrzuca wiadomość. Wtyczka powinna zawsze domknąć
+każdy znacznik (`images` albo `missing`) – wiersz z nierozstrzygniętym znacznikiem starszy niż 5 minut okno
+pokazuje jako „[obrazek niedostępny]”. Starszy program pomija `images_wait` (znaczniki zostają tekstem) i odrzuca `message-images` – wtyczka
+sprawdza `host.version` (od 0.9.11) i inaczej wstrzymuje wiadomość do nadejścia obrazków, jak dotąd.
 
 ### Pary kluczy (API 3)
 
