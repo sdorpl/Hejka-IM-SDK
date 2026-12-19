@@ -596,7 +596,7 @@ wiedzieć, czemu nic się nie otworzyło).
 | `save-file-reply` | 3 | `request`, `saved` (`false` – użytkownik zrezygnował), przy błędzie `error` | wynik akcji `save-file` |
 | `open-file-reply` | 3 | `request`, `name` (nazwa pliku, oczyszczona) i `text` (plik w UTF-8, bez BOM) albo `data` (base64 – inne kodowanie); bez nich – rezygnacja; przy błędzie `error` | wynik akcji `open-file` |
 | `send-image` | 3 | `to`, `name` (nazwa pliku od użytkownika, oczyszczona), `type` (`image/png`, `image/jpeg`, `image/gif`, `image/webp` – po treści), `data` (base64, do 1 MiB) | obrazek z okna rozmowy (forma „Obrazek”; `images`) |
-| `send-images` | 3 | `to` (albo `room`), `images` – 2 do 10 obrazków `{ name, type, data }` (pola jak w `send-image`) | kilka obrazków wysłanych naraz z okna rozmowy – do wysłania jedną wiadomością sieci (od 0.9.10, funkcja `image-album`) |
+| `send-images` | 3 | `to` (albo `room`), `images` – 2 do 10 obrazków `{ name, type, data }` (pola jak w `send-image`, razem do 4 MiB) | kilka obrazków wysłanych naraz z okna rozmowy – do wysłania jedną wiadomością sieci (od 0.9.10, funkcja `image-album`) |
 | `file-accept` / `file-reject` | 3 | `transfer` | użytkownik przyjął / odrzucił plik z `file-offer` (`files`) |
 | `file-send` | 3 | `transfer` (numer programu, od 2³¹), `to`, `name` (oczyszczona), `size`; `voice: true` (program po 0.8.7) – wiadomość głosowa nagrana w oknie rozmowy (`<czas>.m4a` – AAC w MP4, gdy system go nagrywa, inaczej `.ogg`/`.webm` z Opus; do 10 min) | plik z okna rozmowy – wtyczka pobiera go porcjami akcją `file-next`; nagranie sieć może wysłać jako głosówkę (GG – znacznik nagrania w Dysku GG) |
 | `file-read` | 3 | `transfer`, `data` (base64, do 64 KiB), `eof` | porcja wysyłanego pliku – odpowiedź na `file-next` |
@@ -627,7 +627,7 @@ wiedzieć, czemu nic się nie otworzyło).
 | `connection` | 1 | `state`: `connecting`, `online`, `retrying` (`reason`, `retry_in` w s), `auth-failed` (`reason`), `closed` | stan konta w pasku stanu i zasobniku |
 | `roster` | 1 | `contacts`: `[{id, name, groups}]` | cała lista kontaktów (zastępuje poprzednią) |
 | `presence` | 1 | `id`, `status` (jak w `set-status` albo `unavailable`), `description` | stan kontaktu |
-| `message` | 1 | `from`, `body` (tekst); API 2: `time` (sekundy od 1970 UTC – wiadomość zaległa) albo `sent: true` z `to` zamiast `from`; API 3 (`images`): `images` – do 4 obrazków `{name, type, data}` (niżej, „Obrazki”); API 3 (`files`, od 0.8.7): `media` – do 4 odnośników do obrazków i nagrań (niżej, „Pliki”) | wiadomość do okna rozmowy, archiwum i powiadomień; `sent` – wysłana z innego programu na tym koncie (w oknie i archiwum jako własna) |
+| `message` | 1 | `from`, `body` (tekst); API 2: `time` (sekundy od 1970 UTC – wiadomość zaległa) albo `sent: true` z `to` zamiast `from`; API 3 (`images`): `images` – do 10 obrazków `{name, type, data}` (do 0.9.9 – 4) (niżej, „Obrazki”); API 3 (`files`, od 0.8.7): `media` – do 4 odnośników do obrazków i nagrań (niżej, „Pliki”) | wiadomość do okna rozmowy, archiwum i powiadomień; `sent` – wysłana z innego programu na tym koncie (w oknie i archiwum jako własna) |
 | `chat-state` | 1 | `from`, `state` | kontakt pisze / przestał |
 | `error` | 1 | `text` | komunikat dla użytkownika |
 | `log` | 1 | `text` | wpis w dzienniku programu |
@@ -818,7 +818,7 @@ Dane akcji `channels`:
 
 ### Obrazki (API 3, `images`)
 
-Akcja `message` (także `room-message`) może nieść `images`: do 4 obrazków `{ "name": "kot.png", "type":
+Akcja `message` (także `room-message`) może nieść `images`: do 10 obrazków (program do 0.9.9 – do 4) `{ "name": "kot.png", "type":
 "image/png", "data": "<base64>" }` – PNG, JPEG, GIF albo WebP do 1 MiB (rodzaj sprawdza program po zawartości;
 `type` – gdy podany – musi się zgadzać), `name` – litery, cyfry, `.`, `_`, `-` (do 64 znaków), różne w jednej
 wiadomości. W treści wtyczka stawia znaczniki `{image:kot.png}` w miejscach obrazków; obrazek bez znacznika
@@ -838,6 +838,11 @@ sprawdzony jak w `send-image` (PNG, JPEG, GIF, WebP do 1 MiB, rodzaj po treści)
 jedną wiadomość z galerią tych obrazków. Sieć bez `image-album` albo pojedynczy obrazek – jak dotąd osobne
 `send-image`. Odebrana wiadomość z kilkoma obrazkami (`images` w akcji `message`, sama treść ze znacznikami) też
 pokazuje się jako galeria.
+
+Cała akcja wtyczki ma najwyżej 6 MiB (JSON, obrazki w base64 – ok. 4/3 rozmiaru), więc wiadomość z większą
+liczbą albo rozmiarem obrazków wtyczka dzieli na kolejne akcje `message` tej samej rozmowy (np. po 10 obrazków
+i 4 MiB) – kolejne wiersze z samymi obrazkami okno łączy w jedną galerię. W `send-images` obrazki mają razem
+najwyżej 4 MiB; większą partię program dzieli na kolejne albumy i wysyła je po kolei.
 
 ### Pary kluczy (API 3)
 
