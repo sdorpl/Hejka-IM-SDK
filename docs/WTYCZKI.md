@@ -487,6 +487,11 @@ komunikatem „ta funkcja nie jest jeszcze dostępna”.
 - `protocol.limits` (API 3) – limity sieci w znakach: `message` (1–65536) – dłuższej wiadomości program nie
   wysyła (komunikat w oknie rozmowy, tekst zostaje w polu pisania), `description` (1–1024) – dłuższy opis stanu
   program przycina przed `set-status`.
+- `send_limits` (od programu 0.9.12; część na najwyższym poziomie `addon.json`, obok `plugin`, tylko wtyczka
+  protokołowa API 3) – limity wysyłki w bajtach: `image` (16384–1048576) – obrazek większy program zmniejsza przed
+  `send-image`/`send-images` (JPEG z rozszerzeniem `.jpg`), `file` (1024–104857600) – większego pliku program nie
+  wysyła formą „Plik”. Bez nich – limity programu (1 MiB, 100 MiB). Starszy program tę część pomija, więc dodatek
+  z `send_limits` działa też z nim. Przykład: `"send_limits": { "image": 1048576, "file": 104857600 }`.
 - `protocol.features` (API 3) – funkcje sieci, które program ma proponować dla jej kont: `rooms` –
   konferencje (niżej, „Konferencje”), `images` – obrazki w wiadomościach (niżej, „Obrazki”), `files` –
   przesyłanie plików (niżej, „Pliki”), `vcard` – wizytówki (`vcard-get`, zapis własnej `vcard-set`), `avatar` –
