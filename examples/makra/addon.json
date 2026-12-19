@@ -3,7 +3,7 @@
   "kind": "plugin",
   "id": "makra",
   "name": "Makra",
-  "version": "1.0",
+  "version": "1.0.1",
   "description": "Szybkie wstawianie makr tekstowych do rozmów i rozwijanie skrótów /m1, /m2, /m3.",
   "plugin": {
     "api": 3,

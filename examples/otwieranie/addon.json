@@ -3,7 +3,7 @@
   "kind": "plugin",
   "id": "otwieranie",
   "name": "Otwieranie okien",
-  "version": "1.0",
+  "version": "1.0.1",
   "author": "Hejka IM",
   "description": "Przykładowa wtyczka API 3: z menu kontaktu otwiera jego historię, wizytówkę i okno dodawania kontaktu z podpowiedzianym adresem, z menu Program – własne ustawienia i stronę pomocy w przeglądarce (strona otwiera się tylko po kliknięciu polecenia).",
   "license": "CC0-1.0",

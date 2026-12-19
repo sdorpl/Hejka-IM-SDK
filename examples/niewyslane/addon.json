@@ -3,7 +3,7 @@
   "kind": "plugin",
   "id": "niewyslane",
   "name": "Niewysłane",
-  "version": "1.0",
+  "version": "1.0.1",
   "author": "Hejka IM",
   "description": "Przykładowa wtyczka API 3: zapamiętuje tekst, który został w polu pisania zamykanej karty. Gdy rozmowa wróci, przypomina o nim wierszem informacji i znaczkiem przy karcie, a przycisk w oknie rozmów wstawia go z powrotem.",
   "license": "CC0-1.0",

@@ -3,7 +3,7 @@
   "kind": "plugin",
   "id": "zaczep-pytanie",
   "name": "Zaczepy – pytanie",
-  "version": "1.0",
+  "version": "1.0.1",
   "author": "Hejka IM",
   "description": "Przykładowa wtyczka API 3 (para z „Zaczepy – odpowiedź”): polecenie w menu Program wysyła innym wtyczkom wiadomość „przyklad/ping” i czeka na „przyklad/pong”.",
   "license": "CC0-1.0",

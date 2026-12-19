@@ -3,7 +3,7 @@
   "kind": "plugin",
   "id": "gwiazdki",
   "name": "Gwiazdki",
-  "version": "1.0",
+  "version": "1.0.1",
   "author": "Hejka IM",
   "description": "Przykładowa wtyczka API 3: oznacza gwiazdką kontakty zaznaczone na liście (Ctrl+klik) albo jeden kontakt z jego menu, liczy znaki zaznaczonego tekstu w oknie rozmowy. Polecenia mają własne ikony, a polecenia gwiazdek są w podmenu.",
   "license": "CC0-1.0",

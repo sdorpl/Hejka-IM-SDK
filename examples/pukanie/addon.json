@@ -3,7 +3,7 @@
   "kind": "plugin",
   "id": "pukanie",
   "name": "Pukanie",
-  "version": "1.0",
+  "version": "1.0.1",
   "author": "Hejka IM",
   "description": "Przykładowa wtyczka API 3 z własnym rozszerzeniem XMPP: polecenie „Puknij” wysyła kontaktowi element <puk/> w wiadomości bez treści, puknięcie od kontaktu pokazuje powiadomienie, a na zapytanie IQ <ile/> wtyczka odpowiada liczbą puknięć.",
   "license": "CC0-1.0",
