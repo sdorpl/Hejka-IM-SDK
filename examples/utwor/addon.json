@@ -12,7 +12,7 @@
     "script": "plugin.js",
     "permissions": ["tune", "status.read", "status.write"],
     "commands": [
-      { "id": "nastepny", "label": "Następny utwór", "place": "program" }
+      { "id": "nastepny", "icon": "sound", "label": "Następny utwór", "place": "program" }
     ]
   }
 }

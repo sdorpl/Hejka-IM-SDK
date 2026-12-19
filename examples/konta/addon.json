@@ -12,8 +12,8 @@
     "script": "plugin.js",
     "permissions": ["status.read", "contacts.read", "messages.read", "messages.send", "notify"],
     "commands": [
-      { "id": "konta", "label": "Konta programu", "place": "program" },
-      { "id": "uwaga", "label": "Poproś o uwagę (wtyczka)", "place": "contact" }
+      { "id": "konta", "icon": "account", "label": "Konta programu", "place": "program" },
+      { "id": "uwaga", "icon": "attention", "label": "Poproś o uwagę (wtyczka)", "place": "contact" }
     ]
   }
 }

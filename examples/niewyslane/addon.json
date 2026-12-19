@@ -13,7 +13,7 @@
     "permissions": ["tabs.read", "tabs.write", "messages.read", "chat.info", "chat.insert", "storage"],
     "icons": { "notatka": "ikony/notatka.svg" },
     "commands": [
-      { "id": "przywroc", "label": "Przywróć niewysłany tekst", "place": "chat" }
+      { "id": "przywroc", "icon": "reopen", "label": "Przywróć niewysłany tekst", "place": "chat" }
     ]
   }
 }

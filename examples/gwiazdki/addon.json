@@ -14,7 +14,7 @@
     "icons": { "gwiazdka": "ikony/gwiazdka.svg", "licz": "ikony/licz.svg" },
     "commands": [
       { "id": "oznacz", "label": "Oznacz gwiazdką", "place": "contacts", "icon": "gwiazdka", "group": "Gwiazdki" },
-      { "id": "zdejmij", "label": "Usuń gwiazdkę", "place": "contacts", "group": "Gwiazdki" },
+      { "id": "zdejmij", "icon": "delete", "label": "Usuń gwiazdkę", "place": "contacts", "group": "Gwiazdki" },
       { "id": "pokaz", "label": "Kontakty z gwiazdką", "place": "program", "icon": "gwiazdka" },
       { "id": "licz", "label": "Policz znaki", "place": "text", "icon": "licz" }
     ]

@@ -12,7 +12,7 @@
     "script": "plugin.js",
     "permissions": [],
     "commands": [
-      { "id": "ping", "label": "Zapytaj inne wtyczki", "place": "program" }
+      { "id": "ping", "icon": "link", "label": "Zapytaj inne wtyczki", "place": "program" }
     ]
   }
 }

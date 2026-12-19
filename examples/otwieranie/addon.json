@@ -12,11 +12,11 @@
     "script": "plugin.js",
     "permissions": [],
     "commands": [
-      { "id": "historia", "label": "Historia rozmów", "place": "contact", "group": "Otwórz" },
-      { "id": "wizytowka", "label": "Wizytówka", "place": "contact", "group": "Otwórz" },
-      { "id": "podobny", "label": "Dodaj kontakt z tego serwera…", "place": "contact", "group": "Otwórz" },
-      { "id": "ustawienia", "label": "Ustawienia „Otwierania okien”", "place": "program" },
-      { "id": "pomoc", "label": "Strona pomocy wtyczki", "place": "program" }
+      { "id": "historia", "icon": "history", "label": "Historia rozmów", "place": "contact", "group": "Otwórz" },
+      { "id": "wizytowka", "icon": "vcard", "label": "Wizytówka", "place": "contact", "group": "Otwórz" },
+      { "id": "podobny", "icon": "contact-add", "label": "Dodaj kontakt z tego serwera…", "place": "contact", "group": "Otwórz" },
+      { "id": "ustawienia", "icon": "settings", "label": "Ustawienia „Otwierania okien”", "place": "program" },
+      { "id": "pomoc", "icon": "help", "label": "Strona pomocy wtyczki", "place": "program" }
     ],
     "settings": [
       { "id": "strona", "label": "Strona pomocy (https://)", "type": "text", "default": "https://hejka.example/pomoc", "max": 200 }

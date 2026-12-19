@@ -13,7 +13,7 @@
     "permissions": ["xmpp", "notify"],
     "xmpp": { "namespaces": ["urn:hejka:przyklad:puk:0"] },
     "commands": [
-      { "id": "puknij", "label": "Puknij", "place": "contact" }
+      { "id": "puknij", "icon": "attention", "label": "Puknij", "place": "contact" }
     ]
   }
 }
