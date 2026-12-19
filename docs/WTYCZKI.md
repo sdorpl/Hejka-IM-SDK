@@ -501,7 +501,9 @@ komunikatem „ta funkcja nie jest jeszcze dostępna”.
   sieci do archiwum, a od 0.9.6 także starsze przy przewijaniu w górę, `store` – magazyn konta, `calls` – rozmowy głosowe i wideo (niżej, „Od programu 0.9.4”). Od
   programu 0.9.5: `channels` (wymaga `room-list`) – drzewo kanałów w oknie rozmowy (niżej, „Drzewo kanałów”). Od
   programu 0.9.6: `subject` (wymaga `rooms`) – „Zmień temat…” w menu konferencji (zdarzenie `room-subject`). Od
-  programu 0.9.8: `formatting` – style w wiadomościach (niżej, „Od programu 0.9.8”). Bez funkcji
+  programu 0.9.8: `formatting` – style w wiadomościach (niżej, „Od programu 0.9.8”). Od programu 0.9.10:
+  `image-album` (wymaga `images`) – kilka obrazków wysłanych naraz idzie jednym zdarzeniem `send-images`
+  (niżej, „Obrazki”). Bez funkcji
   na liście program jej nie proponuje (menu kontaktu – szare), a sesja odrzuca jej akcje. `typing` i `blocking`
   wtyczki API 1–2 mają bez wpisu; w API 3 trzeba je podać.
 - `protocol.suggest` (API 3, od 0.9.8) – znaki podpowiedzi w polu pisania (`@`, `/`, `:`, `#`): wpisany po nim
@@ -594,6 +596,7 @@ wiedzieć, czemu nic się nie otworzyło).
 | `save-file-reply` | 3 | `request`, `saved` (`false` – użytkownik zrezygnował), przy błędzie `error` | wynik akcji `save-file` |
 | `open-file-reply` | 3 | `request`, `name` (nazwa pliku, oczyszczona) i `text` (plik w UTF-8, bez BOM) albo `data` (base64 – inne kodowanie); bez nich – rezygnacja; przy błędzie `error` | wynik akcji `open-file` |
 | `send-image` | 3 | `to`, `name` (nazwa pliku od użytkownika, oczyszczona), `type` (`image/png`, `image/jpeg`, `image/gif`, `image/webp` – po treści), `data` (base64, do 1 MiB) | obrazek z okna rozmowy (forma „Obrazek”; `images`) |
+| `send-images` | 3 | `to` (albo `room`), `images` – 2 do 10 obrazków `{ name, type, data }` (pola jak w `send-image`) | kilka obrazków wysłanych naraz z okna rozmowy – do wysłania jedną wiadomością sieci (od 0.9.10, funkcja `image-album`) |
 | `file-accept` / `file-reject` | 3 | `transfer` | użytkownik przyjął / odrzucił plik z `file-offer` (`files`) |
 | `file-send` | 3 | `transfer` (numer programu, od 2³¹), `to`, `name` (oczyszczona), `size`; `voice: true` (program po 0.8.7) – wiadomość głosowa nagrana w oknie rozmowy (`<czas>.m4a` – AAC w MP4, gdy system go nagrywa, inaczej `.ogg`/`.webm` z Opus; do 10 min) | plik z okna rozmowy – wtyczka pobiera go porcjami akcją `file-next`; nagranie sieć może wysłać jako głosówkę (GG – znacznik nagrania w Dysku GG) |
 | `file-read` | 3 | `transfer`, `data` (base64, do 64 KiB), `eof` | porcja wysyłanego pliku – odpowiedź na `file-next` |
@@ -826,6 +829,15 @@ rozmówcę – staje się tekstem `[obrazek …]`. Zły obrazek odrzuca całą w
 W drugą stronę: w oknie rozmowy z kontaktem tej sieci „Wyślij plik”, wklejony albo upuszczony obrazek otwiera
 okno „Forma doręczenia” z formą „Obrazek” (plik i URL – tylko z funkcją `files`, adresów sieć wtyczki nie ma);
 program wysyła zdarzenie `send-image` i pokazuje obrazek w rozmowie jako własny.
+
+Od programu 0.9.10 sieć, która umie wysłać kilka obrazków jedną wiadomością (np. album), deklaruje funkcję
+`image-album` (razem z `images`). Gdy użytkownik wysyła naraz 2–10 obrazków formą „Obrazek” do kontaktu albo
+konferencji takiej sieci, program zamiast kilku zdarzeń `send-image` wysyła jedno `send-images`:
+`{ "to": "<kontakt>" | "room": "<konferencja>", "images": [ { "name", "type", "data" }, … ] }` – każdy obrazek
+sprawdzony jak w `send-image` (PNG, JPEG, GIF, WebP do 1 MiB, rodzaj po treści). W rozmowie program pokazuje
+jedną wiadomość z galerią tych obrazków. Sieć bez `image-album` albo pojedynczy obrazek – jak dotąd osobne
+`send-image`. Odebrana wiadomość z kilkoma obrazkami (`images` w akcji `message`, sama treść ze znacznikami) też
+pokazuje się jako galeria.
 
 ### Pary kluczy (API 3)
 
