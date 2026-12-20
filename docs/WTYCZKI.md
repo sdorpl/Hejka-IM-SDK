@@ -987,7 +987,7 @@ nie musi sprawdzać wersji.
 | Zdarzenie / akcja | Pola | Działanie |
 |---|---|---|
 | zdarzenie `history-request` | `request`, `to` (kontakt) albo `room` (konferencja), `before` (`{time, id}` najstarszego pokazanego wiersza – `time` w sekundach, `id` albo `null`; `null` – rozmowa bez wierszy), `limit` (50) | prośba o najwyżej `limit` wiadomości starszych niż `before` |
-| akcja `history-page` | `request`, `items` (do 100, od najstarszej: `from` albo `sent: true`, `body`, `time`, `id`; w konferencji `nick`; obrazki jak w `message`), `more` (`true` – są jeszcze starsze) albo `error` (powód dla użytkownika) | wiersze nad pokazanymi; `more: false` – „Początek rozmowy” |
+| akcja `history-page` | `request`, `items` (do 100, od najstarszej: `from` albo `sent: true`, `body`, `time`, `id`; w konferencji `nick`; obrazki jak w `message`; od 0.9.15 – z funkcją `reactions` – `reactions: {their: [...], mine: [...]}`: reakcje innych i własne, starszy program pole pomija), `more` (`true` – są jeszcze starsze) albo `error` (powód dla użytkownika) | wiersze nad pokazanymi; `more: false` – „Początek rozmowy” |
 
 `id` własnej wiadomości wysłanej z programu to identyfikator programu z `send-message` – w `before` może przyjść
 każdy z nich, a w `items` wtyczka podaje identyfikator programu, gdy go zna (program pomija wiadomości już
@@ -1080,12 +1080,12 @@ wtyczki.
 
 | Akcja | Pola | Działanie |
 |---|---|---|
-| `view-open` | `view` (identyfikator: litery, cyfry, `_`, `-`, do 32), `title` (do 80), `blocks` (do 24) | otwiera widok albo podmienia treść widoku o tym `view` |
+| `view-open` | `view` (identyfikator: litery, cyfry, `_`, `-`, do 32), `title` (do 80), `blocks` (do 24; od 0.9.15 do 64) | otwiera widok albo podmienia treść widoku o tym `view` |
 | `view-close` | `view` | zamyka widok |
 
 | Zdarzenie | Pola | Kiedy |
 |---|---|---|
-| `view-event` | `view`, `action` (przycisk) albo `block` i `item` (element listy, wiersz tabeli), `values` (pola widoku) | działanie użytkownika |
+| `view-event` | `view`, `action` (przycisk) albo `block` i `item` (element listy, wiersz tabeli), od 0.9.15 albo `field` (pole z `send` zmienione w oknie), `values` (pola widoku) | działanie użytkownika |
 | `view-closed` | `view` | użytkownik zamknął widok (zakładkę albo okno) |
 
 Bloki (`kind`):
@@ -1098,7 +1098,16 @@ Bloki (`kind`):
 - `images` – `images` (do 16): `data` (base64), `label`;
 - `fields` – `fields` (do 8): `name`, `label`, `value`, `max` (do 2000), `multiline` – wartości przychodzą w `values`
   każdego `view-event`;
-- `buttons` – `buttons` (do 8): `id`, `label`.
+- `buttons` – `buttons` (do 8): `id`, `label`; od 0.9.15 `danger: true` – przycisk ostrzegawczy (np. „Opuść”).
+
+Od 0.9.15 (starszy program odrzuca cały widok z blokiem `section` – sprawdź `host.version`):
+
+- `section` – `title` (do 120): następne bloki należą do tej sekcji; okno pokazuje jedną sekcję naraz
+  z nawigacją z boku (na telefonie – zakładki u góry); bloki przed pierwszą sekcją są zawsze widoczne;
+- pole w `fields`: `options` (1–50 × `{ "value", "label" }`) – wybór z listy, `value` musi być jedną z pozycji;
+  `check: true` – przełącznik, wartość `"1"` albo `""`; `send: true` – zmiana od razu wysyła `view-event`
+  z `field` (pole tekstowe – po opuszczeniu pola); `description` (do 300) – opis pod polem. Razem w widoku
+  najwyżej 32 pola. Program nie przepuści wartości spoza `options`/`check`.
 
 Obrazki: PNG, JPEG, GIF albo WebP do 256 KiB, w widoku najwyżej 16 (razem 2 MiB). Program przyjmuje z okna tylko
 przyciski i elementy z treści otwartego widoku. Koniec sesji konta zamyka jej widoki. Działanie w widoku liczy się
