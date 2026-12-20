@@ -69,7 +69,7 @@ serwery) oraz sam moduł – przykład w `examples/przekaznik/addon.json`, pełn
 
 ## Zgodność
 
-Opis i przykłady odpowiadają programowi Hejka IM **0.9.16** (API wtyczek 3). Wtyczka podaje w `addon.json`
+Opis i przykłady odpowiadają programowi Hejka IM **0.9.17** (API wtyczek 3). Wtyczka podaje w `addon.json`
 wersję API, której używa; program obsługuje API 1, 2 i 3. Funkcje dodane w późniejszych wersjach programu są
 w opisie oznaczone („od 0.9.6” itd.).
 
