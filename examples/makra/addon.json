@@ -3,21 +3,30 @@
   "kind": "plugin",
   "id": "makra",
   "name": "Makra",
-  "version": "1.0.1",
-  "description": "Szybkie wstawianie makr tekstowych do rozmów i rozwijanie skrótów /m1, /m2, /m3.",
+  "version": "2.0.0",
+  "author": "Hejka IM",
+  "license": "GPL-3.0",
+  "description": "Własne teksty wstawiane do rozmów: okno z listą makr (dodawanie, kolejność, skróty), przyciski pierwszych trzech makr w oknie rozmowy i rozwijanie skrótów, np. /m1. Wymaga Hejka IM 0.9.20 lub nowszego.",
+  "opens": {
+    "makra": { "view": "makra", "window": { "mode": "own", "width": 760, "height": 500 } },
+    "wybierz": "wybierz"
+  },
   "plugin": {
     "api": 3,
     "script": "plugin.js",
-    "permissions": ["chat.insert", "messages.filter", "notify", "storage"],
+    "permissions": ["chat.insert", "messages.filter", "storage", "ui.windows"],
     "commands": [
-      { "id": "m1", "icon": "command", "label": "Makro 1", "place": "chat" },
-      { "id": "m2", "icon": "command", "label": "Makro 2", "place": "chat" },
-      { "id": "m3", "icon": "command", "label": "Makro 3", "place": "chat" }
+      { "id": "makra", "icon": "command", "label": "Makra…", "place": "program" },
+      { "id": "m1", "icon": "command", "label": "Makro 1", "place": "chat", "group": "Makra" },
+      { "id": "m2", "icon": "command", "label": "Makro 2", "place": "chat", "group": "Makra" },
+      { "id": "m3", "icon": "command", "label": "Makro 3", "place": "chat", "group": "Makra" },
+      { "id": "wybierz", "icon": "search", "label": "Wybierz makro…", "place": "chat", "group": "Makra" }
     ],
     "settings": [
-      { "id": "m1", "label": "Makro 1 (/m1)", "type": "text", "max": 500, "default": "Cześć! W czym mogę pomóc?" },
-      { "id": "m2", "label": "Makro 2 (/m2)", "type": "text", "max": 500, "default": "Zaraz wracam, odezwę się za chwilę." },
-      { "id": "m3", "label": "Makro 3 (/m3)", "type": "text", "max": 500, "default": "Dzięki za wiadomość!" }
+      { "id": "m1", "label": "Makro 1 (/m1)", "type": "text", "max": 500, "default": "Cześć! W czym mogę pomóc?", "group": "Makra startowe",
+        "help": "Użyte tylko raz, przy pierwszym uruchomieniu wersji 2 (przenosi makra z wersji 1). Potem makra zmieniasz w oknie Program → „Makra…”." },
+      { "id": "m2", "label": "Makro 2 (/m2)", "type": "text", "max": 500, "default": "Zaraz wracam, odezwę się za chwilę.", "group": "Makra startowe" },
+      { "id": "m3", "label": "Makro 3 (/m3)", "type": "text", "max": 500, "default": "Dzięki za wiadomość!", "group": "Makra startowe" }
     ]
   }
 }

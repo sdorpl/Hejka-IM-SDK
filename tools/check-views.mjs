@@ -13,6 +13,9 @@ const root = path.dirname(path.dirname(new URL(import.meta.url).pathname));
 const check = process.env.HEJKA_VIEW_CHECK || "hejka-view-check";
 // Przykład → polecenie (jak nazwa widoku) i działania użytkownika po kolei.
 const EXAMPLES = {
+  makra: ["makra", [{ block: "macros", item: "m1" }, { action: "save", values: { "name-m1": "", "text-m1": "x" } },
+    { action: "save", values: { "name-m1": "Powitanie", "short-m1": "/Hej", "text-m1": "Dzień dobry!" } },
+    { block: "macros", order: ["m2", "m1", "m3"] }, { action: "new" }, { action: "delete" }]],
   notatnik: ["notatki", [{ action: "new" }, { action: "save", values: { text: "Zakupy" } }]],
   panel: ["panel", [{ block: "roles", item: "gracze" }, { block: "perms", item: "pliki", value: "allow" },
     { action: "save", values: { "role-name": "Zawodnicy" } }, { action: "back" },
@@ -38,20 +41,26 @@ for (const [name, [view, events]] of Object.entries(EXAMPLES)) {
   const before = path.join(at, ".prepend");
   const lib = fs.existsSync(before) ? fs.readFileSync(path.join(at, fs.readFileSync(before, "utf8").trim()), "utf8") : "";
   const handlers = {};
+  const manifest = JSON.parse(fs.readFileSync(path.join(at, "addon.json"), "utf8"));
   const store = {};
   const views = [];
   const hejka = {
-    on: (n, fn) => { handlers[n] = fn; },
+    on: (n, fn) => { (handlers[n] ||= []).push(fn); },
+    settings: Object.fromEntries((manifest.plugin.settings || []).map((s) => [s.id, s.default])),
+    filter: async () => {},
+    updateCommand: async () => {},
     log: console.log,
     dialog: async () => {},
     storage: { get: async (k) => store[k] ?? null, set: async (k, v) => { store[k] = v; } },
     views: { open: async (id, content) => { views.push({ ...JSON.parse(JSON.stringify(content)), view: id }); }, close: async () => {} },
   };
   vm.runInNewContext(`${lib}\n${fs.readFileSync(path.join(at, "plugin.js"), "utf8")}`, { hejka, console });
-  await handlers.command({ command: view });
-  for (const ev of events) await handlers["view-event"]({ view, values: {}, ...ev });
+  const emit = async (event, data) => { for (const fn of handlers[event] || []) await fn(data); };
+  await emit("start", {});
+  await emit("command", { command: view });
+  for (const ev of events) await emit("view-event", { view, values: {}, ...ev });
   // Dodatek z kontraktem okien (`ui`): sprawdza też kontrakt, wygląd domyślny i nazwy użyte w widokach.
-  const own = JSON.parse(fs.readFileSync(path.join(at, "addon.json"), "utf8")).ui ? ["--ui", at] : [];
+  const own = manifest.ui ? ["--ui", at] : [];
   run(name, JSON.stringify(views), own);
 }
 

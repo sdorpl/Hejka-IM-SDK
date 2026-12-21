@@ -36,7 +36,7 @@ wiadomość przychodząca, lista kontaktów…). Moduł eksportuje `hejka_alloc`
 | `examples/autoodpowiedz` | JS, API 1 | autoodpowiedź w stanie „Nieobecny”, polecenia w menu |
 | `examples/statystyki` | JS, API 2 | licznik wiadomości, karta w oknie rozmów |
 | `examples/skroty` | JS, API 2 | filtry wiadomości – rozwijanie skrótów |
-| `examples/makra` | JS, API 3 | makra tekstowe z przycisków rozmowy i skrótów `/m1`… |
+| `examples/makra` | JS, API 3 (od 0.9.20) | makra tekstowe: okno z listą i edycją, wybór w rozmowie, przyciski i skróty `/m1`… (z `js/hejka-ui.js`) |
 | `examples/konta`, `niewyslane`, `gwiazdki`, `otwieranie`, `zgloszenia`, `utwor`, `pukanie`, `zaczep-*`, `nowosci` | JS, API 3 | konta, szkice, ikony i podmenu, otwieranie okien, własne odnośniki, słuchany utwór, rozszerzenia XMPP, wiadomości między wtyczkami, źródła powiadomień |
 | `examples/notatnik` | JS, API 3 (od 0.9.20) | własne okna: lista ze szczegółami, formularz, pytanie, `opens` |
 | `examples/panel` | JS, API 3 (od 0.9.20) | panel administracji: działy, role, uprawnienia (z `js/hejka-ui.js`), kontrakt okien dla skórek |

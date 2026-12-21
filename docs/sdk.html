@@ -1455,7 +1455,7 @@ hejka.on(&quot;view-event&quot;, ui.on(&quot;makra&quot;, {
       await saveOrder();
     });
   },
-  &quot;button:save&quot;: (ev) =&gt; {
+  save: (ev) =&gt; {
     const old = find(selected);
     if (!old) return draw();
     const value = (field) =&gt; String(ev.values[`${field}-${old.id}`] ?? old[field]);
