@@ -1266,58 +1266,240 @@ hejka.on(&quot;view-event&quot;, ui.on(&quot;kreator&quot;, {
     return hejka.views.close(&quot;kreator&quot;);
   },
 }));</code></pre></div></details>
-<details class="example"><summary><strong>Makra</strong> <span class="badge">API 3</span> <code>examples/makra/</code></summary><p>Szybkie wstawianie makr tekstowych do rozmów i rozwijanie skrótów /m1, /m2, /m3.</p><div class="code-wrap"><div class="code-head"><span>examples/makra/addon.json</span><button type="button" class="copy-btn">Kopiuj</button></div><pre><code>{
+<details class="example"><summary><strong>Makra</strong> <span class="badge">API 3</span> <code>examples/makra/</code></summary><p>Własne teksty wstawiane do rozmów: okno z listą makr (dodawanie, kolejność, skróty), przyciski pierwszych trzech makr w oknie rozmowy i rozwijanie skrótów, np. /m1. Wymaga Hejka IM 0.9.20 lub nowszego.</p><div class="code-wrap"><div class="code-head"><span>examples/makra/addon.json</span><button type="button" class="copy-btn">Kopiuj</button></div><pre><code>{
   &quot;format&quot;: 1,
   &quot;kind&quot;: &quot;plugin&quot;,
   &quot;id&quot;: &quot;makra&quot;,
   &quot;name&quot;: &quot;Makra&quot;,
-  &quot;version&quot;: &quot;1.0.1&quot;,
-  &quot;description&quot;: &quot;Szybkie wstawianie makr tekstowych do rozmów i rozwijanie skrótów /m1, /m2, /m3.&quot;,
+  &quot;version&quot;: &quot;2.0.0&quot;,
+  &quot;author&quot;: &quot;Hejka IM&quot;,
+  &quot;license&quot;: &quot;GPL-3.0&quot;,
+  &quot;description&quot;: &quot;Własne teksty wstawiane do rozmów: okno z listą makr (dodawanie, kolejność, skróty), przyciski pierwszych trzech makr w oknie rozmowy i rozwijanie skrótów, np. /m1. Wymaga Hejka IM 0.9.20 lub nowszego.&quot;,
+  &quot;opens&quot;: {
+    &quot;makra&quot;: { &quot;view&quot;: &quot;makra&quot;, &quot;window&quot;: { &quot;mode&quot;: &quot;own&quot;, &quot;width&quot;: 760, &quot;height&quot;: 500 } },
+    &quot;wybierz&quot;: &quot;wybierz&quot;
+  },
   &quot;plugin&quot;: {
     &quot;api&quot;: 3,
     &quot;script&quot;: &quot;plugin.js&quot;,
-    &quot;permissions&quot;: [&quot;chat.insert&quot;, &quot;messages.filter&quot;, &quot;notify&quot;, &quot;storage&quot;],
+    &quot;permissions&quot;: [&quot;chat.insert&quot;, &quot;messages.filter&quot;, &quot;storage&quot;, &quot;ui.windows&quot;],
     &quot;commands&quot;: [
-      { &quot;id&quot;: &quot;m1&quot;, &quot;icon&quot;: &quot;command&quot;, &quot;label&quot;: &quot;Makro 1&quot;, &quot;place&quot;: &quot;chat&quot; },
-      { &quot;id&quot;: &quot;m2&quot;, &quot;icon&quot;: &quot;command&quot;, &quot;label&quot;: &quot;Makro 2&quot;, &quot;place&quot;: &quot;chat&quot; },
-      { &quot;id&quot;: &quot;m3&quot;, &quot;icon&quot;: &quot;command&quot;, &quot;label&quot;: &quot;Makro 3&quot;, &quot;place&quot;: &quot;chat&quot; }
+      { &quot;id&quot;: &quot;makra&quot;, &quot;icon&quot;: &quot;command&quot;, &quot;label&quot;: &quot;Makra…&quot;, &quot;place&quot;: &quot;program&quot; },
+      { &quot;id&quot;: &quot;m1&quot;, &quot;icon&quot;: &quot;command&quot;, &quot;label&quot;: &quot;Makro 1&quot;, &quot;place&quot;: &quot;chat&quot;, &quot;group&quot;: &quot;Makra&quot; },
+      { &quot;id&quot;: &quot;m2&quot;, &quot;icon&quot;: &quot;command&quot;, &quot;label&quot;: &quot;Makro 2&quot;, &quot;place&quot;: &quot;chat&quot;, &quot;group&quot;: &quot;Makra&quot; },
+      { &quot;id&quot;: &quot;m3&quot;, &quot;icon&quot;: &quot;command&quot;, &quot;label&quot;: &quot;Makro 3&quot;, &quot;place&quot;: &quot;chat&quot;, &quot;group&quot;: &quot;Makra&quot; },
+      { &quot;id&quot;: &quot;wybierz&quot;, &quot;icon&quot;: &quot;search&quot;, &quot;label&quot;: &quot;Wybierz makro…&quot;, &quot;place&quot;: &quot;chat&quot;, &quot;group&quot;: &quot;Makra&quot; }
     ],
     &quot;settings&quot;: [
-      { &quot;id&quot;: &quot;m1&quot;, &quot;label&quot;: &quot;Makro 1 (/m1)&quot;, &quot;type&quot;: &quot;text&quot;, &quot;max&quot;: 500, &quot;default&quot;: &quot;Cześć! W czym mogę pomóc?&quot; },
-      { &quot;id&quot;: &quot;m2&quot;, &quot;label&quot;: &quot;Makro 2 (/m2)&quot;, &quot;type&quot;: &quot;text&quot;, &quot;max&quot;: 500, &quot;default&quot;: &quot;Zaraz wracam, odezwę się za chwilę.&quot; },
-      { &quot;id&quot;: &quot;m3&quot;, &quot;label&quot;: &quot;Makro 3 (/m3)&quot;, &quot;type&quot;: &quot;text&quot;, &quot;max&quot;: 500, &quot;default&quot;: &quot;Dzięki za wiadomość!&quot; }
+      { &quot;id&quot;: &quot;m1&quot;, &quot;label&quot;: &quot;Makro 1 (/m1)&quot;, &quot;type&quot;: &quot;text&quot;, &quot;max&quot;: 500, &quot;default&quot;: &quot;Cześć! W czym mogę pomóc?&quot;, &quot;group&quot;: &quot;Makra startowe&quot;,
+        &quot;help&quot;: &quot;Użyte tylko raz, przy pierwszym uruchomieniu wersji 2 (przenosi makra z wersji 1). Potem makra zmieniasz w oknie Program → „Makra…”.&quot; },
+      { &quot;id&quot;: &quot;m2&quot;, &quot;label&quot;: &quot;Makro 2 (/m2)&quot;, &quot;type&quot;: &quot;text&quot;, &quot;max&quot;: 500, &quot;default&quot;: &quot;Zaraz wracam, odezwę się za chwilę.&quot;, &quot;group&quot;: &quot;Makra startowe&quot; },
+      { &quot;id&quot;: &quot;m3&quot;, &quot;label&quot;: &quot;Makro 3 (/m3)&quot;, &quot;type&quot;: &quot;text&quot;, &quot;max&quot;: 500, &quot;default&quot;: &quot;Dzięki za wiadomość!&quot;, &quot;group&quot;: &quot;Makra startowe&quot; }
     ]
   }
-}</code></pre></div><div class="code-wrap"><div class="code-head"><span>examples/makra/plugin.js</span><button type="button" class="copy-btn">Kopiuj</button></div><pre><code>// Wtyczka „Makra” dla Hejka IM (wzór na podstawie aqq-makra).
-// 1. Przyciski w grupie „Makra” na pasku okna rozmowy wstawiają wybrane makro.
-// 2. Wpisanie /m1, /m2 lub /m3 w wysyłanej wiadomości automatycznie rozwija makro.
+}</code></pre></div><div class="code-wrap"><div class="code-head"><span>examples/makra/plugin.js</span><button type="button" class="copy-btn">Kopiuj</button></div><pre><code>// Wtyczka „Makra”: własne teksty wstawiane do rozmów (API 3, program od 0.9.20, `ui.windows`).
+//
+// - widok „makra” (menu Program) – szkielet `master-detail`: lista z kolejnością, szczegóły z edycją;
+// - widok „wybierz” (okno rozmowy) – lista z szukaniem, kliknięcie wstawia makro i zamyka widok;
+// - pierwsze trzy makra mają przyciski w oknie rozmowy (napisy zmienia `command-update`);
+// - skrót (np. /m1) wysłany jako cała wiadomość zamienia się na tekst makra (filtr `send`).
+//
+// Widoki składa `ui` z js/hejka-ui.js (plik `.prepend`). Każde makro ma własny klucz danych, a „lista” trzyma
+// kolejność – jedna wartość danych ma najwyżej 16 KiB, wszystkie razem 64 KiB.
+&quot;use strict&quot;;
 
-function macroText(id) {
-  const val = hejka.settings[id];
-  return typeof val === &quot;string&quot; ? val : &quot;&quot;;
+const WINDOW = { mode: &quot;own&quot;, width: 760, height: 500 };
+const ASK_DELETE = 1; // numer okna `dialog`
+const MAX_MACROS = 40;
+const MAX_TEXT = 1000;
+const BUTTONS = [&quot;m1&quot;, &quot;m2&quot;, &quot;m3&quot;];
+
+let macros = []; // [{ id, name, short, text }]
+let selected = null;
+let deleting = null;
+let error = &quot;&quot;;
+let chat = null; // rozmowa, dla której otwarto „wybierz”
+
+const find = (id) =&gt; macros.find((m) =&gt; m.id === id) || null;
+const cut = (text, n) =&gt; (text.length &gt; n ? `${text.slice(0, n - 1)}…` : text);
+
+// Ustawienia przychodzą ze „start”, dlatego dane czytamy dopiero wtedy.
+let ready = null;
+
+async function load() {
+  const order = await hejka.storage.get(&quot;lista&quot;);
+  if (order !== null) {
+    const all = await Promise.all(JSON.parse(order).map(async (id) =&gt; [id, await hejka.storage.get(`makro.${id}`)]));
+    macros = all.filter(([, v]) =&gt; v).map(([id, v]) =&gt; ({ id, ...JSON.parse(v) }));
+  } else {
+    // Pierwsze uruchomienie wersji 2: makra z ustawień wersji 1 albo ich wartości domyślne.
+    macros = BUTTONS.map((id, i) =&gt; ({ id, name: `Makro ${i + 1}`, short: id, text: String(hejka.settings[id] || &quot;&quot;) }))
+      .filter((m) =&gt; m.text);
+    for (const m of macros) await saveMacro(m);
+    await saveOrder();
+  }
+  await updateButtons();
 }
 
-hejka.on(&quot;command&quot;, async (c) =&gt; {
-  if (c.command !== &quot;m1&quot; &amp;&amp; c.command !== &quot;m2&quot; &amp;&amp; c.command !== &quot;m3&quot;) return;
-  const text = macroText(c.command);
-  if (!text) {
-    await hejka.notify(&quot;To makro jest puste. Ustaw je w opcjach wtyczki.&quot;, &quot;Makra&quot;);
-    return;
-  }
-  const account = String(c.account || &quot;&quot;).split(&quot;/&quot;)[0];
-  const jid = String(c.jid || &quot;&quot;).split(&quot;/&quot;)[0];
-  await hejka.insertText(account, jid, text);
+hejka.on(&quot;start&quot;, () =&gt; {
+  ready = load().catch((e) =&gt; {
+    error = `Nie wczytano makr: ${e.message || e}`;
+    hejka.log(error);
+  });
+  return ready;
 });
 
-hejka.filter(&quot;send&quot;, (msg) =&gt; {
-  const trimmed = (msg.text || &quot;&quot;).trim();
-  if (trimmed === &quot;/m1&quot; || trimmed === &quot;/m2&quot; || trimmed === &quot;/m3&quot;) {
-    const text = macroText(trimmed.slice(1));
-    if (text) {
-      return { text };
-    }
+const saveMacro = ({ id, name, short, text }) =&gt; hejka.storage.set(`makro.${id}`, JSON.stringify({ name, short, text }));
+const saveOrder = () =&gt; hejka.storage.set(&quot;lista&quot;, JSON.stringify(macros.map((m) =&gt; m.id)));
+
+/** Napisy przycisków w oknie rozmowy; przycisk bez makra jest ukryty. */
+const updateButtons = () =&gt; Promise.all(BUTTONS.map((command, i) =&gt;
+  hejka.updateCommand(command, macros[i] ? { label: macros[i].name, hidden: false } : { hidden: true })));
+
+/** Zmiana danych; nieudany zapis (np. pełne dane wtyczki) – powód w oknie. */
+async function change(edit) {
+  error = &quot;&quot;;
+  try {
+    await edit();
+    await updateButtons();
+  } catch (e) {
+    error = `Nie zapisano: ${e.message || e}`;
   }
-  return {};
+  return draw();
+}
+
+const items = (extra) =&gt; macros.map((m) =&gt; ui.item(m.id, m.name, {
+  description: cut(`${m.short ? `/${m.short} – ` : &quot;&quot;}${m.text.replace(/\s+/g, &quot; &quot;)}`, 120), ...extra(m),
+}));
+
+function draw() {
+  const m = find(selected);
+  const view = {
+    layout: &quot;master-detail&quot;,
+    window: WINDOW,
+  };
+  if (m) {
+    // Nazwy pól z identyfikatorem makra – niezapisany tekst jednego nie przechodzi do drugiego.
+    view.detail = { title: m.name, blocks: [
+      ...(error ? [ui.notice(&quot;error&quot;, error)] : []),
+      ui.fields([
+        ui.text(`name-${m.id}`, &quot;Nazwa&quot;, m.name, { max: 40 }),
+        ui.text(`short-${m.id}`, &quot;Skrót&quot;, m.short, { max: 16, placeholder: &quot;np. m1&quot;,
+          description: &quot;Litery i cyfry. Wiadomość z samym „/skrót” zamieni się na tekst makra; pusty – bez skrótu.&quot; }),
+        ui.text(`text-${m.id}`, &quot;Tekst&quot;, m.text, { max: MAX_TEXT, multiline: true }),
+      ]),
+      ui.buttons([ui.button(&quot;save&quot;, &quot;Zapisz&quot;, { primary: true }), ui.button(&quot;delete&quot;, &quot;Usuń…&quot;, { danger: true })]),
+    ] };
+  }
+  return hejka.views.open(&quot;makra&quot;, ui.view(&quot;Makra&quot;, [
+    ...(error &amp;&amp; !m ? [ui.notice(&quot;error&quot;, error)] : []),
+    ui.buttons([ui.button(&quot;new&quot;, &quot;Nowe makro&quot;, { primary: true })]),
+    ui.list(&quot;macros&quot;, items((x) =&gt; ({ open: true, selected: x.id === selected })),
+      { filter: &quot;Szukaj makr&quot;, reorder: true, empty: &quot;Nie masz jeszcze makr.&quot; }),
+    ui.dim(&quot;Pierwsze trzy makra mają przyciski w oknie rozmowy.&quot;),
+  ], view));
+}
+
+const drawPicker = () =&gt; hejka.views.open(&quot;wybierz&quot;, ui.view(&quot;Wybierz makro&quot;, [
+  ui.list(&quot;macros&quot;, items(() =&gt; ({})), { filter: &quot;Szukaj makr&quot;, empty: &quot;Nie masz jeszcze makr – dodasz je w menu Program → „Makra…”.&quot; }),
+]));
+
+/** Powód, dla którego makra nie można zapisać, albo pusty napis. */
+function problem(m) {
+  if (!m.name) return &quot;Podaj nazwę makra.&quot;;
+  if (!m.text.trim()) return &quot;Podaj tekst makra.&quot;;
+  if (m.short &amp;&amp; !/^[\p{L}\p{N}]+$/u.test(m.short)) return &quot;Skrót może mieć tylko litery i cyfry.&quot;;
+  if (m.short === &quot;me&quot;) return &quot;„/me” to polecenie programu – wybierz inny skrót.&quot;;
+  const other = m.short &amp;&amp; macros.find((x) =&gt; x.id !== m.id &amp;&amp; x.short === m.short);
+  return other ? `Skrót „/${m.short}” ma już makro „${other.name}”.` : &quot;&quot;;
+}
+
+const insert = (to, m) =&gt; hejka.insertText(to.account, to.jid, m.text);
+
+hejka.on(&quot;command&quot;, async (c) =&gt; {
+  await ready;
+  if (c.command === &quot;makra&quot;) return draw();
+  const to = { account: c.account, jid: c.jid };
+  if (c.command === &quot;wybierz&quot;) {
+    chat = to;
+    return drawPicker();
+  }
+  const m = macros[BUTTONS.indexOf(c.command)];
+  if (m) return insert(to, m);
+});
+
+hejka.on(&quot;view-event&quot;, ui.on(&quot;wybierz&quot;, {
+  &quot;item:macros&quot;: async (ev) =&gt; {
+    const m = find(ev.item);
+    if (m &amp;&amp; chat) await insert(chat, m);
+    return hejka.views.close(&quot;wybierz&quot;);
+  },
+}));
+
+hejka.on(&quot;view-event&quot;, ui.on(&quot;makra&quot;, {
+  &quot;item:macros&quot;: (ev) =&gt; { selected = ev.item; error = &quot;&quot;; return draw(); },
+  &quot;order:macros&quot;: (ev) =&gt; change(async () =&gt; {
+    macros = ev.order.map(find).filter(Boolean);
+    await saveOrder();
+  }),
+  &quot;button:new&quot;: () =&gt; {
+    if (macros.length &gt;= MAX_MACROS) {
+      error = `Najwięcej ${MAX_MACROS} makr.`;
+      return draw();
+    }
+    return change(async () =&gt; {
+      const m = { id: `x${Date.now().toString(36)}`, name: &quot;Nowe makro&quot;, short: &quot;&quot;, text: &quot;&quot; };
+      await saveMacro(m);
+      macros.push(m);
+      selected = m.id;
+      await saveOrder();
+    });
+  },
+  &quot;button:save&quot;: (ev) =&gt; {
+    const old = find(selected);
+    if (!old) return draw();
+    const value = (field) =&gt; String(ev.values[`${field}-${old.id}`] ?? old[field]);
+    const m = { id: old.id, name: value(&quot;name&quot;).trim(), short: value(&quot;short&quot;).trim().replace(/^\//, &quot;&quot;).toLowerCase(), text: value(&quot;text&quot;) };
+    error = problem(m);
+    if (error) return draw();
+    return change(async () =&gt; {
+      await saveMacro(m);
+      Object.assign(old, m);
+    });
+  },
+  &quot;button:delete&quot;: () =&gt; {
+    const m = find(selected);
+    if (!m) return undefined;
+    deleting = m.id;
+    return hejka.dialog(ASK_DELETE, { title: &quot;Usunąć makro?&quot;, text: m.name, buttons: [&quot;yes&quot;, &quot;no&quot;] });
+  },
+}));
+
+hejka.on(&quot;dialog-reply&quot;, (r) =&gt; {
+  if (r.request !== ASK_DELETE || r.button !== &quot;yes&quot;) return undefined;
+  return change(async () =&gt; {
+    macros = macros.filter((m) =&gt; m.id !== deleting);
+    if (selected === deleting) selected = null;
+    await saveOrder();
+    await hejka.storage.set(`makro.${deleting}`, null);
+  });
+});
+
+hejka.on(&quot;view-closed&quot;, (ev) =&gt; {
+  if (ev.view === &quot;makra&quot;) {
+    selected = null;
+    error = &quot;&quot;;
+  }
+  if (ev.view === &quot;wybierz&quot;) chat = null;
+});
+
+// Skrót jako cała wiadomość → tekst makra; `undefined` – wiadomość bez zmian.
+hejka.filter(&quot;send&quot;, (msg) =&gt; {
+  const typed = msg.body.trim();
+  if (!typed.startsWith(&quot;/&quot;)) return undefined;
+  const short = typed.slice(1).toLowerCase();
+  const m = short &amp;&amp; macros.find((x) =&gt; x.short === short);
+  return m &amp;&amp; m.text ? m.text : undefined;
 });</code></pre></div></details>
 <details class="example"><summary><strong>Niewysłane</strong> <span class="badge">API 3</span> <code>examples/niewyslane/</code></summary><p>Przykładowa wtyczka API 3: zapamiętuje tekst, który został w polu pisania zamykanej karty. Gdy rozmowa wróci, przypomina o nim wierszem informacji i znaczkiem przy karcie, a przycisk w oknie rozmów wstawia go z powrotem.</p><div class="code-wrap"><div class="code-head"><span>examples/niewyslane/addon.json</span><button type="button" class="copy-btn">Kopiuj</button></div><pre><code>{
   &quot;format&quot;: 1,

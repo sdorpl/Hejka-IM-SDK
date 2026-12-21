@@ -793,11 +793,13 @@ dialog.fix-dialog .help { margin: -6px 0 8px 22px; font-size: 11px; color: var(-
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 /* Lista pokojów przewija się sama: `touch-action` liczy się tylko do najbliższego przewijanego elementu, więc
    `pan-y` z `body` (przesunięcie w bok – sąsiedni widok) nie sięga jej wnętrza – przeglądarka brała ruch poziomy. */
-.touch-modern .rv-list { touch-action: pan-y; }
+.touch-modern :is(.rv-list, .rv-mine) { touch-action: pan-y; }
+.touch-modern .touch-sheet .sheet-head { touch-action: none; }
 .touch-modern .contact.touch-press, .touch-modern li.touch-press, .touch-modern [role=menuitem].touch-press,
 .touch-modern .group-head.touch-press { background-color: var(--hk-hover); }
 .touch-modern .swipe-host { position: relative; }
-.touch-modern .swiping { position: relative; z-index: 1; background-color: var(--hk-bg); will-change: transform; }
+/* Tło wiersza kryjące: skórki dają `.contact:hover` półprzezroczyste i spod wiersza prześwitywał kolor akcji. */
+.touch-modern .swiping { position: relative; z-index: 1; background-color: var(--hk-bg) !important; will-change: transform; }
 .touch-modern .swipe-back { transition: transform 0.18s cubic-bezier(0.3, 1.4, 0.5, 1); }
 .touch-modern .swipe-under { position: absolute; left: 0; right: 0; z-index: 0; display: flex; align-items: center;
   padding: 0 18px; overflow: hidden; color: #fff; font-weight: bold; background: linear-gradient(180deg, #3fae2f, #1d6418); }
@@ -966,11 +968,10 @@ html.touch-modern dialog .buttons .button { width: 100%; min-height: 48px; margi
    (`touch-action`) – tylko w nowym interfejsie. */
 html.touch-modern [data-hk-touch="pan-y"] { touch-action: pan-y; }
 html.touch-modern [data-hk-touch="none"] { touch-action: none; }
-html.touch-modern .flicking { transition: none; }
-html.touch-modern .view-slide-next { animation: hk-slide-next 0.2s cubic-bezier(0.2, 0.8, 0.3, 1); }
-html.touch-modern .view-slide-prev { animation: hk-slide-prev 0.2s cubic-bezier(0.2, 0.8, 0.3, 1); }
-@keyframes hk-slide-next { from { transform: translateX(30%); opacity: 0.4; } }
-@keyframes hk-slide-prev { from { transform: translateX(-30%); opacity: 0.4; } }
+/* Przełączanie widoków palcem (main.js, `beginPage`): części odchodzące i wchodzące. */
+html.touch-modern .flicking { will-change: transform; transition: none; }
+/* Wsuwany i wysuwany widok nad poprzednim (ramki mogą być w innej kolejności niż stos). */
+.view-frame:is(.view-in, .view-out) { z-index: 1; }
 html.touch-modern .view-in { animation: hk-view-in 0.22s cubic-bezier(0.2, 0.8, 0.3, 1); }
 html.touch-modern .view-out { animation: hk-view-out 0.18s ease-in forwards; }
 @keyframes hk-view-in { from { transform: translateX(100%); } }

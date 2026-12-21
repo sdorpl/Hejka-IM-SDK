@@ -100,9 +100,10 @@ const HejkaViews = (() => {
     const top = () => views[views.length - 1] || null;
     const animated = () => Hejka.touch.modern() && !Hejka.touch.reduced();
 
+    let under = null; // widok odsłonięty pod wsuwanym – do końca animacji
     function reveal() {
       const t = top();
-      views.forEach((v) => { v.frame.hidden = v !== t; });
+      views.forEach((v) => { v.frame.hidden = v !== t && v !== under; });
       layer.hidden = !t;
       layer.dataset.top = t ? t.label : "";
       // Okno z własnym paskiem widoku (układ telefonu, mobile.js – „‹”, tytuł, akcje): pasek okna głównego znika.
@@ -123,9 +124,9 @@ const HejkaViews = (() => {
       // Nowy interfejs telefonu: zamykany widok wysuwa się w prawo nad odsłoniętym (bez animacji – od razu).
       if (animated() && !v.frame.hidden) {
         // Pod spodem inny widok – wysuwa się ramka; ostatni widok – cała warstwa widoków (z tytułem).
-        const under = top();
-        const moving = under ? v.frame : layer;
-        if (under) under.frame.hidden = false;
+        const below = top();
+        const moving = below ? v.frame : layer;
+        if (below) below.frame.hidden = false;
         moving.classList.add("view-out");
         const done = () => {
           if (!v.frame.isConnected) return;
@@ -160,12 +161,23 @@ const HejkaViews = (() => {
     /** Wsunięcie widoku z prawej (nowy interfejs telefonu, etap 13 D). */
     function slideIn(v) {
       if (!animated()) return;
+      const shown = under;
       // Pierwszy widok – cała warstwa (z tytułem), kolejny – sama ramka nad poprzednim.
       const el = views.length === 1 ? layer : v.frame;
       el.classList.remove("view-in");
       void el.offsetWidth;
       el.classList.add("view-in");
-      el.addEventListener("animationend", () => el.classList.remove("view-in"), { once: true });
+      let over = false;
+      const done = () => {
+        if (over) return;
+        over = true;
+        el.classList.remove("view-in");
+        if (under !== shown) return; // w trakcie wsunął się następny widok
+        under = null;
+        reveal();
+      };
+      el.addEventListener("animationend", done, { once: true });
+      setTimeout(done, 500);
     }
 
     // Adres strony widoku: plik okna z kotwicą „#rodzaj” albo „#plugin:identyfikator” (strona wtyczki).
@@ -175,6 +187,7 @@ const HejkaViews = (() => {
     function open({ label, title: t, url }) {
       if (typeof label !== "string" || !label) return false;
       let v = views.find((x) => x.label === label);
+      const before = top();
       if (v) {
         views.splice(views.indexOf(v), 1);
         views.push(v);
@@ -193,6 +206,8 @@ const HejkaViews = (() => {
         return false;
       }
       onOpen();
+      if (before === v) { reveal(); return true; } // już na wierzchu – bez animacji
+      under = animated() ? before : null;
       reveal();
       slideIn(v);
       return true;

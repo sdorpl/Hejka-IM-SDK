@@ -31,6 +31,7 @@ html.touch-modern[data-hk-low] .m-bar { min-height: 44px; }
 .m-levels { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
 .m-level { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto;
   overscroll-behavior: contain; }
+.m-level.m-over { position: absolute; inset: 0; z-index: 1; background: var(--hk-bg); }
 
 /* K2 – lista: wiersze 56–72 px (ikona albo awatar, tytuł, podtytuł, przełącznik, „⋮”, „›”). */
 .m-list { flex: none; margin: 0; padding: 4px 0; list-style: none; }

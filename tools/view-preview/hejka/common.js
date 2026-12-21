@@ -60,25 +60,25 @@ const Hejka = (() => {
 
   /** Stany – kolejność i nazwy jak w menu stanów. */
   const STATES = [
-    ["available", "Połączony"],
-    ["chatty", "Wolny"],
+    ["available", tr("Połączony")],
+    ["chatty", tr("Wolny")],
     null,
-    ["away", "Oddalony"],
-    ["extended_away", "Nieobecny"],
-    ["busy", "Nie przeszkadzać"],
+    ["away", tr("Oddalony")],
+    ["extended_away", tr("Nieobecny")],
+    ["busy", tr("Nie przeszkadzać")],
     null,
-    ["unavailable", "Rozłączony"],
+    ["unavailable", tr("Rozłączony")],
   ];
   // „Niewidoczny” – tylko w menu konta sieci z wtyczki, która go ma (`protocol.invisible`).
-  const stateName = (s) => s === "invisible" ? "Niewidoczny"
-    : (STATES.find((x) => x && x[0] === s) || [s, "Rozłączony"])[1];
+  const stateName = (s) => s === "invisible" ? tr("Niewidoczny")
+    : (STATES.find((x) => x && x[0] === s) || [s, tr("Rozłączony")])[1];
 
   const CHAT_STATES = {
-    active: "Aktywny",
-    composing: "Pisze…",
-    paused: "Przestał pisać",
-    inactive: "Nieaktywny",
-    gone: "Zamknął rozmowę",
+    active: tr("Aktywny"),
+    composing: tr("Pisze…"),
+    paused: tr("Przestał pisać"),
+    inactive: tr("Nieaktywny"),
+    gone: tr("Zamknął rozmowę"),
   };
 
   /** Gdzie trafiają komunikaty okna: okno główne – widok „Powiadomienia” ([`setNoticeSink`]). */
@@ -108,7 +108,7 @@ const Hejka = (() => {
       return;
     }
     const item = h("div", { class: "notice", "data-icon": "notice-info", dataset: { text } }, text,
-      h("button", { type: "button", title: "Zamknij", onclick: () => item.remove() }, "×"));
+      h("button", { type: "button", title: tr("Zamknij"), onclick: () => item.remove() }, "×"));
     box.append(item);
     while (box.children.length > 5) box.firstElementChild.remove();
   }
@@ -120,7 +120,7 @@ const Hejka = (() => {
    * rozwijanej). `init(form, finish)` – dostęp do gotowego formularza (np. zmiana napisu przycisku, zamknięcie
    * pytania z zewnątrz).
    */
-  function askForm({ title, text, fields = [], ok = "OK", cancel = "Anuluj", validate, init }, finish) {
+  function askForm({ title, text, fields = [], ok = tr("OK"), cancel = tr("Anuluj"), validate, init }, finish) {
     const err = h("p", { class: "error", role: "alert" });
     const inputs = fields.map((f) => {
       let input;
@@ -408,9 +408,9 @@ const Hejka = (() => {
       }
       default: {
         if (ev.key.length !== 1 || !/\S/.test(ev.key)) return false;
-        const k = ev.key.toLocaleLowerCase("pl");
+        const k = ev.key.toLocaleLowerCase(I18n.language);
         const order = [...items.slice(at + 1), ...items.slice(0, at + 1)];
-        const hit = order.find((b) => b.textContent.trim().toLocaleLowerCase("pl").startsWith(k));
+        const hit = order.find((b) => b.textContent.trim().toLocaleLowerCase(I18n.language).startsWith(k));
         if (!hit) return false;
         focus(hit);
       }
@@ -449,13 +449,13 @@ const Hejka = (() => {
 
   /** Nagłówek obiektu w arkuszu akcji: awatar z ikoną stanu, nazwa, stan/adres, opis albo treść. */
   function objectHead({ jid = "", name = "", state = null, sub = "", desc = "" }) {
-    return h("div", { class: "sheet-head object-head" },
+    return touch.still(h("div", { class: "sheet-head object-head" },
       jid || state ? h("span", { class: "sheet-avatar-box" }, avatarNode(jid, "avatar sheet-avatar"),
         state ? stateDot(state, jid) : null) : null,
       h("div", { class: "sheet-title" },
         h("div", { class: "sheet-name" }, String(name)),
         sub ? h("div", { class: "sheet-sub" }, String(sub)) : null,
-        desc ? h("div", { class: "sheet-desc" }, String(desc).slice(0, 200)) : null));
+        desc ? h("div", { class: "sheet-desc" }, String(desc).slice(0, 200)) : null)));
   }
 
   /**
@@ -557,15 +557,42 @@ const Hejka = (() => {
       if (!(ev.target instanceof Element) || !ev.target.closest("[data-action], [role=menuitem]:not(.has-sub)")) ev.stopPropagation();
     });
     // Przeciągnięcie w dół za uchwyt (albo nagłówek) zamyka arkusz.
-    for (const zone of [grip]) {
-      touch.drag(zone, {
-        move: (dy) => { el.style.transform = `translateY(${Math.max(0, dy)}px)`; },
-        end: (dy, v) => {
-          if (dy > Math.min(120, el.offsetHeight / 3) || v > 0.6) me.close("drag");
-          else el.style.transform = "";
-        },
-      });
-    }
+    let height = 0;
+    let scroll = null; // nagłówek przy przewiniętej treści albo ruchu w górę – zwykłe przewijanie
+    const dragging = {
+      move: (dy) => {
+        if (!height) {
+          height = el.offsetHeight || 1;
+          el.getAnimations?.().forEach((a) => a.finish()); // wsuwanie arkusza nie nadpisuje położenia palca
+        }
+        const y = Math.max(0, dy);
+        el.style.transform = `translateY(${y}px)`;
+        scrim.style.opacity = String(Math.max(0, 1 - y / height));
+      },
+      end: (dy, v) => {
+        const limit = Math.min(120, height / 3);
+        const y = Math.max(0, dy);
+        height = 0;
+        if (v > 0.6 || (dy > limit && v > -0.3)) { me.close("drag"); return; }
+        el.style.transform = "";
+        scrim.style.opacity = "";
+        if (y) touch.glide(el, `translateY(${y}px)`, "translateY(0)", { ms: 260, easing: "cubic-bezier(0.3, 1.3, 0.5, 1)" });
+      },
+    };
+    touch.drag(grip, dragging);
+    touch.drag(body, {
+      from: ".sheet-head",
+      move: (dy) => {
+        if (scroll === null) scroll = dy < 0 || body.scrollTop > 0 ? body.scrollTop : -1;
+        if (scroll >= 0) body.scrollTop = scroll - dy;
+        else dragging.move(dy);
+      },
+      end: (dy, v) => {
+        const sheetMoved = scroll !== null && scroll < 0;
+        scroll = null;
+        if (sheetMoved) dragging.end(dy, v);
+      },
+    });
     document.body.append(layer);
     openSheet = me;
     return me;
@@ -1406,13 +1433,28 @@ const Hejka = (() => {
   const touch = (() => {
     const HOLD_MS = 500; // jak AQQ-RS (bridge.js)
     const SLOP = 10; // ruch, który anuluje przytrzymanie i rozstrzyga kierunek
-    const SWIPE_MIN = 40; // przesunięcie poziome – najmniej
     const SWIPE_ACT = 88; // przesunięcie, po którym puszczenie wykonuje akcję
     const EDGE = 24;
     const modern = () => html.classList.contains("touch-modern");
     const swipesOn = () => modern() && html.dataset.hkSwipes !== "off";
     const reduced = () => html.dataset.hkOptAnimations === "off"
       || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    /** Szybkość palca z ostatnich 80 ms (px/ms) – z pojedynczych próbek skacze, gdy telefon gubi klatki. */
+    function pace() {
+      const t = [];
+      return {
+        add(at, x) {
+          t.push([at, x]);
+          while (t.length > 2 && at - t[0][0] > 80) t.shift();
+        },
+        /** Z położeniem przy puszczeniu: przy zgubionych klatkach niesie resztę ruchu, a gdy palec stał – zero. */
+        speed(at, x) {
+          this.add(at, x);
+          const [a, b] = [t[0], t[t.length - 1]];
+          return b[0] === a[0] ? 0 : (b[1] - a[1]) / (b[0] - a[0]);
+        },
+      };
+    }
     /** Krótka wibracja (zgoda VIBRATE); bez niej – tylko sygnał wizualny. */
     function vibrate(ms = 12) {
       try { if (navigator.vibrate) navigator.vibrate(ms); } catch { /* system wyłączył wibracje */ }
@@ -1424,8 +1466,25 @@ const Hejka = (() => {
     let swallowUntil = 0;
     const swallow = () => { swallowUntil = Date.now() + 450; };
     document.addEventListener("click", (ev) => {
-      if (Date.now() < swallowUntil) { ev.preventDefault(); ev.stopImmediatePropagation(); swallowUntil = 0; }
+      if (ev.isTrusted && Date.now() < swallowUntil) { ev.preventDefault(); ev.stopImmediatePropagation(); swallowUntil = 0; }
     }, true);
+
+    /** Dojazd elementu od `from` do `to` (przekształcenia CSS) po puszczeniu palca; Web Animations – liczy go
+     *  kompozytor, więc nie klatkuje przy zajętym skrypcie. `done` – raz, także bez animacji. */
+    function glide(el, from, to, { ms = 220, easing = "cubic-bezier(0.2, 0.8, 0.3, 1)", done } = {}) {
+      let over = false;
+      const end = () => {
+        if (over) return;
+        over = true;
+        if (done) done();
+      };
+      if (reduced() || !el.animate) { end(); return { finish: end }; }
+      const a = el.animate([{ transform: from }, { transform: to }], { duration: ms, easing });
+      a.onfinish = end;
+      a.oncancel = end;
+      setTimeout(end, ms + 120); // okno schowane w trakcie – klatek nie ma, sprzątnąć i tak trzeba
+      return { finish() { end(); a.cancel(); } };
+    }
 
     // Przytrzymanie: własne zamiast systemowego `contextmenu` WebView (ten sam czas na każdym telefonie, bez
     // zaznaczania tekstu i lupy). Po 500 ms bez ruchu – zdarzenie `contextmenu` w miejscu palca, więc menu
@@ -1440,6 +1499,7 @@ const Hejka = (() => {
     let lastPointer = "mouse";
     document.addEventListener("pointerdown", (ev) => {
       lastPointer = ev.pointerType || "mouse";
+      swallowUntil = 0; // nowe dotknięcie – to już nie kliknięcie po poprzednim geście
       cancelHold();
       if (!modern() || !ev.isPrimary || ev.button !== 0 || editable(ev.target)) return;
       const t = ev.target instanceof Element ? ev.target : null;
@@ -1510,8 +1570,10 @@ const Hejka = (() => {
         const dy = ev.clientY - s.y;
         if (!s.locked) {
           if (Math.abs(dy) > SLOP && Math.abs(dy) >= Math.abs(dx)) { s = null; return; }
-          if (Math.abs(dx) < SWIPE_MIN / 2 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+          if (Math.abs(dx) < SLOP + 2 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
           s.locked = true;
+          s.from = ev.clientX; // wiersz rusza spod palca od zera – bez przeskoku o próg
+          s.width = s.el.offsetWidth;
           cancelHold();
           try { box.setPointerCapture(ev.pointerId); } catch { /* wskaźnik już puszczony */ }
           s.el.classList.add("swiping");
@@ -1534,8 +1596,9 @@ const Hejka = (() => {
           }
         }
         // Bez akcji w tę stronę – tylko lekki opór (element wraca).
-        const max = action ? s.el.offsetWidth * 0.6 : 24;
-        const d = Math.sign(dx) * Math.min(Math.abs(dx), max);
+        const max = action ? s.width * 0.6 : 24;
+        const moved = Math.max(0, (ev.clientX - s.from) * Math.sign(dx));
+        const d = Math.sign(dx) * Math.min(moved, max);
         s.dx = d;
         s.el.style.transform = `translateX(${d}px)`;
         const armed = !!action && Math.abs(dx) >= SWIPE_ACT;
@@ -1566,122 +1629,99 @@ const Hejka = (() => {
     }
 
     /**
-     * Przesunięcie w bok po obszarze (np. przełączanie widoków): `run(-1 | 1)` po puszczeniu za progiem
-     * (w lewo – następny, w prawo – poprzedni). Elementy `skip` (wiersze z własnym przesunięciem) – bez gestu.
-     * `follow()` – element, który lekko idzie za palcem (domyślnie `box`; null – bez ruchu).
+     * Przesunięcie w bok po obszarze (przełączanie widoków): `page(-1 | 1)` na początku ruchu (w lewo – następny)
+     * szykuje sąsiedni widok i zwraca `{ width, move(dx), end(dalej, v) }` – oba widoki idą za palcem – albo
+     * null, gdy sąsiada nie ma: wtedy `follow()` tylko lekko się odchyla i wraca. Puszczenie: dalej po ponad
+     * 1/3 szerokości albo szybkim ruchu. Elementy `skip` (wiersze z własnym przesunięciem) – bez gestu.
      */
-    function flick(box, { run, skip, follow }) {
+    function flick(box, { page, skip, follow }) {
       let s = null;
       box.dataset.hkTouch = "pan-y";
       box.addEventListener("pointerdown", (ev) => {
         s = null;
         if (!swipesOn() || !ev.isPrimary || ev.button !== 0 || inEdge(ev.clientX) || ev.hejkaEdge || editable(ev.target)) return;
         if (skip && ev.target instanceof Element && ev.target.closest(skip)) return;
-        s = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, locked: false };
+        s = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, locked: false, pace: pace() };
+        s.pace.add(ev.timeStamp, ev.clientX);
       });
       box.addEventListener("pointermove", (ev) => {
         if (!s || ev.pointerId !== s.id) return;
-        const dx = ev.clientX - s.x;
-        const dy = ev.clientY - s.y;
+        s.pace.add(ev.timeStamp, ev.clientX);
         if (!s.locked) {
+          const dx = ev.clientX - s.x;
+          const dy = ev.clientY - s.y;
           if (Math.abs(dy) > SLOP && Math.abs(dy) >= Math.abs(dx)) { s = null; return; }
-          if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+          if (Math.abs(dx) < SLOP + 4 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
           s.locked = true;
+          s.dir = dx < 0 ? 1 : -1;
+          s.x = ev.clientX; // ruch od zera – bez przeskoku o próg
           cancelHold();
           try { box.setPointerCapture(ev.pointerId); } catch { /* wskaźnik już puszczony */ }
+          s.page = page(s.dir);
+          s.el = s.page ? null : follow ? follow() : box;
         }
         ev.preventDefault();
-        if (!s.el) s.el = follow ? follow() : box;
-        if (s.el) {
-          s.el.classList.add("flicking");
-          s.el.style.transform = `translateX(${Math.sign(dx) * Math.min(Math.abs(dx) / 3, 40)}px)`;
-        }
+        const back = Math.max(0, (s.x - ev.clientX) * s.dir); // droga w stronę gestu
+        s.dx = -s.dir * (s.page ? Math.min(back, s.page.width) : Math.min(back / 4, 32));
+        if (s.page) s.page.move(s.dx);
+        else if (s.el) s.el.style.transform = `translateX(${s.dx}px)`;
       });
       const end = (ev) => {
         if (!s || ev.pointerId !== s.id) return;
         const st = s;
         s = null;
-        if (st.el) {
-          st.el.classList.remove("flicking");
-          st.el.style.transform = "";
-        }
         if (!st.locked) return;
-        const dx = ev.clientX - st.x;
-        if (ev.type === "pointerup" && Math.abs(dx) >= SWIPE_ACT * 0.8) {
-          vibrate(8);
-          run(dx < 0 ? 1 : -1);
-        }
-        // Po akcji: jej własne kliknięcia (np. przycisk widoku) przechodzą, kliknięcie po geście – nie.
         swallow();
+        if (!st.page) {
+          if (!st.el) return;
+          st.el.style.transform = "";
+          if (st.dx) glide(st.el, `translateX(${st.dx}px)`, "translateX(0)");
+          return;
+        }
+        const v = -st.pace.speed(ev.timeStamp, ev.clientX) * st.dir; // px/ms w stronę gestu
+        const far = Math.max(Math.abs(st.dx), (st.x - ev.clientX) * st.dir); // przy pointercancel – ostatni ruch
+        const go = ev.type === "pointerup" && v > -0.2 && (v > 0.3 || far > st.page.width / 3);
+        if (go) vibrate(8);
+        st.page.end(go, Math.abs(v));
       };
       box.addEventListener("pointerup", end);
       box.addEventListener("pointercancel", end);
     }
 
-    /**
-     * Przesunięcie od pasa przy krawędzi (etap 12c – szuflada rozmów, panel uczestników): start w pasie
-     * `EDGE`…`EDGE + band` px od lewej (`side: "left"`, ruch w prawo) albo prawej krawędzi (ruch w lewo), po
-     * progu i puszczeniu – `run()`. Skrajne `EDGE` px zostają systemowemu Wstecz. Dotyk z pasa nie uruchamia
-     * przesunięć wierszy ani widoków (`ev.hejkaEdge`) – słuchacz w fazie przechwytywania.
-     */
-    function edge(box, { side, band = 36, run, enabled }) {
-      let s = null;
-      const dir = side === "left" ? 1 : -1;
-      const inBand = (x) => (side === "left" ? x >= EDGE && x < EDGE + band
-        : x <= innerWidth - EDGE && x > innerWidth - EDGE - band);
-      box.addEventListener("pointerdown", (ev) => {
-        s = null;
-        if (!swipesOn() || !ev.isPrimary || ev.button !== 0 || !inBand(ev.clientX) || editable(ev.target)) return;
-        if (enabled && !enabled()) return;
-        ev.hejkaEdge = true;
-        s = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, locked: false };
-      }, true);
-      box.addEventListener("pointermove", (ev) => {
-        if (!s || ev.pointerId !== s.id) return;
-        const dx = (ev.clientX - s.x) * dir;
-        const dy = ev.clientY - s.y;
-        if (!s.locked) {
-          if ((Math.abs(dy) > SLOP && Math.abs(dy) >= Math.abs(dx)) || dx < -SLOP) { s = null; return; }
-          if (dx < SWIPE_MIN / 2 || dx < Math.abs(dy) * 1.3) return;
-          s.locked = true;
-          cancelHold();
-        }
-        ev.preventDefault();
-      }, true);
-      const end = (ev) => {
-        if (!s || ev.pointerId !== s.id) return;
-        const st = s;
-        s = null;
-        if (!st.locked) return;
-        swallow();
-        if (ev.type === "pointerup" && (ev.clientX - st.x) * dir >= SWIPE_ACT * 0.6) {
-          vibrate(8);
-          run();
-        }
-      };
-      box.addEventListener("pointerup", end, true);
-      box.addEventListener("pointercancel", end, true);
+    /** Element przeciągany naszym gestem: WebView nie liczy z ruchu rozpędu przewijania – inaczej następne
+     *  stuknięcie (do ~0,5 s) tylko „zatrzymywało” ten rozpęd i nie dawało kliknięcia. Zwraca `el`. */
+    function still(el) {
+      el.addEventListener("touchmove", (ev) => { if (modern() && ev.cancelable) ev.preventDefault(); }, { passive: false });
+      return el;
     }
 
-    /** Przeciąganie pionowe (uchwyt arkusza): `move(dy)` w trakcie, `end(dy, v)` – v w px/ms. */
-    function drag(el, { move, end }) {
+    /** Przeciąganie pionowe (uchwyt arkusza): `move(dy)` w trakcie, `end(dy, v)` – v w px/ms. `from` – selektor
+     *  części `el`, od której wolno zacząć (jej `touch-action: none` – w arkuszu stylów, `still` – przy budowie). */
+    function drag(el, { move, end, from }) {
       let s = null;
-      el.dataset.hkTouch = "none";
+      if (!from) {
+        el.dataset.hkTouch = "none";
+        still(el);
+      }
       el.addEventListener("pointerdown", (ev) => {
         if (!modern() || !ev.isPrimary || ev.button !== 0) return;
-        s = { id: ev.pointerId, y: ev.clientY, t: performance.now(), last: ev.clientY, lt: performance.now(), moved: false };
-        try { el.setPointerCapture(ev.pointerId); } catch { /* wskaźnik już puszczony */ }
+        if (from && !(ev.target instanceof Element && ev.target.closest(from))) return;
+        s = { id: ev.pointerId, y: ev.clientY, moved: false, pace: pace() };
+        s.pace.add(ev.timeStamp, ev.clientY);
       });
       el.addEventListener("pointermove", (ev) => {
         if (!s || ev.pointerId !== s.id) return;
         const dy = ev.clientY - s.y;
-        if (!s.moved && Math.abs(dy) < SLOP) return;
-        s.moved = true;
-        cancelHold();
-        s.v = (ev.clientY - s.last) / Math.max(1, performance.now() - s.lt);
-        s.last = ev.clientY;
-        s.lt = performance.now();
-        move(dy);
+        s.pace.add(ev.timeStamp, ev.clientY);
+        if (!s.moved) {
+          if (Math.abs(dy) < SLOP) return;
+          s.moved = true;
+          s.y = ev.clientY; // ruch od zera – bez przeskoku o próg
+          cancelHold();
+          // Dopiero teraz: przechwycenie przy dotknięciu zabierałoby kliknięcia przyciskom nagłówka.
+          try { el.setPointerCapture(ev.pointerId); } catch { /* wskaźnik już puszczony */ }
+        }
+        move(ev.clientY - s.y);
       });
       const fin = (ev) => {
         if (!s || ev.pointerId !== s.id) return;
@@ -1689,7 +1729,7 @@ const Hejka = (() => {
         s = null;
         if (!st.moved) return;
         swallow();
-        end(ev.clientY - st.y, st.v || 0);
+        end(ev.clientY - st.y, st.pace.speed(ev.timeStamp, ev.clientY));
       };
       el.addEventListener("pointerup", fin);
       el.addEventListener("pointercancel", fin);
@@ -1740,30 +1780,39 @@ const Hejka = (() => {
      * `@use-gesture/vanilla` (`HejkaGesture.DragGesture`), sprężyna – Motion (`HejkaMotion.animate`), oba
      * w `vendor/` (MIT). Bez nich, przy wyłączonych animacjach albo przesunięciach – bez ruchu za palcem.
      *
-     * Położenie trafia do zmiennych CSS warstwy: `--drawer-x` (px; 0 – otwarta, ±szerokość – zamknięta)
-     * i `--drawer-p` (0…1, np. przyciemnienie tła). `layer()` – warstwa (cel gestu zamykania), `width()` –
-     * szerokość panelu, `show()` / `hide()` – stan widoczności (bez animacji), `enabled()` – czy wolno otworzyć
+     * Położenie trafia wprost do `transform` paneli (`panels()`) i koloru tła warstwy (`scrim` – najciemniejsze
+     * krycie, 0 – bez tła). Nie przez zmienne CSS: dziedziczona zmienna przelicza style każdego wiersza panelu
+     * w każdej klatce (300 wierszy: 21 ms na klatkę zamiast 0,3 ms – pomiar 2026-12-21). `layer()` – warstwa
+     * (cel gestu zamykania), `width()` – szerokość panelu (mierzona raz przy pokazaniu, bez przesunięcia), `show()` / `hide()` – stan widoczności (bez animacji), `enabled()` – czy wolno otworzyć
      * gestem, `band` – szerokość pasa przy krawędzi (poza strefą systemowego Wstecz). Zwraca `open()`, `close()`
      * i `isOpen()` (stan docelowy – także w trakcie animacji).
      */
-    function drawer({ side, layer, width, show, hide, enabled, band = 36, body = document.body }) {
+    function drawer({ side, layer, panels = () => [layer()], scrim = 0, width, show, hide, enabled, band = 36,
+      body = document.body }) {
       const dir = side === "left" ? 1 : -1; // znak ruchu otwierającego
-      const st = { p: 0, target: 0, anim: null, shown: false };
+      const st = { p: 0, target: 0, anim: null, shown: false, w: 300 };
+      body.dataset.hkTouch = "pan-y"; // części okna poza przewijanymi listami
       const libs = () => window.HejkaMotion && window.HejkaGesture;
       const apply = (p) => {
         st.p = p;
-        const el = layer();
-        const w = width() || 300;
+        const w = st.w;
         // Ponad pełne otwarcie – opór (najwyżej ~12 px).
         const over = p > 1 ? Math.min(12, (p - 1) * w * 0.25) : 0;
-        el.style.setProperty("--drawer-x", `${(Math.min(p, 1) - 1) * w * dir + over * dir}px`);
-        el.style.setProperty("--drawer-p", String(Math.max(0, Math.min(1, p))));
+        const x = (Math.min(p, 1) - 1) * w * dir + over * dir;
+        for (const el of panels()) el.style.transform = `translateX(${x}px)`;
+        if (scrim) layer().style.backgroundColor = `rgba(0, 0, 0, ${scrim * Math.max(0, Math.min(1, p))})`;
+      };
+      const clear = () => {
+        for (const el of panels()) el.style.transform = "";
+        if (scrim) layer().style.backgroundColor = "";
       };
       const reveal = () => {
         if (st.shown) return;
         st.shown = true;
         layer().classList.add("drawer-live");
         show();
+        clear();
+        st.w = width() || 300;
         apply(st.p); // w tej samej klatce – bez mignięcia otwartego panelu
       };
       const settle = () => {
@@ -1773,10 +1822,9 @@ const Hejka = (() => {
         if (st.target === 0) {
           st.shown = false;
           el.classList.remove("drawer-live");
-          el.style.removeProperty("--drawer-x");
-          el.style.removeProperty("--drawer-p");
+          clear();
           hide();
-        }
+        } else clear(); // otwarta stoi na swoim miejscu
       };
       /** Do `target` (0/1); `v` – szybkość w jednostkach postępu na sekundę (z palca). */
       function go(target, v = 0) {
@@ -1799,7 +1847,7 @@ const Hejka = (() => {
       }
       /** Puszczenie: kierunek z szybkości (szybki ruch), inaczej – czy minięto połowę. */
       function release(vx) {
-        const w = width() || 300;
+        const w = st.w;
         const vOpen = vx * dir; // px/ms w stronę otwierania
         const target = vOpen > 0.4 ? 1 : vOpen < -0.4 ? 0 : st.p > 0.5 ? 1 : 0; // 400 dp/s jak DrawerLayout
         if (target === 1 && st.p < 1) vibrate(8);
@@ -1818,7 +1866,9 @@ const Hejka = (() => {
         const handler = ({ first, last, movement: [mx], velocity: [vx], direction: [dx], initial: [x0], event, cancel, tap }) => {
           if (first) {
             from = null;
-            if (!swipesOn() || tap || editable(event.target)) return cancel();
+            // Pole pisania bez fokusu nie blokuje szuflady; z fokusem palec przesuwa kursor i zaznaczenie.
+            const field = editable(event.target);
+            if (!swipesOn() || tap || (field && field === document.activeElement)) return cancel();
             const opening = !st.shown && inBand(x0) && (!enabled || enabled());
             const closing = st.shown && layer().contains(event.target);
             if (!opening && !closing) return cancel();
@@ -1829,7 +1879,7 @@ const Hejka = (() => {
             layer().classList.add("drawer-moving");
           }
           if (from === null) return;
-          const w = width() || 300;
+          const w = st.w;
           apply(Math.max(0, from + (mx * dir) / w));
           if (last) {
             const f = from;
@@ -1850,7 +1900,7 @@ const Hejka = (() => {
       };
     }
 
-    return { modern, swipesOn, reduced, vibrate, swipe, flick, edge, drag, pinch, drawer, cancelHold, swallow, EDGE };
+    return { modern, swipesOn, reduced, vibrate, glide, still, swipe, flick, drag, pinch, drawer, cancelHold, swallow, EDGE };
   })();
 
   // ---------------------------------------------------------------- bajty plików do programu

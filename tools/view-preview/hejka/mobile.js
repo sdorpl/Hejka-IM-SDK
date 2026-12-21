@@ -98,16 +98,30 @@ Hejka.m = (() => {
     }
     field.addEventListener("input", () => { const lv = top(); if (lv && lv.search) lv.search.input(field.value); });
 
-    function show(lv, dir) {
+    // `over` – poziom ruchomy nad nieruchomym (`m-over`, mobile.css): nowy wsuwa się z prawej nad poprzednim,
+    // cofany wysuwa się i odsłania ten pod spodem.
+    let finish = null; // koniec trwającego przejścia
+    function show(lv, gone, prev) {
+      if (finish) finish();
       for (const l of stack) l.el.hidden = l !== lv;
       drawBar();
-      if (dir && !Hejka.touch.reduced()) {
-        const cls = dir > 0 ? "view-slide-next" : "view-slide-prev";
-        lv.el.classList.remove("view-slide-next", "view-slide-prev");
-        void lv.el.offsetWidth;
-        lv.el.classList.add(cls);
-        lv.el.addEventListener("animationend", () => lv.el.classList.remove(cls), { once: true });
-      }
+      const animate = (gone || prev) && Hejka.touch.modern() && !Hejka.touch.reduced();
+      if (animate) {
+        const over = gone ? gone.el : lv.el;
+        const cls = gone ? "view-out" : "view-in";
+        if (prev) prev.el.hidden = false;
+        over.classList.add("m-over", cls);
+        const done = () => {
+          if (finish !== done) return;
+          finish = null;
+          over.classList.remove("m-over", cls);
+          if (gone) gone.el.remove();
+          if (prev && top() !== prev) prev.el.hidden = true;
+        };
+        finish = done;
+        over.addEventListener("animationend", (ev) => { if (ev.target === over) done(); });
+        setTimeout(done, 400);
+      } else if (gone) gone.el.remove();
       if (lv.onShow) lv.onShow();
     }
     const me = {
@@ -123,7 +137,7 @@ Hejka.m = (() => {
         if (prev && prev.onLeave) prev.onLeave();
         stack.push(lv);
         levels.append(el);
-        show(lv, prev ? 1 : 0);
+        show(lv, null, prev);
         return lv;
       },
       /** Cofa poziom; `false` – był tylko jeden (dno). */
@@ -132,8 +146,7 @@ Hejka.m = (() => {
         closeSearch();
         const lv = stack.pop();
         if (lv.onLeave) lv.onLeave();
-        lv.el.remove();
-        show(top(), -1);
+        show(top(), lv);
         return true;
       },
       /** Zostawia tylko pierwszy poziom (np. po zmianie danych, które unieważniają głębsze). */
@@ -570,7 +583,7 @@ Hejka.m = (() => {
         const seen = new Set();
         contacts = cs.filter((c) => allowed(c) && !seen.has(`${c.account}|${c.jid}`) && seen.add(`${c.account}|${c.jid}`));
         contacts.sort((x, y) => Number(x.availability === "unavailable") - Number(y.availability === "unavailable")
-          || (x.name || x.jid).localeCompare(y.name || y.jid, "pl"));
+          || (x.name || x.jid).localeCompare(y.name || y.jid, I18n.language));
         recent = rs.filter((r) => r.kind === "chat").map((r) => ({ account: r.account, jid: r.jid, name: r.name,
           availability: r.availability })).filter(allowed);
         loaded = true;
