@@ -1680,7 +1680,7 @@ const Hejka = (() => {
         }
         const v = -st.pace.speed(ev.timeStamp, ev.clientX) * st.dir; // px/ms w stronę gestu
         const far = Math.max(Math.abs(st.dx), (st.x - ev.clientX) * st.dir); // przy pointercancel – ostatni ruch
-        const go = ev.type === "pointerup" && v > -0.2 && (v > 0.3 || far > st.page.width / 3);
+        const go = ev.type === "pointerup" && v > -0.2 && (v > 0.2 || far > st.page.width / 3);
         if (go) vibrate(8);
         st.page.end(go, Math.abs(v));
       };
