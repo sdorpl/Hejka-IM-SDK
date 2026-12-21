@@ -1,0 +1,33 @@
+{
+ "view": "kreator",
+ "title": "Nowe konto",
+ "layout": "wizard",
+ "steps": [
+  "Serwer",
+  "Konto",
+  "Gotowe"
+ ],
+ "step": 1,
+ "blocks": [
+  {
+   "kind": "text",
+   "text": "Podaj dane konta."
+  },
+  {
+   "kind": "fields",
+   "fields": [
+    {
+     "name": "login",
+     "label": "Login",
+     "required": true,
+     "placeholder": "np. ola"
+    },
+    {
+     "name": "nick",
+     "label": "Pseudonim",
+     "width": "m"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,436 @@
+/* Okna usług: certyfikat, przeglądarka usług, wyszukiwanie, transporty, ulubione pokoje.
+   Wspólne klasy z room.css (ramka okna, pola, stopka). */
+
+.lead { margin: 0; color: var(--hk-muted); }
+dl.props { display: grid; grid-template-columns: max-content 1fr; gap: 2px 8px; margin: 0; }
+dl.props dt { color: var(--hk-muted); }
+dl.props dd { margin: 0; overflow-wrap: anywhere; }
+.mono { font-family: monospace; font-size: 11px; }
+.error-text { color: var(--hk-error); }
+.toolbar { display: flex; gap: 3px; flex-wrap: wrap; }
+.toolbar .button { padding-left: 7px; padding-right: 7px; }
+.toolbar .sep { width: 1px; background: var(--hk-card-border); margin: 0 2px; }
+.addr { display: flex; gap: 6px; align-items: center; }
+.addr input { flex: 1; min-width: 0; }
+.split { flex: 1; min-height: 0; display: flex; gap: 8px; }
+.panel { display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 0; }
+.panel > .box { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--hk-card-border); background: var(--hk-card); }
+.list { margin: 0; padding: 0; list-style: none; }
+.list li { padding: 2px 6px; cursor: default; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.list li.picked { background: var(--hk-bg); outline: 1px dotted var(--hk-muted); }
+.list li.root { font-weight: bold; }
+.list li.child { padding-left: 18px; }
+.list li .dim, .dim { color: var(--hk-dim); }
+.status { color: var(--hk-dim); min-height: 1.2em; }
+table.results { border-collapse: collapse; width: 100%; }
+table.results th { position: sticky; top: 0; background: var(--hk-bg); text-align: left; font-weight: normal; color: var(--hk-muted); padding: 2px 6px; border-bottom: 1px solid var(--hk-card-border); }
+table.results td { padding: 2px 6px; white-space: nowrap; }
+table.results tr.picked td { background: var(--hk-bg); }
+.form { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; }
+.form .instructions, .form .fixed { color: var(--hk-muted); white-space: pre-wrap; margin: 0; }
+.form .desc { color: var(--hk-dim); font-size: 11px; }
+.form .required::after { content: " *"; color: var(--hk-error); }
+.form .wait { color: var(--hk-dim); }
+.form label.field { display: flex; flex-direction: column; gap: 2px; }
+
+/* Dymek powiadomienia */
+body.toast { margin: 0; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; cursor: pointer;
+  border: 1px solid var(--hk-card-border); background: var(--hk-card); height: 100vh; box-sizing: border-box; overflow: hidden; }
+.toast-body { display: contents; }
+.toast-head { display: flex; align-items: center; gap: 6px; }
+.toast-head b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast-head button { border: 0; background: none; color: var(--hk-muted); cursor: pointer; font-size: 14px; }
+.toast-text { color: var(--hk-muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+
+/* Import / Eksport kontaktów i Lista zadań */
+.tabs { display: flex; gap: 2px; }
+.tabs button { padding: 3px 10px; border: 1px solid var(--hk-card-border); border-bottom: 0; background: var(--hk-bg); color: var(--hk-muted); cursor: pointer; }
+.tabs button.active { background: var(--hk-card); color: var(--hk-fg); }
+.list.options li { white-space: normal; padding: 4px 8px; }
+.list.tasks li.task { white-space: normal; padding: 3px 8px; min-height: 34px; border-bottom: 1px solid var(--hk-card-border); }
+.task-text { overflow-wrap: anywhere; }
+.task-state { font-size: 11px; color: var(--hk-muted); }
+.task-state.ok { color: var(--hk-online); }
+#progress { width: 100%; height: 14px; }
+.room-window footer .left { margin-right: auto; }
+
+/* Telefon (wąski ekran): panele jeden pod drugim zamiast obok siebie (wyszukiwanie – formularz nad
+   wynikami, przeglądarka usług – drzewo nad opisem), przyciski stopki zawijane. */
+.mobile .split { flex-direction: column; }
+.mobile .split > .panel { width: auto !important; flex: 1 1 0 !important; }
+.mobile .room-window footer { flex-wrap: wrap; }
+
+/* Komendy Ad-Hoc: lista komend 289 px, uwagi nad formularzem (wzór: pole instrukcji 73 px). */
+.adhoc-list { width: 289px; flex: none; }
+.box.notes { flex: none; height: 73px; padding: 4px 8px; }
+.box.notes p { margin: 0 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.box.notes .warn { color: var(--hk-muted); font-weight: bold; }
+.box.notes .error { color: var(--hk-error); }
+.box.notes .wait { color: var(--hk-dim); }
+/* Okno wtyczki protokołowej (plugin-dialog.html). */
+.plugin-text { white-space: pre-wrap; }
+.plugin-image { max-width: 100%; max-height: 120px; align-self: flex-start; image-rendering: auto; }
+#table-box { flex: 1 1 0; min-height: 80px; overflow: auto; }
+.plugin-content { display: flex; flex-direction: column; gap: 6px; min-height: 0; flex: 0 1 auto; overflow: auto; }
+/* Nowa zawartość okna (np. karta po losowaniu) wchodzi płynnie; czekanie na wtyczkę – przyciski wyłączone. */
+.plugin-content.enter { animation: hk-plugin-in 0.32s ease-out; }
+@keyframes hk-plugin-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+body.waiting { cursor: progress; }
+body.busy .plugin-text { text-align: center; }
+body.waiting #buttons button { opacity: 0.6; }
+/* Animacja losowania: taśma sylwetek (dwa razy po 6 – przesunięcie o połowę zapętla ją bez skoku) pod
+   ramką w środku; brzegi wygaszone. Kolory z barw skórki. */
+.plugin-busy { display: flex; justify-content: center; padding: 10px 0 4px; }
+.plugin-busy[hidden], .plugin-busy .busy-draw[hidden], .plugin-busy .busy-wait[hidden] { display: none; }
+.busy-draw { position: relative; width: 100%; max-width: 360px; height: 84px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+.busy-reel { position: absolute; left: 0; top: 10px; display: flex; gap: 12px; width: max-content;
+  animation: hk-reel 1.1s linear infinite; }
+.busy-reel span { width: 64px; height: 64px; flex: none; border-radius: 8px; border: 1px solid var(--hk-card-border);
+  background:
+    radial-gradient(circle at 50% 36%, var(--hk-avatar-fg) 0 20%, transparent 21%),
+    radial-gradient(ellipse at 50% 100%, var(--hk-avatar-fg) 0 42%, transparent 43%),
+    color-mix(in srgb, var(--hk-accent) var(--mix, 25%), var(--hk-card)); }
+html[data-hk-avatar="circle"] .busy-reel span { border-radius: 50%; }
+.busy-reel span:nth-child(6n+2) { --mix: 55%; }
+.busy-reel span:nth-child(6n+3) { --mix: 10%; }
+.busy-reel span:nth-child(6n+4) { --mix: 40%; }
+.busy-reel span:nth-child(6n+5) { --mix: 70%; }
+.busy-reel span:nth-child(6n+6) { --mix: 18%; }
+@keyframes hk-reel { to { transform: translateX(calc(-6 * (64px + 12px))); } }
+.busy-frame { position: absolute; left: 50%; top: 4px; width: 74px; height: 74px; margin-left: -37px; border-radius: 12px;
+  border: 3px solid var(--hk-accent); animation: hk-frame 0.55s ease-in-out infinite alternate; }
+html[data-hk-avatar="circle"] .busy-frame { border-radius: 50%; }
+@keyframes hk-frame { from { box-shadow: 0 0 0 0 transparent; } to { box-shadow: 0 0 12px 2px var(--hk-accent); } }
+.busy-wait { width: 48px; height: 48px; margin: 8px; border-radius: 50%; border: 5px solid var(--hk-card-border);
+  border-top-color: var(--hk-accent); animation: hk-spin 0.9s linear infinite; }
+@keyframes hk-spin { to { transform: rotate(1turn); } }
+/* Karta osoby: awatar (klasa .avatar – kształt ze skórki, sylwetka, gdy brak obrazka), nazwa, pary. */
+.plugin-card { display: flex; gap: 12px; align-items: flex-start; }
+.plugin-card[hidden] { display: none; }
+.plugin-card .card-photo { width: 96px; height: 96px; overflow: hidden; position: relative; }
+.plugin-card .card-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.plugin-content.enter .card-photo { animation: hk-photo-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes hk-photo-in { from { transform: scale(0.6); opacity: 0; } }
+.plugin-card .card-body { flex: 1 1 auto; min-width: 0; }
+.plugin-card h2 { margin: 2px 0 6px; font-size: 1.25em; overflow-wrap: anywhere; }
+.plugin-card dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; margin: 0; }
+.plugin-card dt { color: var(--hk-dim); }
+.plugin-card dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mobile .plugin-card { flex-direction: column; align-items: center; text-align: center; }
+.mobile .plugin-card dl { text-align: left; }
+.mobile .plugin-card .card-photo { width: 128px; height: 128px; }
+/* Okno wtyczki na telefonie: większe pola i przyciski (cel dotyku ≥ 44 px) – przyciski na całą szerokość
+   w jednym rzędzie, najważniejszy (pierwszy) z prawej jak dotąd. */
+.mobile .plugin-content { font-size: 15px; }
+.mobile #fields input, .mobile #fields select { min-height: 40px; font-size: 15px; }
+/* Pole obrazka okna wtyczki (od 0.9.8): galeria – obrazki w szeregu, bez rozciągania. */
+#fields .image-field { display: inline-flex; flex-direction: column; gap: 4px; margin: 0 8px 8px 0; vertical-align: top; }
+#fields .image-field img { max-width: 160px; max-height: 160px; object-fit: contain; border-radius: 4px; }
+.mobile #buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.mobile #buttons button { flex: 1 1 0; min-width: 96px; min-height: 44px; font-size: 15px; }
+.mobile .plugin-card h2 { font-size: 1.4em; }
+/* System prosi o ograniczenie ruchu: taśma stoi (sylwetki i ramka zostają), koło nie wiruje, karta bez wejścia.
+   „Animacja okien” wyłączona w „Dostosuj wygląd” zatrzymuje wszystko regułą w main.css. */
+@media (prefers-reduced-motion: reduce) {
+  .busy-reel, .busy-frame, .busy-wait, .plugin-content.enter, .plugin-content.enter .card-photo { animation: none; }
+  .busy-reel { left: 50%; transform: translateX(calc(-2 * (64px + 12px) - 32px)); }
+}
+html[data-hk-opt-animations="off"] .busy-reel { left: 50%; transform: translateX(calc(-2 * (64px + 12px) - 32px)); }
+
+/* Okno wtyczki: wybór przyciskami z symbolami (np. płeć ♀ ♂ ⚥) i przedział na dwóch suwakach. */
+.symbols { display: flex; gap: 8px; margin-top: 4px; }
+.symbols .symbol { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px;
+  border: 1px solid var(--hk-card-border); border-radius: 10px; background: var(--hk-card); color: var(--hk-muted); cursor: pointer;
+  transition: background .15s, border-color .15s, transform .1s; }
+.symbols .symbol .sym { font-size: 30px; line-height: 1; }
+.symbols .symbol[aria-checked="true"] { border-color: var(--hk-accent); color: var(--hk-fg);
+  background: color-mix(in srgb, var(--hk-accent) 22%, var(--hk-card)); }
+.symbols .symbol[aria-checked="true"] .sym { color: var(--hk-accent); }
+.symbols .symbol:active { transform: scale(.97); }
+.range-field .range-value { float: right; color: var(--hk-accent); font-weight: bold; }
+.range { position: relative; height: 32px; margin-top: 4px; }
+.range::before { content: ""; position: absolute; left: 0; right: 0; top: 14px; height: 4px; border-radius: 2px; background: var(--hk-card-border); }
+.range .range-fill { position: absolute; top: 14px; height: 4px; border-radius: 2px; background: var(--hk-accent); }
+.range input[type=range] { position: absolute; left: 0; width: 100%; top: 4px; height: 24px; margin: 0; background: none;
+  pointer-events: none; -webkit-appearance: none; appearance: none; }
+.range input[type=range]::-webkit-slider-runnable-track { background: none; height: 24px; }
+.range input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 20px; height: 20px; margin-top: 2px;
+  border-radius: 50%; background: var(--hk-accent); border: 2px solid var(--hk-card); box-shadow: 0 0 0 1px var(--hk-accent); cursor: pointer; }
+.range input[type=range]::-moz-range-thumb { pointer-events: auto; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--hk-accent); border: 2px solid var(--hk-card); cursor: pointer; }
+.mobile .symbols .symbol { padding: 12px 4px; min-height: 64px; }
+.mobile .symbols .symbol .sym { font-size: 36px; }
+.mobile .range { height: 44px; }
+.mobile .range::before, .mobile .range .range-fill { top: 20px; }
+.mobile .range input[type=range] { top: 8px; height: 28px; }
+.mobile .range input[type=range]::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: 0; }
+@media (prefers-reduced-motion: reduce) { .symbols .symbol { transition: none; } }
+
+/* Zakładki okna (Import i eksport): `#tabs` to też pasek widoków okna głównego (main.css – przyciski po 42 px,
+   tło paska), więc w oknie bez tych reguł – napisy się zlepiały. */
+.room-window #tabs.tabs { height: auto; padding: 0; gap: 2px; align-items: stretch; background: none; border-bottom: 0; }
+.room-window #tabs.tabs button { width: auto; padding: 3px 10px; border: 1px solid var(--hk-card-border); border-bottom: 0;
+  border-radius: 0; background: var(--hk-bg); }
+.room-window #tabs.tabs button.active { background: var(--hk-card); color: var(--hk-fg); }
+html.mobile .room-window #tabs.tabs button { flex: none; min-height: 44px; padding: 0 14px; }
+
+/* Nowy interfejs telefonu (etap 12d M2.6): Przeglądarka usług, Transporty, Ad-Hoc – przyciski narzędzi w jednym
+   rzędzie przewijanym w bok, pola adresu na całą szerokość, wybór konta i pola ≥ 44 px. */
+html.touch-modern .room-window .toolbar { flex: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+html.touch-modern .room-window .toolbar .button { flex: none; white-space: nowrap; }
+html.touch-modern .room-window .addr { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 8px; }
+html.touch-modern .room-window .addr .button { grid-column: 1 / -1; min-height: 44px; }
+html.touch-modern .room-window .addr input { min-height: 44px; font-size: 15px; }
+html.touch-modern .room-window .field select, html.touch-modern .room-window select { min-height: 44px; }
+
+/* Telefon (nowy interfejs, etap 12d R2): formularz katalogu w kolumnie. */
+html.touch-modern .m-search-form { display: flex; flex-direction: column; gap: 8px; padding: 8px 16px; }
+html.touch-modern .m-search-form select, html.touch-modern .m-search-form input { min-height: 40px; }
+
+/* Widoki wtyczek sieci (od 0.9.8): zakładki, lista z wyborem, galeria, przyciski. */
+.view-tabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--hk-card-border); padding: 4px 6px 0; }
+.view-tab { display: inline-flex; gap: 6px; align-items: center; background: none; color: var(--hk-muted); border: 1px solid transparent;
+  border-bottom: none; border-radius: 4px 4px 0 0; padding: 3px 8px; cursor: pointer; white-space: nowrap; font: inherit; }
+.view-tab.active { color: var(--hk-fg); background: var(--hk-card); border-color: var(--hk-card-border); }
+.view-tab-close { opacity: 0.6; }
+.view-tab-close:hover { opacity: 1; }
+.plugin-view { flex: 1 1 auto; padding: 8px; }
+.view-list { list-style: none; margin: 0; padding: 0; }
+.view-item { display: flex; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 4px; cursor: pointer; }
+.view-item:hover, .view-item:focus { background: var(--hk-hover); outline: none; }
+.view-item img { width: 32px; height: 32px; object-fit: cover; border-radius: 4px; flex: none; }
+.view-item-text { display: flex; flex-direction: column; min-width: 0; }
+.view-item-desc { font-size: 0.9em; overflow: hidden; text-overflow: ellipsis; }
+table.results tr.pickable { cursor: pointer; }
+table.results tr.pickable:hover td { background: var(--hk-hover); }
+.view-gallery { display: flex; flex-wrap: wrap; gap: 8px; }
+.view-gallery figure { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.view-gallery img { max-width: 180px; max-height: 180px; object-fit: contain; border-radius: 4px; }
+.view-buttons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.mobile .view-item { min-height: 44px; }
+/* Sekcje widoku wtyczki (od 0.9.15): nawigacja z boku, na telefonie zakładki u góry. */
+.view-sections { display: flex; gap: 12px; align-items: flex-start; }
+.view-section-nav { flex: none; display: flex; flex-direction: column; gap: 2px; width: 170px; position: sticky; top: 0; }
+.view-section-nav button { padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: var(--hk-muted);
+  text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.view-section-nav button:hover { background: var(--hk-hover); color: var(--hk-fg); }
+.view-section-nav button.active { background: var(--hk-card); color: var(--hk-fg); font-weight: bold; }
+.view-section { flex: 1; min-width: 0; }
+.view-section-title { margin: 4px 0 8px; font-size: 16px; }
+/* Przełącznik (A0): silniej niż `.room-window label.field` (kolumna) – etykieta z lewej, przełącznik z prawej. */
+.plugin-view label.field.field-check { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px;
+  row-gap: 2px; flex-direction: row; }
+.plugin-view label.field.field-check .field-check-label { grid-column: 1; }
+.plugin-view label.field.field-check .view-switch { grid-column: 2; grid-row: 1; }
+.plugin-view label.field.field-check .field-desc { grid-column: 1 / -1; }
+.view-switch { appearance: none; flex: none; width: 34px; height: 18px; margin: 0; border-radius: 9px; position: relative;
+  background: var(--hk-bg); border: 1px solid var(--hk-card-border); cursor: pointer; transition: background .15s; }
+.view-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--hk-muted); transition: left .15s, background .15s; }
+.view-switch:checked { background: var(--hk-accent); border-color: var(--hk-accent); }
+.view-switch:checked::after { left: 18px; background: var(--hk-card); }
+.view-switch:disabled { opacity: .5; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .view-switch, .view-switch::after { transition: none; } }
+html.mobile .plugin-view label.field.field-check { min-height: 48px; }
+html.mobile .view-switch { width: 46px; height: 28px; border-radius: 14px; }
+html.mobile .view-switch::after { width: 22px; height: 22px; }
+html.mobile .view-switch:checked::after { left: 20px; }
+.plugin-view .field-desc { display: block; font-size: 12px; font-weight: normal; }
+.view-buttons .button.danger { color: var(--hk-error, #e5484d); border-color: currentColor; }
+html.mobile .view-sections { flex-direction: column; gap: 6px; }
+html.mobile .view-section-nav { flex-direction: row; width: auto; overflow-x: auto; position: static; max-width: 100%; }
+html.mobile .view-section-nav button { flex: none; border-radius: 16px; border: 1px solid var(--hk-card-border); }
+/* Widoki dodatków 2 (od 0.9.20): grupy, ikony i liczniki działów, pasek zapisu, bogatsze listy, przycisk główny.
+   Kolory wyłącznie ze zmiennych skórki – okno wtyczki ubiera się jak okna programu. */
+.view-nav-group { margin: 10px 10px 2px; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--hk-muted); }
+.view-nav-group:first-child { margin-top: 0; }
+.view-section-nav button { display: flex; align-items: center; gap: 6px; }
+.view-nav-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.view-nav-icon { flex: none; width: 1.3em; text-align: center; }
+.view-section-nav button.danger { color: var(--hk-error); }
+.view-count { flex: none; padding: 0 6px; border-radius: 9px; font-size: 11px; line-height: 17px; background: var(--hk-accent-muted);
+  color: var(--hk-fg); white-space: nowrap; }
+.view-buttons .button.primary, .view-savebar .button.primary { background: var(--hk-accent); border-color: var(--hk-accent);
+  color: var(--hk-card); font-weight: bold; }
+/* Pole zmienione, jeszcze niezapisane (pasek zapisu) – kreska z lewej. */
+.plugin-view .field.view-changed { box-shadow: inset 3px 0 0 var(--hk-away); padding-left: 8px; }
+.view-savebar { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 5; display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border: 1px solid var(--hk-card-border); border-radius: 6px; background: var(--hk-card);
+  box-shadow: 0 2px 10px var(--hk-shadow); }
+.plugin-view:has(.view-savebar) { padding-bottom: 64px; }
+.view-savebar-text { flex: 1; min-width: 0; }
+.view-undo { background: none; }
+/* Lista: filtr, nagłówki kategorii, wcięcia, kropka koloru, ikona, licznik, przełącznik, menu, strzałka, uchwyt. */
+.view-filter { display: block; box-sizing: border-box; width: 100%; margin: 0 0 6px; }
+.view-item-header { cursor: default; margin-top: 6px; font-size: 11px; font-weight: bold; text-transform: uppercase;
+  letter-spacing: 0.04em; color: var(--hk-muted); }
+.view-item-header:hover, .view-item-header:focus { background: none; }
+.view-item-selected { background: var(--hk-pick); }
+.view-indent-1 { padding-left: 22px; }
+.view-indent-2 { padding-left: 38px; }
+.view-indent-3 { padding-left: 54px; }
+.view-item-text { flex: 1; }
+.view-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--view-color, var(--hk-muted)); }
+.view-item-icon { flex: none; width: 1.3em; text-align: center; color: var(--hk-muted); }
+.view-chev { flex: none; color: var(--hk-muted); font-size: 18px; line-height: 1; }
+.view-more { flex: none; border: 0; background: none; color: var(--hk-muted); padding: 0 6px; font-size: 16px; cursor: pointer;
+  border-radius: 4px; }
+.view-more:hover { background: var(--hk-hover); color: var(--hk-fg); }
+.view-handle { flex: none; cursor: grab; color: var(--hk-dim); touch-action: none; user-select: none; padding: 0 2px; }
+.view-item.view-dragging { position: relative; z-index: 2; background: var(--hk-card); box-shadow: 0 2px 8px var(--hk-shadow); }
+.view-empty { margin: 6px 0; }
+/* Telefon bez nowego interfejsu: przycisk główny na całą szerokość. */
+html.mobile .view-buttons .button.primary { flex: 1 1 100%; min-height: 44px; }
+html.mobile .view-item { min-height: 48px; }
+html.mobile .view-more { min-width: 44px; min-height: 44px; }
+/* Podstrona (od 0.9.20): okruszki „‹ Role / Redakcja” i zakładki. */
+.view-crumbs { display: flex; align-items: baseline; gap: 6px; }
+.view-back { border: 0; padding: 2px 4px; border-radius: 4px; background: none; color: var(--hk-accent); cursor: pointer; }
+.view-back:hover { background: var(--hk-hover); }
+.view-back:disabled { opacity: .5; cursor: default; }
+.view-subtabs { display: flex; gap: 2px; margin: 0 0 10px; border-bottom: 1px solid var(--hk-card-border); overflow-x: auto;
+  scrollbar-width: none; }
+.view-subtabs button { flex: none; padding: 6px 12px; border: 0; border-bottom: 2px solid transparent; background: none;
+  color: var(--hk-muted); cursor: pointer; }
+.view-subtabs button:hover { color: var(--hk-fg); }
+.view-subtabs button.active { border-bottom-color: var(--hk-accent); color: var(--hk-fg); font-weight: bold; }
+/* Uprawnienia: wiersz z przełącznikiem albo trzema stanami ✕ / ／ / ✓. */
+.view-perm-group { margin-bottom: 10px; }
+.view-perm-group .view-nav-group { margin-left: 0; }
+.view-perm { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--hk-line); }
+.view-perm-text { flex: 1; min-width: 0; }
+.view-perm-label, .view-perm-desc { display: block; overflow-wrap: anywhere; }
+.view-perm-desc { font-size: 12px; }
+.view-tri { flex: none; display: flex; border: 1px solid var(--hk-card-border); border-radius: 4px; overflow: hidden; }
+.view-tri button { width: 30px; height: 26px; padding: 0; border: 0; background: var(--hk-bg); color: var(--hk-muted); cursor: pointer; }
+.view-tri button + button { border-left: 1px solid var(--hk-card-border); }
+.view-tri button.active { background: var(--hk-pick); color: var(--hk-fg); font-weight: bold; }
+.view-tri button.view-tri-deny.active { background: var(--hk-error); color: var(--hk-card); }
+.view-tri button.view-tri-allow.active { background: var(--hk-online); color: var(--hk-card); }
+html.mobile .view-perm { min-height: 48px; }
+html.mobile .view-tri button { width: 44px; height: 44px; }
+/* Pola grupowe (kolor, przedział, karty, symbole) – kolumna jak `label.field`, ale bez etykiety obejmującej przyciski. */
+.view-group-field { display: flex; flex-direction: column; gap: 4px; }
+.view-color { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.view-color input[type=color] { flex: none; width: 46px; height: 34px; padding: 2px; border: 1px solid var(--hk-card-border);
+  border-radius: 5px; background: var(--hk-bg); cursor: pointer; }
+.view-palette { display: flex; flex-wrap: wrap; gap: 6px; max-width: 280px; }
+.view-swatch { width: 20px; height: 20px; padding: 0; border: 1px solid var(--hk-card-border); border-radius: 4px;
+  background: var(--view-color); cursor: pointer; }
+.view-swatch[aria-pressed="true"] { outline: 2px solid var(--hk-fg); outline-offset: 1px; }
+.view-cards { display: flex; flex-direction: column; gap: 6px; }
+.view-card-option { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--hk-card-border);
+  border-radius: 6px; background: var(--hk-card); color: var(--hk-fg); text-align: left; cursor: pointer; }
+.view-card-option:hover { background: var(--hk-hover); }
+.view-card-option[aria-checked="true"] { border-color: var(--hk-accent); }
+.view-card-mark { flex: none; box-sizing: border-box; width: 16px; height: 16px; border: 2px solid var(--hk-muted); border-radius: 50%; }
+.view-card-option[aria-checked="true"] .view-card-mark { border: 5px solid var(--hk-accent); }
+.view-card-text { min-width: 0; }
+.view-card-label, .view-card-desc { display: block; }
+.view-card-desc { font-size: 12px; }
+.view-row-menu { width: 1%; text-align: right; }
+.view-cell-image { width: 24px; height: 24px; margin-right: 6px; object-fit: contain; vertical-align: middle; }
+.view-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--hk-card-border);
+  border-left: 4px solid var(--hk-accent); border-radius: 4px; background: var(--hk-card); }
+.view-notice .plugin-text { flex: 1 1 220px; margin: 0; }
+.view-notice-warn { border-left-color: var(--hk-away); }
+.view-notice-error { border-left-color: var(--hk-error); }
+.view-notice-buttons { display: flex; gap: 6px; }
+html.mobile .view-swatch { width: 34px; height: 34px; }
+html.mobile .view-color input[type=color] { width: 56px; height: 48px; }
+html.mobile .view-card-option { min-height: 56px; }
+.plugin-view input:is([type=number], [type=search]) { padding: 3px 5px; border: 1px solid var(--hk-card-border); border-radius: 3px;
+  background: var(--hk-bg); color: var(--hk-fg); font: inherit; }
+/* Obrazek z pliku i czekanie na wtyczkę. */
+.view-image-field { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.view-image { flex: none; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 72px; height: 72px;
+  overflow: hidden; border: 1px dashed var(--hk-card-border); border-radius: 6px; background: var(--hk-bg); color: var(--hk-muted); }
+.view-image-round { border-radius: 50%; }
+.view-image-banner { width: 200px; }
+.view-image img { width: 100%; height: 100%; object-fit: cover; }
+.view-image-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.view-wait { display: inline-block; box-sizing: border-box; width: 16px; height: 16px; margin: 0 6px 0 0; border-width: 2px; vertical-align: -3px; }
+.view-busy { display: flex; justify-content: center; padding: 16px; }
+.view-busy .view-wait, .view-image .view-wait { width: 32px; height: 32px; margin: 0; border-width: 4px; }
+/* Szkielety okna wtyczki (`data-layout`) i bloki układu. */
+.view-header { display: flex; align-items: center; gap: 10px; padding: 4px 6px 10px; }
+.view-header img { flex: none; width: 40px; height: 40px; border-radius: 10px; object-fit: cover; }
+.view-header-text { min-width: 0; }
+.view-header-text > * { display: block; overflow-wrap: anywhere; }
+.view-header-text .dim { font-size: 12px; }
+.plugin-view[data-layout="form"] > * { box-sizing: border-box; width: 100%; max-width: 560px; margin-inline: auto; }
+.plugin-view[data-layout="form"] > .view-savebar { width: auto; max-width: none; }
+.view-md { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(0, 2fr); gap: 14px; align-items: start; }
+.view-master { display: grid; gap: 8px; align-content: start; min-width: 0; padding-right: 10px; border-right: 1px solid var(--hk-card-border); }
+.view-detail { min-width: 0; }
+.view-steps { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 12px; padding: 0 0 10px; list-style: none;
+  border-bottom: 1px solid var(--hk-card-border); }
+.view-steps li { display: flex; align-items: center; gap: 6px; color: var(--hk-muted); }
+.view-steps li.active { color: var(--hk-fg); font-weight: bold; }
+.view-step-no { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 22px; height: 22px;
+  border: 1px solid currentColor; border-radius: 50%; font-size: 12px; }
+.view-steps li.active .view-step-no { border-color: var(--hk-accent); background: var(--hk-accent); color: var(--hk-card); }
+.view-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.view-card { padding: 10px 12px; border: 1px solid var(--hk-card-border); border-radius: 6px; background: var(--hk-card); }
+.view-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.view-card-head h3 { flex: 1; min-width: 0; margin: 0; font-size: 14px; }
+.view-collapse > summary { padding: 6px 2px; font-weight: bold; cursor: pointer; }
+.view-collapse-body { padding: 2px 0 6px 14px; }
+.view-divider { width: 100%; margin: 8px 0; border: 0; border-top: 1px solid var(--hk-card-border); }
+.view-inline { display: flex; flex-flow: row wrap; align-items: flex-end; gap: 10px; }
+.view-w-s { box-sizing: border-box; width: 120px; max-width: 100%; }
+.view-w-m { box-sizing: border-box; width: 240px; max-width: 100%; }
+.view-w-l { box-sizing: border-box; width: 100%; }
+.view-inline .view-w-l { flex: 1 1 260px; width: auto; }
+.view-required { color: var(--hk-error); }
+.plugin-view .view-missing :is(input, textarea) { border-color: var(--hk-error); }
+html.mobile .view-row, html.mobile .view-md { display: flex; flex-direction: column; align-items: stretch; }
+html.mobile .view-master { padding-right: 0; border-right: 0; }
+html.mobile .view-collapse > summary { min-height: 48px; box-sizing: border-box; padding: 13px 2px; }
+html.mobile .view-w-m { width: 100%; }
+@media (max-width: 460px) { .view-md, .view-row { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
+  .view-master { padding-right: 0; border-right: 0; } }
+/* Widoki wtyczek jak reszta okien skórki standardowej (uwaga użytkownika 2026-12-21): nagłówki stron i zakładki jak
+   w Ustawieniach i oknie pokoju, belki grup i liczniki jak na liście kontaktów, listy w karcie, promienie 3–4 px. */
+.view-section-title, .plugin-view h2.plugin-text { margin: 0 0 8px; padding-bottom: 6px; font-size: 16px; color: var(--hk-accent);
+  border-bottom: 1px solid var(--hk-card-border); }
+.plugin-view h2.plugin-text { margin-top: 10px; font-size: 13px; }
+.view-card-head h3, .view-collapse > summary { font-size: 13px; color: var(--hk-accent); }
+.view-card { border-radius: 4px; }
+.plugin-card h2 { color: var(--hk-accent); }
+.view-nav-group { color: var(--hk-accent-muted); }
+.view-section-nav { padding: 6px; border: 1px solid var(--hk-card-border); border-radius: 4px; background: var(--hk-card); }
+.view-section-nav button { border: 1px solid transparent; border-radius: 3px; }
+.view-section-nav button.active { border-color: var(--hk-card-border); color: var(--hk-accent);
+  background: linear-gradient(180deg, var(--hk-group-top), var(--hk-group-bot)); }
+.view-section-nav button.danger { color: var(--hk-error); }
+.view-count { background: var(--hk-accent); color: var(--hk-bg-deep); font-weight: bold; }
+.view-crumbs { gap: 8px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--hk-card-border); }
+.view-crumbs .view-section-title { margin: 0; padding: 0; border: 0; }
+.view-back { padding: 0; color: var(--hk-link); }
+.view-back:hover { background: none; text-decoration: underline; }
+.view-subtabs { border-bottom-color: var(--hk-card-border); }
+.view-subtabs button { padding: 3px 12px; border: 1px solid var(--hk-card-border); border-bottom: 0; border-radius: 3px 3px 0 0;
+  background: var(--hk-bg); }
+.view-subtabs button.active { background: var(--hk-card); font-weight: normal; }
+.view-list { overflow: hidden; border: 1px solid var(--hk-card-border); border-radius: 4px; background: var(--hk-card); }
+.view-list .view-item { border-radius: 0; }
+.view-item + .view-item:not(.view-item-header) { border-top: 1px solid var(--hk-line); }
+.view-item-header, .view-item-header:hover, .view-item-header:focus { margin: 0; padding: 4px 8px; font-size: inherit; text-transform: none;
+  letter-spacing: 0; color: var(--hk-fg); background: linear-gradient(180deg, var(--hk-group-top), var(--hk-group-bot)); }
+/* Komputer: przycisk główny z gradientem jak inne przyciski, wyróżniony ramką; telefon – pełny kolor (jak K3). */
+.plugin-view .button.primary { border-color: var(--hk-accent); color: var(--hk-accent); font-weight: bold;
+  background: linear-gradient(180deg, var(--hk-group-top), var(--hk-group-bot)); }
+html.mobile .plugin-view .button.primary { background: var(--hk-accent); color: var(--hk-bg-deep); }
+html.mobile .plugin-view .button { border-radius: 10px; }
+.view-savebar, .view-card-option { border-radius: 4px; }
+.view-card-option[aria-checked="true"] { background: var(--hk-pick); }
+.view-group-field .symbols .symbol { border-radius: 4px; }
+html.mobile :is(.view-card, .view-card-option, .view-list, .view-savebar, .view-notice), html.mobile .view-group-field .symbols .symbol { border-radius: 10px; }
+.view-image { border-radius: 4px; }
+.view-image-round { border-radius: 50%; }
+html.mobile .view-section-nav { padding: 0; border: 0; background: none; }
+html:not(.mobile) .view-section-nav { width: 200px; }

@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "kind": "plugin",
+  "id": "kreator",
+  "name": "Kreator konta",
+  "version": "1.0.0",
+  "author": "Hejka IM",
+  "license": "GPL-3.0",
+  "description": "Przykład kreatora (kroki z „Wstecz” i „Dalej”; program od 0.9.20). Nie zakłada prawdziwego konta – wybór zapisuje w danych wtyczki.",
+  "opens": { "kreator": "kreator" },
+  "plugin": {
+    "api": 3,
+    "script": "plugin.js",
+    "permissions": ["storage", "ui.windows"],
+    "commands": [{ "id": "kreator", "label": "Kreator konta (przykład)…", "place": "program", "icon": "contact-add" }]
+  }
+}

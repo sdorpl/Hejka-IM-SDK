@@ -32,6 +32,9 @@ Przykłady:
   odświeżanie (`news-fetch`), klik otwiera stronę wpisu.
 - `examples/notatnik/` (API 3, od programu 0.9.20) – własne okna wtyczki JS (`ui.windows`): lista ze szczegółami
   w osobnym oknie, formularz opcji z paskiem zapisu, pytanie przed usunięciem i `opens`.
+- `examples/panel/` (API 3, od programu 0.9.20) – panel administracji: działy, role z kolejnością i menu, podstrona
+  z zakładkami i uprawnieniami, pasek zapisu; widoki przez `js/hejka-ui.js`.
+- `examples/kreator/` (API 3, od programu 0.9.20) – kreator konta: kroki, sprawdzanie danych, karta podsumowania.
 - wtyczka „Gofile” (repozytorium `Hejka-IM-Gofile`, API 3, od programu 0.9.10) – własna forma doręczenia plików:
   plik wysłany z okna rozmowy trafia na gofile.io, a rozmówca dostaje odnośnik (`plugin.upload`, niżej
   „Forma doręczenia plików”).
@@ -1211,4 +1214,53 @@ jak działanie użytkownika (np. `open-url` zaraz potem).
     { "kind": "list", "id": "lista", "items": [{ "id": "m1", "label": "Ala: zebranie o 10", "description": "wczoraj" }] },
     { "kind": "buttons", "buttons": [{ "id": "odswiez", "label": "Odśwież" }] }
   ] } }
+```
+
+### Widoki – przewodnik (od programu 0.9.20)
+
+**Okno czy widok?** `dialog` – jedno pytanie, na które wtyczka czeka (potwierdzenie, hasło, kod); jedno naraz. Widok –
+wszystko, co użytkownik ma otwarte dłużej: listy, ustawienia, panele. Kilka pól ustawień dodatku bez własnej logiki
+nie potrzebuje żadnego z nich – wystarczy `plugin.settings`.
+
+**Który szkielet?**
+
+| Chcesz pokazać | `layout` | Przykład |
+|---|---|---|
+| kilka pól, opcje dodatku | `form` | `examples/notatnik` (widok „opcje”) |
+| listę, z której wybiera się element | `master-detail` | `examples/notatnik` (widok „notatki”) |
+| wiele działów, role, uprawnienia | `settings` + podstrony (`back`, `tabs`) | `examples/panel` |
+| kroki po kolei | `wizard` | `examples/kreator` |
+
+**Zapis.** Pola tekstowe i powiązane ze sobą – `commit: "bar"`: dostajesz jedno `save` tylko ze zmienionymi
+wartościami. Przełączniki, kolejność i uprawnienia – od razu (`send`, `toggle`, `reorder`, `perms`). Nie mieszaj obu
+sposobów w jednym bloku `fields`.
+
+**Rysowanie.** Trzymaj stan u siebie i po każdej zmianie wyślij cały widok od nowa (`view-open` z tym samym `view`) –
+okno zostawia przewinięcie, wybrany dział i niezapisany tekst. `view-patch` jest dla dużych widoków, w których zmienia
+się jeden blok. Na wolne dane wyślij najpierw blok z `busy`, potem jego treść.
+
+**Zawsze sprawdzaj wartości u siebie** – `required` i granice pól pilnuje okno i program, ale reguły twojej usługi
+(zajęta nazwa, uprawnienia) znasz tylko ty; błąd pokaż blokiem `notice` nad polami.
+
+**Budowniczowie** zamiast ręcznego JSON-a – liczą bloki, pola i identyfikatory, zanim widok trafi do programu:
+
+- JS – `js/hejka-ui.js`: `ui.view("Opcje", [ui.fields([ui.text("nick", "Pseudonim", "Ola")])])`, a `ui.on(widok,
+  { save, back, "button:usun", "item:lista", "menu:lista", … })` rozdziela `view-event`. Wtyczka JS to jeden plik,
+  więc skrypt wstawia się przed nią przy pakowaniu: plik `.prepend` w katalogu dodatku ze ścieżką do `hejka-ui.js`
+  (względem tego katalogu) – robi to `tools/pack-addon.py`;
+- Rust – skrzynka `rust/hejka-ui`: `View`, `Block`, `Field`, `Item`, `patch`, `close` i `Event::parse`.
+
+**Sprawdzanie i podgląd** bez instalowania dodatku:
+
+```bash
+# walidator programu – te same komunikaty błędów, które trafiłyby do dziennika wtyczki
+cargo install --git https://github.com/sdorpl/Hejka-IM hejka-wasm --bin hejka-view-check
+hejka-view-check widok.json                 # argumenty view-open albo ich lista
+
+# prawdziwe okno programu na komputerze i telefonie obok siebie, z dziennikiem zdarzeń
+hejka-view-check --json widok.json > tools/view-preview/view.json
+python3 -m http.server -b 127.0.0.1 -d tools/view-preview 8020   # http://localhost:8020/?file=view.json
+tools/view-preview/shot.sh widok.json zrzut.png phone            # zrzut przez Chrome
+
+node tools/check-views.mjs                  # widoki wszystkich przykładów SDK
 ```

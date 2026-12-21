@@ -1,0 +1,1122 @@
+/* Okno listy kontaktów – domyślny wygląd według kompozycji Standard „2.6-modern” z AQQ-RS
+   (kolory i układ; grafiki własne). Zmienne `--hk-*` są punktem zaczepienia dla skórek. */
+
+:root {
+  color-scheme: dark;
+  --hk-bg: #252b40;
+  --hk-bg-deep: #11131d;
+  --hk-menubar-top: #272d40;
+  --hk-menubar-bot: #191d2b;
+  --hk-card: #1a1f30;
+  --hk-card-border: #3e455d;
+  --hk-group-top: #2b3146;
+  --hk-group-bot: #1e2334;
+  --hk-accent: #ffd600;
+  --hk-accent-muted: #d4a017;
+  --hk-unread: #d92d20;
+  --hk-fg: #ffffff;
+  --hk-muted: #b8becf;
+  --hk-dim: #8e929f;
+  --hk-error: #ff7a7a;
+  --hk-online: #3fc24b;
+  --hk-offline: #8e929f;
+  --hk-font: 12px/1.3 "Segoe UI", Tahoma, "DejaVu Sans", sans-serif;
+  /* Barwy części okien – dawniej wpisane w reguły; wygląd systemowy (system.css) je podmienia. */
+  --hk-line: #0e1018;
+  --hk-hover: rgba(255, 214, 0, 0.12);
+  --hk-pick: rgba(255, 214, 0, 0.18);
+  --hk-row-hover: rgba(255, 255, 255, 0.04);
+  --hk-shadow: rgba(0, 0, 0, 0.5);
+  --hk-backdrop: rgba(0, 0, 0, 0.55);
+  --hk-link: #8fb8ff;
+  --hk-notice-bg: #3a2a1a;
+  --hk-avatar-fg: #8e929f;
+  --hk-avatar-bg: #2b3146;
+  --hk-chatty: #6ee36b;
+  --hk-away: #f0b429;
+  --hk-xa: #d9822b;
+  --hk-busy: #e5484d;
+  --hk-scroll-thumb: #4a5370;
+  --hk-scroll-track: #1a1d2d;
+  --hk-console-bg: #0b0d14;
+  --hk-xml-in: #9fd3ff;
+  --hk-xml-out: #ffd98a;
+  scrollbar-color: var(--hk-scroll-thumb) var(--hk-scroll-track);
+  scrollbar-width: thin;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--hk-bg);
+  color: var(--hk-fg);
+  font: var(--hk-font);
+  user-select: none;
+}
+
+body { display: flex; flex-direction: column; min-height: 0; }
+/* Szkielet okna ze skórki (szablon list-body, chat-body): korzeń wypełnia okno jak <body>. */
+.skeleton { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+
+button { font: inherit; color: inherit; }
+
+/* Pasek menu */
+#top { flex: none; background: var(--hk-bg-deep); }
+
+#menubar {
+  display: flex;
+  gap: 2px;
+  min-height: 22px;
+  padding: 2px 4px;
+  background: linear-gradient(180deg, var(--hk-menubar-top), var(--hk-menubar-bot));
+  border-bottom: 1px solid var(--hk-line);
+}
+
+.menu { position: relative; }
+
+.menu-title {
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--hk-accent);
+  cursor: default;
+}
+.menu-title:hover, .menu.open .menu-title { background: var(--hk-hover); }
+
+.menu-items {
+  position: absolute;
+  z-index: 10;
+  top: 100%;
+  left: 0;
+  min-width: 190px;
+  padding: 3px;
+  background: var(--hk-card);
+  border: 1px solid var(--hk-card-border);
+  border-radius: 3px;
+  box-shadow: 0 4px 12px var(--hk-shadow);
+}
+.menu-items:not([hidden]) { display: flex; flex-direction: column; }
+.menu-items button {
+  padding: 4px 10px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.menu-items button:hover:not(:disabled) { background: var(--hk-hover); }
+.menu-items button:disabled { color: var(--hk-dim); }
+.menu-items button.checked::before, .popup button.checked::before { content: "✓ "; }
+.menu-items hr, .popup hr { width: 100%; margin: 3px 0; border: 0; border-top: 1px solid var(--hk-card-border); }
+.menu-items button { white-space: nowrap; }
+/* Kolumna ikon z lewej (wzór: menu AQQ z ikonami); pozycje bez ikony wyrównane do tekstu. */
+.menu-items button[role="menuitem"], .popup button[role="menuitem"] { position: relative; display: flex; align-items: center; padding-left: 30px; }
+.menu-items button[role="menuitem"] { min-height: 24px; padding-right: 14px; }
+/* Separator zaczyna się przy tekście, nie pod kolumną ikon (jak menu systemu). */
+.menu-items hr { width: auto; margin: 3px 4px 3px 30px; }
+.menu-items button[role="menuitem"] .key, .menu-items button[role="menuitem"].has-sub::after,
+.popup button[role="menuitem"].has-sub::after { float: none; margin-left: auto; padding-left: 16px; }
+.menu-items button[role="menuitem"][data-icon]::before, .popup button[role="menuitem"][data-icon]::before { position: absolute; left: 8px; top: 50%; margin-top: -8px; }
+.menu-items button[role="menuitem"].checked::before, .popup button[role="menuitem"].checked::before { position: absolute; left: 12px; }
+/* Ikona stanu (zasoby kontaktu) w kolumnie ikon. */
+.menu-state { position: absolute; left: 8px; top: 50%; margin-top: -8px; }
+/* Ikona z pliku (polecenia wtyczek, API 3) w tej samej kolumnie co ikony zestawu. */
+.menu-img { position: absolute; left: 8px; top: 50%; width: 16px; height: 16px; margin-top: -8px; object-fit: contain; }
+.menu-items .key { float: right; margin-left: 16px; color: var(--hk-dim); }
+.bold { font-weight: bold; }
+
+/* Menu kontekstowe */
+.popup {
+  position: fixed;
+  z-index: 45; /* nad warstwami okna (.layer – 30) i widokami (#views – 40) */
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+  padding: 3px;
+  background: var(--hk-card);
+  border: 1px solid var(--hk-card-border);
+  border-radius: 3px;
+  box-shadow: 0 4px 12px var(--hk-shadow);
+}
+.popup button { padding: 4px 10px; border: 0; background: none; text-align: left; white-space: nowrap; }
+.popup button:hover:not(:disabled) { background: var(--hk-hover); }
+.popup button:disabled { color: var(--hk-dim); }
+.popup .has-sub::after { content: "▸"; float: right; margin-left: 12px; }
+.sub-menu { position: relative; display: flex; flex-direction: column; }
+.sub-menu .has-sub::after { content: "▸"; float: right; margin-left: 12px; }
+.menu-items.sub { display: none; top: -4px; left: 100%; }
+.sub-menu:hover > .menu-items.sub, .sub-menu.open > .menu-items.sub { display: flex; flex-direction: column; }
+.sub-wrap { position: relative; display: flex; flex-direction: column; }
+.popup.sub { position: absolute; left: 100%; top: -4px; display: none; max-height: 60vh; overflow-x: hidden; overflow-y: auto; }
+/* Podmenu otwiera program (`common.js` – opóźnienie, korytarz, klawiatura), nie samo najechanie. */
+.sub-wrap.open > .popup.sub { display: flex; }
+.popup:focus { outline: none; }
+.popup button[role="menuitem"]:focus-visible { background: var(--hk-hover); outline: none; }
+.popup .sub-wrap.open > button.has-sub { background: var(--hk-hover); }
+.popup.sub.left { left: auto; right: 100%; }
+
+/* Karta „Ja” */
+.card {
+  display: flex;
+  gap: 8px;
+  margin: 6px;
+  padding: 6px;
+  background: var(--hk-card);
+  border: 1px solid var(--hk-card-border);
+  border-radius: 4px;
+}
+
+.avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--hk-card-border);
+  border-radius: 2px;
+  background:
+    radial-gradient(circle at 50% 36%, var(--hk-avatar-fg) 0 22%, transparent 23%),
+    radial-gradient(ellipse at 50% 100%, var(--hk-avatar-fg) 0 44%, transparent 45%),
+    var(--hk-avatar-bg);
+}
+
+/* Awatar ma zawsze proporcje 1:1: rozmiar wyznacza szerokość, wysokość wynika z niej (skórka nie
+   rozciągnie go w pionie ani w flex). skin.avatar = circle – koło (data-hk-avatar na <html>). */
+.avatar { display: inline-block; align-self: center; height: auto !important; min-height: 0 !important;
+  aspect-ratio: 1 / 1 !important; }
+html[data-hk-avatar="circle"] .avatar { border-radius: 50% !important; }
+
+/* Obrazek awatara (common.js avatarNode/fillAvatar) zamiast znaku zastępczego. */
+.avatar-img:not(.empty) { background-size: cover; background-position: center; background-repeat: no-repeat; }
+.state-button { padding: 0; cursor: pointer; position: relative; }
+.state-button .status-dot { position: absolute; right: -4px; bottom: -4px; width: 16px; height: 16px; }
+.me-body { display: contents; }
+.me-text { min-width: 0; flex: 1; }
+.me-state { color: var(--hk-muted); }
+.me-account { display: block; max-width: 100%; padding: 0; border: 0; background: none; text-align: left; }
+.me-account.placeholder { color: var(--hk-dim); font-style: italic; }
+.me-line { display: flex; align-items: center; gap: 6px; }
+.me-resources { display: block; padding: 0; border: 0; background: none; color: var(--hk-muted); font-size: 11px; text-align: left; cursor: pointer; }
+.me-resources.some { color: var(--hk-accent); text-decoration: underline; }
+.me-unread { display: block; padding: 0; border: 0; background: none; color: var(--hk-accent); font-size: 11px; font-weight: bold; text-align: left; cursor: pointer; }
+.me-name { font-weight: bold; font-size: 13px; }
+.me-account {
+  margin-top: 2px;
+  color: var(--hk-accent-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Ikona przed elementem z atrybutem data-icon (obrazek albo maska – reguły z common.js według ikon
+   wbudowanych i ikon skórki, app/ui/icons/). */
+[data-icon]::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  vertical-align: -3px;
+  background: center / contain no-repeat;
+  -webkit-mask: center / contain no-repeat;
+  mask: center / contain no-repeat;
+}
+
+/* Stan: ikona stanu (reguły z common.js); bez ikon – kropka w kolorze stanu */
+.status-dot {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+  background: var(--hk-offline);
+}
+.status-dot[data-status="available"] { background: var(--hk-online); }
+.status-dot[data-status="chatty"] { background: var(--hk-chatty); box-shadow: 0 0 3px var(--hk-chatty); }
+.status-dot[data-status="away"] { background: var(--hk-away); }
+.status-dot[data-status="extended_away"] { background: var(--hk-xa); }
+.status-dot[data-status="busy"] { background: var(--hk-busy); }
+.status-dot[data-status="connecting"] { background: var(--hk-accent); animation: hk-blink 1s steps(2) infinite; }
+@keyframes hk-blink { 50% { opacity: 0.3; } }
+/* Nieprzeczytane (etap 11): znak w miejscu ikony stanu (bez ikony skórki – prostokąt „koperty”),
+   licznik przy kontakcie i suma w nagłówku grupy. */
+.status-dot[data-status="unread"] { border-radius: 2px; height: 11px; margin-top: 2px; background: var(--hk-unread); }
+.contact.unread .contact-name { font-weight: bold; }
+.unread-count, .group-unread:not(:empty) {
+  flex: none;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--hk-unread);
+  color: #fff;
+  font-size: 0.8em;
+  line-height: 16px;
+  text-align: center;
+}
+.group-unread:empty { display: none; }
+.group-unread { margin-left: 4px; }
+
+/* Komunikaty */
+#notices:empty { display: none; }
+.notice {
+  margin: 0 6px 6px;
+  padding: 6px 24px 6px 8px;
+  position: relative;
+  background: var(--hk-notice-bg);
+  border: 1px solid var(--hk-accent-muted);
+  border-radius: 3px;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.notice button {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  border: 0;
+  background: none;
+  color: var(--hk-accent);
+}
+
+/* Pasek widoków (Kontakty, Czaty) – wzór: pasek widoków pod menu */
+#tabs {
+  display: flex;
+  gap: 4px;
+  height: 42px;
+  padding: 3px 6px;
+  align-items: stretch;
+  background: var(--hk-bg-deep);
+  border-bottom: 1px solid var(--hk-line);
+}
+#tabs button {
+  width: 42px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+#tabs button img { width: 30px; height: 30px; opacity: 0.8; }
+#tabs button:hover { border-color: var(--hk-card-border); }
+#tabs button:hover img, #tabs button.active img { opacity: 1; }
+#tabs button.active { border-color: var(--hk-card-border); background: linear-gradient(180deg, var(--hk-group-top), var(--hk-group-bot)); }
+.rv-off { display: none !important; }
+
+/* Styl Kompaktowy: bez paska menu; przycisk menu z ikoną stanu na początku paska widoków, menu kompaktowe
+   (zakładki „Program”, „Kontakty”, „Pomoc” albo „Program” i podmenu). */
+#tabs #compact-btn { display: none; margin-right: 6px; gap: 4px; }
+html[data-hk-main-style="compact"] #menubar { display: none; }
+html[data-hk-main-style="compact"] #tabs #compact-btn { display: flex; }
+/* Telefon: pasek menu nigdy (także przed pierwszym odczytem skórki) – menu tylko przyciskiem kompaktowym. */
+.mobile #menubar { display: none; }
+.mobile #tabs #compact-btn { display: flex; }
+#tabs #compact-btn { border-color: var(--hk-card-border); }
+#compact-btn .status-dot { width: 16px; height: 16px; }
+#compact-btn::after { content: "▾"; font-size: 10px; color: var(--hk-muted); }
+#compact-btn .compact-label { display: none; }
+#tabs #compact-btn:hover, #tabs #compact-btn.open { border-color: var(--hk-card-border);
+  background: linear-gradient(180deg, var(--hk-group-top), var(--hk-group-bot)); }
+/* Bez przewijania na komputerze: pole przewijania przycinało podmenu (Zaawansowane, Kontakty) w wąskim oknie
+   listy – podmenu wychodzą poza menu, a placeSubMenu mieści je w oknie. Telefon (podmenu w miejscu) – przewija. */
+#compact-menu { position: fixed; z-index: 15; top: 0; left: 0; min-width: 220px; max-width: calc(100vw - 4px); }
+.mobile #compact-menu { max-height: calc(100vh - 50px); overflow-y: auto; }
+#compact-menu .compact-host { display: flex; flex-direction: column; }
+#compact-menu .compact-host > .menu-items { position: static; min-width: 0; padding: 0; border: 0; border-radius: 0;
+  background: none; box-shadow: none; }
+.compact-tabs { display: flex; gap: 2px; margin-bottom: 3px; border-bottom: 1px solid var(--hk-card-border); }
+.compact-tabs[hidden] { display: none; }
+.compact-tabs button { flex: 1; padding: 4px 8px; border: 0; border-radius: 3px 3px 0 0; background: none;
+  color: var(--hk-muted); text-align: center; white-space: nowrap; }
+.compact-tabs button:hover { background: var(--hk-hover); }
+.compact-tabs button.active { background: var(--hk-hover); color: var(--hk-accent); }
+.mobile #compact-menu { left: 0 !important; right: 0; min-width: 0; max-width: none; border-radius: 0; }
+.mobile .compact-tabs button { padding: 10px 8px; }
+
+/* Styl Hybrydowy (tylko z własną ramką): pasek menu zostaje, przycisk menu kompaktowego i przyciski widoków
+   są w pasku tytułu (common.js przenosi tam #tabs). */
+html[data-hk-main-style="hybrid"] #tabs #compact-btn { display: flex; }
+#titlebar-tools #tabs { height: 100%; padding: 0; gap: 2px; background: none; border: 0; }
+#titlebar-tools #tabs button { padding: 0 3px; }
+#titlebar-tools #tabs button img { width: 18px; height: 18px; }
+
+/* Własna ramka okna (skin.frame; wzór: ramka kompozycji AQQ 3.0): pasek tytułu 26 px i obramowanie 1 px
+   rysuje program (common.js), skórka je stylizuje. Okno jest o tyle większe od treści (platform.rs). */
+html[data-hk-frame] { box-sizing: border-box; padding-top: 26px; border: 1px solid var(--hk-card-border); }
+html[data-hk-frame][data-hk-maximized] { border-color: transparent; }
+/* Przezroczysta ramka (skin.frame_transparent): tło <html> nie przechodzi na płótno (CSS 2.1 §14.2 –
+   obrazek tła, choćby przezroczysty, zatrzymuje przejęcie tła z <body>), więc poza <body> okno jest
+   przezroczyste; ramkę rysuje skórka na #frame-bg (pod treścią). Na podstawie AQQ-RS
+   (app/src/skin.rs, #sk-frame-bg), MIT. Linux: przezroczystość wymaga kompozytora okien. */
+html[data-hk-transparent] { background: transparent linear-gradient(transparent, transparent) !important; border-color: transparent; }
+#frame-bg { position: fixed; inset: var(--hk-sh, 0px); z-index: -1; pointer-events: none; }
+/* Cień ramki (skin.frame_shadow): okno jest o --hk-sh większe z każdej strony (platform.rs), ramka,
+   pasek tytułu, strefy zmiany rozmiaru i #frame-bg leżą o tyle do środka; cień skórka rysuje na
+   #frame-bg (domyślny – niżej). Zmaksymalizowane okno – bez cienia. Wzór: margines cienia AQQ-RS. */
+html[data-hk-shadow] { --hk-sh: var(--hk-frame-shadow, 0px); margin: var(--hk-sh); height: calc(100% - 2 * var(--hk-sh)); }
+html[data-hk-shadow][data-hk-maximized] { --hk-sh: 0px; }
+html[data-hk-shadow] #frame-bg { box-shadow: 0 1px calc(var(--hk-sh) * 0.8) rgba(0, 0, 0, 0.5); }
+html[data-hk-shadow] #titlebar { margin: var(--hk-sh) var(--hk-sh) 0; }
+/* Strefy zmiany rozmiaru sięgają do 4 px w cień (łatwiej trafić w krawędź). */
+html[data-hk-shadow] .resize-edge { margin: calc(var(--hk-sh) - min(var(--hk-sh), 4px)); }
+#titlebar {
+  position: fixed; z-index: 1000; top: 1px; left: 1px; right: 1px; height: 26px;
+  display: flex; align-items: center; gap: 6px; padding-left: 6px;
+  background: linear-gradient(180deg, var(--hk-menubar-top), var(--hk-menubar-bot));
+  border-bottom: 1px solid var(--hk-card-border);
+  color: var(--hk-fg); user-select: none; -webkit-user-select: none; cursor: default;
+}
+html[data-hk-active="false"] #titlebar { color: var(--hk-dim); }
+#titlebar-icon { flex: none; width: 16px; height: 16px; }
+#titlebar-icon[hidden] { display: none; }
+#titlebar-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: bold; }
+#titlebar-tools { display: flex; align-items: center; height: 100%; }
+#titlebar-tools:empty { display: none; }
+#titlebar-buttons { display: flex; align-self: stretch; }
+#titlebar-buttons button { width: 34px; padding: 0; border: 0; background: none; color: var(--hk-muted);
+  display: flex; align-items: center; justify-content: center; }
+#titlebar-buttons button::before { margin: 0; }
+#titlebar-buttons button:hover { background: var(--hk-hover); color: var(--hk-fg); }
+#titlebar-close:hover { background: var(--hk-error) !important; color: #ffffff !important; }
+.resize-edge { position: fixed; z-index: 1001; }
+html[data-hk-maximized] .resize-edge { display: none; }
+.resize-edge[data-dir="North"] { top: 0; left: 8px; right: 8px; height: 4px; cursor: n-resize; }
+.resize-edge[data-dir="South"] { bottom: 0; left: 8px; right: 8px; height: 5px; cursor: s-resize; }
+.resize-edge[data-dir="West"] { left: 0; top: 8px; bottom: 8px; width: 5px; cursor: w-resize; }
+.resize-edge[data-dir="East"] { right: 0; top: 8px; bottom: 8px; width: 5px; cursor: e-resize; }
+.resize-edge[data-dir="NorthWest"] { top: 0; left: 0; width: 8px; height: 8px; cursor: nw-resize; }
+.resize-edge[data-dir="NorthEast"] { top: 0; right: 0; width: 8px; height: 8px; cursor: ne-resize; }
+.resize-edge[data-dir="SouthWest"] { bottom: 0; left: 0; width: 8px; height: 8px; cursor: sw-resize; }
+.resize-edge[data-dir="SouthEast"] { bottom: 0; right: 0; width: 8px; height: 8px; cursor: se-resize; }
+
+/* Widok „Powiadomienia” (etap 11): przełącznik, wiersze ostatnich rozmów; licznik na przycisku widoku */
+#tabs button[data-tab="events"] { position: relative; }
+.view-badge { position: absolute; right: 0; top: 1px; min-width: 14px; padding: 0 3px; border-radius: 7px;
+  background: var(--hk-unread); color: #fff; font-size: 10px; line-height: 14px; text-align: center; }
+#titlebar-tools .view-badge { top: -2px; right: -3px; }
+#events-view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 6px; }
+.ev-filter { display: flex; gap: 4px; flex: none; }
+.ev-filter .button { flex: 1; padding: 2px 8px; }
+.ev-filter .button.active { font-weight: bold; border-color: var(--hk-accent); }
+.ev-filter .button.ev-sources { flex: none; padding: 2px 6px; }
+.ev-list { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow: auto;
+  border: 1px solid var(--hk-card-border); background: var(--hk-card); }
+.ev-list:focus { outline: none; }
+.ev-list .event-row { display: flex; gap: 6px; align-items: flex-start; padding: 4px 6px; cursor: default;
+  border-bottom: 1px solid var(--hk-card-border); }
+.ev-list .event-row:hover { background: var(--hk-bg); }
+.ev-list .event-row.picked { background: var(--hk-bg); outline: 1px dotted var(--hk-muted); outline-offset: -1px; }
+.event-row > .status-dot, .event-row > .ev-icon { margin-top: 3px; }
+.ev-icon::before { margin: 0; }
+.ev-plugin-icon { width: 16px; height: 16px; object-fit: contain; flex: none; }
+.ev-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ev-head, .ev-line { display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+.ev-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.event-row.unread .ev-name, .event-row.unread .ev-preview { font-weight: bold; }
+.ev-account { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--hk-dim); font-size: 0.85em; }
+.ev-time { flex: none; color: var(--hk-muted); font-size: 0.85em; }
+.ev-preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--hk-muted); font-size: 0.9em; }
+.event-row.unread .ev-preview { color: var(--hk-fg); }
+.unread-count.fresh { min-width: 8px; padding: 0 3px; }
+.ev-empty { padding: 16px 8px; text-align: center; color: var(--hk-muted); }
+
+/* Widok „Czaty”: pokoje z oznaczeniami i liczbą osób, wczytywanie nad listą, edycja serwerów */
+#rooms-view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 6px; }
+.rv-top, .rv-bottom { display: flex; gap: 4px; align-items: center; flex: none; }
+.rv-top .button { padding: 2px 8px; }
+#rv-source { flex: 1; min-width: 0; font: inherit; color: var(--hk-fg); background: var(--hk-card);
+  border: 1px solid var(--hk-card-border); padding: 2px 4px; }
+.rv-connect { flex: 1; color: var(--hk-muted); }
+.rv-middle { flex: 1; min-height: 0; position: relative; display: flex; }
+.rv-list { flex: 1; margin: 0; padding: 0; list-style: none; overflow: auto; border: 1px solid var(--hk-card-border);
+  background: var(--hk-card); }
+.rv-list:focus { outline: none; }
+.rv-list li { display: flex; gap: 6px; align-items: baseline; padding: 3px 6px; cursor: default; white-space: nowrap; }
+.rv-list li.picked { background: var(--hk-bg); outline: 1px dotted var(--hk-muted); }
+.rv-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rv-mark { font-size: 11px; }
+.rv-count { min-width: 2.5em; text-align: right; color: var(--hk-muted); }
+.rv-count::before { content: "👤 "; font-size: 10px; }
+.dim { color: var(--hk-dim); }
+.rv-wait { position: absolute; left: 16px; right: 16px; top: 40%; display: flex; flex-direction: column; gap: 4px;
+  padding: 8px; background: var(--hk-card); border: 1px solid var(--hk-card-border); color: var(--hk-muted); }
+.rv-wait progress { width: 100%; }
+.rv-status { flex: 1; color: var(--hk-dim); }
+/* Foldery usługi pokoi (węzły disco; sieci dodatków – np. serwery Discorda), ścieżka i kategorie. */
+.rv-path { display: flex; gap: 6px; align-items: center; flex: none; min-width: 0; }
+.rv-path .button { padding: 0 8px; }
+.rv-crumbs { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hk-accent, var(--hk-fg)); }
+.rv-list li.rv-folder .rv-name::before { content: "📁 "; }
+.rv-list li.rv-folder .rv-count::before { content: ""; }
+.rv-list li.rv-folder .rv-count::after { content: " ›"; }
+.rv-list li.rv-unknown:not(.rv-folder) .rv-count { visibility: hidden; }
+.rv-list li.rv-group { padding: 6px 6px 1px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--hk-muted); cursor: default; }
+dialog.servers-dialog { width: min(393px, calc(100vw - 24px)); }
+.servers-dialog fieldset { border: 0; padding: 0; margin: 0; }
+.servers-list { height: 110px; max-height: none; }
+.servers-list li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.servers-dialog .buttons .left { margin-right: auto; }
+.mobile .rv-list li { min-height: 40px; align-items: center; }
+/* Drzewo kanałów sieci dodatku w „Czatach” (etap 12c B): przestrzeń – pigułka jak nagłówek grupy kontaktów,
+   plakietki nieprzeczytanych (żółta) i wzmianek (czerwona), wątki wcięte, wyciszone przyciemnione. */
+.rv-list li.rv-space { display: flex; gap: 8px; align-items: center; margin: 6px 4px 2px; padding: 4px 8px;
+  border: 1px solid var(--hk-card-border); border-radius: 8px; font-weight: bold; cursor: pointer;
+  background: linear-gradient(180deg, var(--hk-group-top), var(--hk-group-bot)); color: var(--hk-fg); }
+.rv-list li.rv-space .rv-fold { display: inline-grid; place-items: center; width: 14px; height: 14px; border: 1px solid currentColor;
+  border-radius: 3px; font-size: 11px; line-height: 1; }
+.rv-list li.rv-space .rv-space-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-list li.rv-space .rv-count::before { content: ""; }
+.rv-list li:is(.rv-channel, .rv-thread, .rv-voice) .rv-count { display: none; }
+.rv-list li.rv-thread { padding-left: 26px; }
+.rv-list li.rv-voice { cursor: default; color: var(--hk-muted); }
+.rv-list li.rv-muted { opacity: 0.6; }
+.rv-badge { flex: none; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--hk-accent); color: var(--hk-bg);
+  font-size: 11px; font-weight: bold; text-align: center; line-height: 18px; }
+.rv-badge.mention { background: var(--hk-unread, #d92d20); color: #fff; }
+.mobile .rv-list li.rv-space { min-height: 44px; border-radius: 9px; }
+.mobile .rv-list li:is(.rv-channel, .rv-thread, .rv-voice) { min-height: 48px; }
+.mobile .rv-list li.rv-group { min-height: 0; }
+
+/* Lista */
+#list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px 6px; }
+/* Wirtualizacja listy (main.js, tylko telefon) sama poprawia przewinięcie przy rysowaniu porcji nad widokiem –
+   bez zakotwiczenia przewijania Chromium (Android), które przesunęłoby drugi raz. */
+html.mobile #list { overflow-anchor: none; }
+/* Komputer: lista bez wirtualizacji – porcja wierszy przezroczysta dla układu (jak przed etapem 13). */
+html:not(.mobile) .roster-chunk { display: contents; }
+/* Pasek nakładkowy (WebKitGTK – Linux) rysuje się na treści i zasłaniał prawy brzeg listy (licznik i przycisk
+   grupy). Tam program ustawia klasę overlay-scrollbars, a lista dostaje własny pasek, który zajmuje miejsce
+   (::-webkit-scrollbar działa tylko przy scrollbar-width/-color auto). Telefon – bez zmian (pasek tylko
+   w trakcie przewijania dotykiem). */
+html.overlay-scrollbars #list { scrollbar-width: auto; scrollbar-color: auto; }
+html.overlay-scrollbars #list::-webkit-scrollbar { width: 8px; background: var(--hk-scroll-track); }
+html.overlay-scrollbars #list::-webkit-scrollbar-thumb { min-height: 24px; border-radius: 4px; background: var(--hk-scroll-thumb); }
+html.overlay-scrollbars #list::-webkit-scrollbar-thumb:hover { background: var(--hk-accent-muted); }
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  background: linear-gradient(180deg, var(--hk-group-top), var(--hk-group-bot));
+  border: 1px solid var(--hk-card-border);
+  border-radius: 3px;
+  color: var(--hk-accent);
+  font-weight: bold;
+}
+.group-name { flex: 1; }
+.group-count { font-weight: normal; color: var(--hk-accent-muted); }
+/* Kropka „Pokaż/Ukryj kontakty rozłączone”: szara – w grupie wszystkie kontakty, zielona – tylko dostępne. */
+.group-vis {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--hk-card-border);
+  border-radius: 50%;
+  background: var(--hk-group-bot);
+  cursor: pointer;
+}
+.online-only .group-vis { border-color: #2f7d32; background: radial-gradient(circle at 40% 35%, #8ee07a 0%, #2e9b33 100%); }
+.group-empty { margin: 8px; color: var(--hk-dim); }
+.group { margin-bottom: 4px; }
+.group-head { cursor: default; }
+
+.contact {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+/* Duża lista na telefonie (Chromium): wiersze poza widokiem nie są układane ani rysowane; wysokość
+   zapamiętana po pierwszym narysowaniu, 22px – zanim wiersz był widoczny. Nie w WebKitGTK (Linux): tam
+   każda klatka przewijania sprawdza widoczność wszystkich wierszy – przy 3000 kontaktów kilkukrotnie
+   więcej pracy niż bez tej reguły i przewijanie klatkuje (pomiar 2026-12-09, docs/ANALIZA.md). */
+.mobile .contact {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 22px;
+}
+.contact .status-dot { margin-top: 0; }
+.contact:hover { background: var(--hk-row-hover); }
+.contact.selected { background: var(--hk-hover); border-color: var(--hk-accent-muted); }
+/* Kilka zaznaczonych kontaktów (Ctrl+klik) – jak zaznaczony; znaczek wtyczki (API 3, contact-badge). */
+.contact.multi { background: var(--hk-hover); border-color: var(--hk-accent-muted); }
+.contact-badge { display: inline-flex; align-items: center; margin-left: 4px; padding: 0 3px; border-radius: 3px;
+  background: var(--hk-accent); color: var(--hk-bg, #fff); font-size: 0.8em; line-height: 1.3; vertical-align: middle; }
+.contact-badge:has(img) { padding: 0; background: none; }
+.contact-badge img { width: 14px; height: 14px; }
+.contact-text { display: flex; flex-direction: column; min-width: 0; }
+.contact-name, .contact-status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contact-status { color: var(--hk-dim); font-size: 11px; }
+/* JID pod nazwą – według opcji „Wyświetlaj identyfikator JID” (zawsze / tylko zaznaczony). */
+.contact-jid { display: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hk-dim); font-size: 11px; }
+html[data-hk-opt-jid="always"] .contact-jid, html[data-hk-opt-jid="selected"] .contact.selected .contact-jid { display: block; }
+/* Awatar kontaktu – według opcji „Pokazuj awatary” (zawsze / tylko zaznaczony / wcale) i „Ukryj puste awatary”. */
+.contact-avatar { width: 32px; height: 32px; margin-left: auto; }
+html[data-hk-opt-avatars="off"] .contact-avatar,
+html[data-hk-opt-avatars="selected"] .contact:not(.selected) .contact-avatar,
+html[data-hk-opt-empty-avatars="hide"] .contact-avatar.empty { display: none; }
+
+/* Opcje „Dostosuj wygląd” (data-hk-opt-* na <html>). */
+html[data-hk-opt-header="off"] #me { display: none; }
+html[data-hk-opt-contacts-button="off"] #tabs [data-tab="contacts"] { display: none; }
+html[data-hk-opt-glow="off"] #tabs button:hover:not(.active) { border-color: transparent; background: none; }
+html[data-hk-opt-glow="off"] #tabs button:hover img { opacity: inherit; }
+html[data-hk-opt-effects="off"] *, html[data-hk-opt-effects="off"] *::before { box-shadow: none !important; text-shadow: none !important; }
+html[data-hk-opt-animations="off"] *, html[data-hk-opt-animations="off"] *::before, html[data-hk-opt-animations="off"] *::after {
+  animation: none !important; transition: none !important; }
+.pending { color: var(--hk-accent-muted); }
+
+/* Prośby o autoryzację */
+.auth-request {
+  margin: 0 6px 6px;
+  padding: 6px 8px;
+  background: var(--hk-card);
+  border: 1px solid var(--hk-accent-muted);
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+}
+.auth-request p { margin: 0 0 6px; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+
+/* Szukajka */
+#seek { flex: none; display: flex; gap: 4px; align-items: center; padding: 4px 10px; background: var(--hk-bg-deep); }
+#seek[hidden] { display: none; }
+/* Telefon: pasek trybu zaznaczania kontaktów (przytrzymanie kontaktu). */
+#select-bar { flex: none; display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: var(--hk-bg-deep); border-bottom: 1px solid var(--hk-accent-muted); }
+#select-bar[hidden] { display: none; }
+#select-bar span { flex: 1; font-weight: bold; }
+#select-bar button { flex: none; min-width: 40px; min-height: 36px; border: 0; background: none; color: var(--hk-fg); font-size: 1.2em; cursor: pointer; }
+#seek-close { flex: none; padding: 0 4px; border: 0; background: none; color: var(--hk-fg); cursor: pointer; }
+#seek input {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 5px;
+  font: inherit;
+  color: var(--hk-fg);
+  background: var(--hk-card);
+  border: 1px solid var(--hk-accent-muted);
+  border-radius: 2px;
+}
+.account-state { padding: 2px; border: 0; background: none; cursor: pointer; }
+
+/* Pusta lista – nie awatar bez obrazka (ta sama klasa: avatar-img empty). */
+.empty:not(.avatar) { padding: 24px 12px; text-align: center; color: var(--hk-muted); }
+
+/* Pasek stanu */
+#statusbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 2px 8px;
+  background: var(--hk-bg-deep);
+  border-top: 1px solid var(--hk-line);
+  color: var(--hk-muted);
+}
+
+/* Przyciski i okna dialogowe */
+.button {
+  padding: 3px 14px;
+  background: linear-gradient(180deg, var(--hk-group-top), var(--hk-group-bot));
+  border: 1px solid var(--hk-card-border);
+  border-radius: 3px;
+}
+.button:hover { border-color: var(--hk-accent-muted); }
+.button:disabled { color: var(--hk-dim); border-color: var(--hk-card-border); cursor: default; }
+
+dialog {
+  width: min(280px, calc(100vw - 24px));
+  padding: 12px;
+  background: var(--hk-card);
+  color: var(--hk-fg);
+  border: 1px solid var(--hk-card-border);
+  border-radius: 4px;
+}
+dialog::backdrop { background: var(--hk-backdrop); }
+dialog h1 { margin: 0 0 10px; font-size: 14px; color: var(--hk-accent); }
+dialog label { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+dialog label.check { flex-direction: row; align-items: center; gap: 6px; }
+dialog .text { margin: 0 0 8px; color: var(--hk-muted); overflow-wrap: anywhere; }
+/* Obrazek do przepisania (CAPTCHA) w formularzach z serwera; formularz rejestracji konta. */
+img.captcha { display: block; align-self: flex-start; max-width: 100%; margin: 2px 0; background: #fff;
+  border: 1px solid var(--hk-card-border); }
+dialog.register-dialog { width: min(360px, calc(100vw - 24px)); }
+.register-dialog .instructions { margin: 0 0 8px; white-space: pre-wrap; color: var(--hk-muted); }
+.register-dialog .desc { color: var(--hk-dim); font-size: 11px; }
+.register-dialog .required::after { content: " *"; color: var(--hk-error); }
+.pick-list { margin: 0 0 6px; padding: 0; list-style: none; min-height: 48px; max-height: 120px; overflow-y: auto;
+  background: var(--hk-bg-deep); border: 1px solid var(--hk-card-border); }
+.pick-list li { padding: 2px 6px; }
+.pick-list li.picked { background: var(--hk-pick); }
+dialog input[type="text"], dialog input[type="password"], dialog textarea, dialog select {
+  padding: 3px 5px;
+  font: inherit;
+  color: var(--hk-fg);
+  background: var(--hk-bg-deep);
+  border: 1px solid var(--hk-card-border);
+  border-radius: 2px;
+  user-select: text;
+}
+dialog input:focus { outline: 1px solid var(--hk-accent-muted); }
+.error { min-height: 1.3em; margin: 0 0 8px; color: var(--hk-error); }
+.buttons { display: flex; justify-content: flex-end; gap: 6px; }
+
+/* Oznaczenia kontaktów i podpowiedź kontaktu (wzór frmTooltip, 313×120) */
+.contact.vip .contact-name { font-weight: bold; }
+.contact .mark { color: var(--hk-muted); font-size: 10px; }
+#favorite-rooms button { display: block; width: 100%; }
+.tooltip { position: fixed; z-index: 50; max-width: 300px; padding: 6px 8px; display: flex; flex-direction: column; gap: 1px;
+  background: var(--hk-card); border: 1px solid var(--hk-card-border); box-shadow: 0 2px 8px var(--hk-shadow); pointer-events: none; }
+.tooltip .dim { color: var(--hk-dim); }
+.tooltip .tip-status, .tooltip .tip-res { overflow-wrap: anywhere; }
+
+/* Widoki (Android): okna programu jako ramki nad listą, z paskiem tytułu i Wstecz */
+#views { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; background: var(--hk-bg); }
+#view-bar { flex: none; display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 8px 0 2px;
+  background: linear-gradient(var(--hk-menubar-top), var(--hk-menubar-bot)); border-bottom: 1px solid var(--hk-card-border); }
+#view-back { width: 40px; height: 40px; border: 0; background: none; color: var(--hk-accent); font-size: 28px; line-height: 1; }
+#view-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: 15px; font-weight: bold; color: var(--hk-accent); }
+#view-frames { flex: 1; min-height: 0; position: relative; }
+.view-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--hk-bg); }
+/* Telefon, niski ekran z klawiaturą (`data-hk-low`, common.js): bez paska tytułu widoku – miejsce dla treści. */
+html.mobile[data-hk-low] #view-bar { display: none; }
+/* Nowy widok rozmowy (etap 12c): rozmowa ma własny nagłówek z „‹”. */
+html.mobile[data-hk-conv] #views[data-top="chat"] #view-bar { display: none; }
+/* Okno z układem telefonu (etap 12d R0, mobile.js): własny pasek widoku z „‹”, tytułem i akcjami. */
+html.touch-modern #views[data-own-bar] #view-bar { display: none; }
+
+/* Telefon: większe pola dotyku na liście i w menu */
+.mobile { --hk-font: 14px/1.35 "Roboto", "DejaVu Sans", sans-serif; }
+.mobile .menu-title { padding: 8px 12px; }
+.mobile .menu-items button, .mobile .popup button { padding-top: 10px; padding-bottom: 10px; }
+.mobile .contact { min-height: 40px; }
+.mobile .group-vis { width: 18px; height: 18px; }
+.mobile .desktop-only { display: none !important; }
+:root:not(.mobile) .mobile-only { display: none !important; }
+.mobile .key { display: none; }
+/* Telefon: podmenu pod pozycją nadrzędną (wcięte), nie obok – na wąskim ekranie wychodziło poza krawędź. */
+.mobile .menu-items.sub, .mobile .popup.sub { position: static; min-width: 0; max-height: none; margin: 0 0 2px 14px;
+  padding: 0; border: 0; border-left: 1px solid var(--hk-card-border); border-radius: 0; box-shadow: none; }
+.mobile .sub-menu .has-sub::after, .mobile .popup .has-sub::after { content: "▾"; }
+/* Telefon: podmenu zwykłego menu rozwijane dotknięciem (`.sub-wrap.open`), nie najechaniem. */
+.mobile .sub-wrap:hover:not(.open) > .popup.sub { display: none; }
+.mobile .sub-wrap.open > .popup.sub { display: flex; }
+.mobile .popup .sub-wrap.open > .has-sub::after { content: "▴"; }
+/* Telefon: menu nie wyższe od ekranu (podmenu rozwijane w miejscu, nagłówek obiektu) – przewijane. */
+.mobile .popup.root { max-height: calc(100vh - 4px); overflow-y: auto; }
+/* Telefon: „⋮” w wierszu – widoczny odpowiednik przytrzymania (menu wiersza, `Hejka.moreButton`). */
+.row-more { flex: none; align-self: center; min-width: 40px; min-height: 40px; margin: 0; padding: 0; border: 0;
+  background: none; color: var(--hk-muted); font-size: 20px; line-height: 1; cursor: pointer; }
+
+/* Wtyczki: polecenia w menu Program; okno „Wykryto problem” (tryb awaryjny). */
+#plugin-commands:not([hidden]) { display: flex; flex-direction: column; }
+dialog.fix-dialog { max-width: 506px; }
+/* Odnośnik w oknie (np. strony sieci GG: rejestracja, przypomnienie hasła) – przycisk wyglądający
+   jak odnośnik, nie wysyła formularza. */
+.link-button {
+  display: block;
+  margin: 2px 0 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hk-accent);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.link-button:hover, .link-button:focus-visible { color: var(--hk-fg); }
+/* Kreator „Dodaj konto” (forms.js): karty wyboru, lista serwerów, zwinięte ustawienia połączenia. */
+dialog.wizard { width: min(440px, calc(100vw - 24px)); }
+.wizard .field { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.wizard .desc { color: var(--hk-dim); font-size: 11px; }
+.wizard .choices { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.wizard .choice { display: flex; align-items: center; gap: 10px; padding: 10px 12px; text-align: left; font: inherit;
+  color: var(--hk-fg); background: linear-gradient(180deg, var(--hk-group-top), var(--hk-group-bot));
+  border: 1px solid var(--hk-card-border); border-radius: 6px; cursor: pointer; }
+.wizard .choice:hover, .wizard .choice:focus-visible { border-color: var(--hk-accent-muted); background: var(--hk-hover); outline: none; }
+.wizard .choice-icon { flex: none; width: 28px; font-size: 20px; text-align: center; }
+.wizard .choice-text { display: flex; flex-direction: column; gap: 2px; }
+.wizard .choice-text b { color: var(--hk-accent); }
+.wizard .choice-text span { color: var(--hk-muted); }
+.wizard .pass { display: flex; gap: 4px; }
+.wizard .pass input { flex: 1; min-width: 0; }
+.wizard .eye { flex: none; width: 30px; padding: 0; border: 1px solid var(--hk-card-border); border-radius: 2px;
+  background: var(--hk-bg-deep); color: var(--hk-muted); cursor: pointer; }
+.wizard .eye[aria-pressed="true"] { color: var(--hk-accent); }
+.wizard input[type="search"] { width: 100%; margin-bottom: 6px; padding: 3px 5px; font: inherit; color: var(--hk-fg);
+  background: var(--hk-bg-deep); border: 1px solid var(--hk-card-border); border-radius: 2px; box-sizing: border-box; }
+.wizard .server-list { max-height: min(300px, 45vh); overflow-y: auto; margin-bottom: 8px;
+  background: var(--hk-bg-deep); border: 1px solid var(--hk-card-border); border-radius: 3px; }
+.wizard .server-group { position: sticky; top: 0; z-index: 1; padding: 3px 8px; font-weight: bold; color: var(--hk-accent);
+  background: linear-gradient(180deg, var(--hk-group-top), var(--hk-group-bot)); border-bottom: 1px solid var(--hk-line); }
+.wizard label.server { flex-direction: row; align-items: flex-start; gap: 8px; margin: 0; padding: 5px 8px;
+  border-bottom: 1px solid var(--hk-line); cursor: pointer; }
+.wizard label.server:hover { background: var(--hk-row-hover); }
+.wizard label.server:has(input:checked) { background: var(--hk-pick); }
+.wizard label.server[hidden] { display: none; }
+.wizard label.server.other { align-items: center; }
+.wizard label.server.other input[type="text"] { flex: 1; min-width: 0; }
+.wizard .server-text { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; flex: 1; min-width: 0; }
+.wizard .server-text .country { color: var(--hk-dim); font-size: 10px; }
+.wizard .server-text .about, .wizard .server-text .signup { grid-column: 1 / -1; color: var(--hk-muted); font-size: 11px; }
+.wizard .signup.in_app { color: var(--hk-online); }
+.wizard .signup.web { color: var(--hk-away); }
+.wizard details.advanced { margin: 4px 0 8px; }
+.wizard details.advanced summary { cursor: pointer; color: var(--hk-muted); margin-bottom: 6px; }
+.wizard .wizard-links { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.wizard .buttons button[hidden] { display: none; }
+.wizard .buttons .button { white-space: nowrap; }
+.mobile dialog.wizard .server-list { max-height: none; }
+dialog .fix-name { margin: 0 0 10px; font-size: 16px; font-weight: bold; color: var(--hk-accent); overflow-wrap: anywhere; }
+dialog.fix-dialog .help { margin: -6px 0 8px 22px; font-size: 11px; color: var(--hk-dim); }
+
+/* ===== Nowy interfejs telefonu (etap 13, eksperyment): tylko `html.touch-modern` – telefon z włączoną opcją
+   „Nowy interfejs telefonu”. Na komputerze i przy wyłączonej opcji te reguły nie działają. */
+
+/* A. Dotyk: bez zaznaczania tekstu i lupy przy przytrzymaniu, odpowiedź przy dotknięciu, przesuwane wiersze. */
+.touch-modern #list, .touch-modern #events-view, .touch-modern #rooms-view, .touch-modern #top,
+.touch-modern #tabs, .touch-modern .popup, .touch-modern .menu-items {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* Lista pokojów przewija się sama: `touch-action` liczy się tylko do najbliższego przewijanego elementu, więc
+   `pan-y` z `body` (przesunięcie w bok – sąsiedni widok) nie sięga jej wnętrza – przeglądarka brała ruch poziomy. */
+.touch-modern .rv-list { touch-action: pan-y; }
+.touch-modern .contact.touch-press, .touch-modern li.touch-press, .touch-modern [role=menuitem].touch-press,
+.touch-modern .group-head.touch-press { background-color: var(--hk-hover); }
+.touch-modern .swipe-host { position: relative; }
+.touch-modern .swiping { position: relative; z-index: 1; background-color: var(--hk-bg); will-change: transform; }
+.touch-modern .swipe-back { transition: transform 0.18s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.touch-modern .swipe-under { position: absolute; left: 0; right: 0; z-index: 0; display: flex; align-items: center;
+  padding: 0 18px; overflow: hidden; color: #fff; font-weight: bold; background: linear-gradient(180deg, #3fae2f, #1d6418); }
+.touch-modern .swipe-under.swipe-left { justify-content: flex-end;
+  background: linear-gradient(180deg, #2f5f96, #1b3b66); }
+.touch-modern .swipe-under.warn { background: linear-gradient(180deg, #c0473c, #7d241c); }
+.touch-modern .swipe-label { display: flex; align-items: center; gap: 8px; transition: transform 0.12s; }
+.touch-modern .swipe-label::before { content: ""; width: 20px; height: 20px; flex: none; }
+.touch-modern .swipe-under.armed .swipe-label { transform: scale(1.12); }
+/* Animacje skrócone do zera, gdy system prosi o ograniczenie ruchu albo „Animacja okien” jest wyłączona. */
+@media (prefers-reduced-motion: reduce) {
+  .touch-modern *, .touch-modern *::before, .touch-modern *::after {
+    transition-duration: 0s !important; animation-duration: 0s !important; }
+}
+html.touch-modern[data-hk-opt-animations="off"] *, html.touch-modern[data-hk-opt-animations="off"] *::before {
+  transition-duration: 0s !important; animation-duration: 0s !important; }
+
+/* B. Menu kompaktowe jako arkusz od dołu (nagłówek „Ja”, stany, szybkie polecenia, zakładki albo sekcje),
+   dolny pasek widoków (wariant B – domyślny) albo pasek u góry z nazwą konta (wariant A), lupa. */
+.sheet-layer { position: fixed; inset: 0; z-index: 46; display: flex; flex-direction: column; justify-content: flex-end; }
+.sheet-scrim { position: absolute; inset: 0; background: var(--hk-backdrop); animation: hk-fade-in 0.16s ease-out; }
+.touch-sheet { position: relative; display: flex; flex-direction: column; max-height: 85vh; margin: 0 4px;
+  padding-bottom: env(safe-area-inset-bottom); color: var(--hk-fg); background: var(--hk-card);
+  border: 1px solid var(--hk-card-border); border-bottom: 0; border-radius: 14px 14px 0 0;
+  box-shadow: 0 -6px 24px var(--hk-shadow); animation: hk-sheet-in 0.2s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.sheet-layer.closing .touch-sheet { animation: hk-sheet-out 0.16s ease-in forwards; }
+.sheet-layer.closing .sheet-scrim { animation: hk-fade-out 0.16s forwards; }
+@keyframes hk-sheet-in { from { transform: translateY(100%); } }
+@keyframes hk-sheet-out { to { transform: translateY(100%); } }
+@keyframes hk-fade-in { from { opacity: 0; } }
+@keyframes hk-fade-out { to { opacity: 0; } }
+/* Uchwyt: kreska 40×5 px w polu dotyku 120×25 px. */
+.sheet-handle { flex: none; box-sizing: content-box; width: 40px; height: 5px; margin: 0 auto; padding: 10px 40px;
+  border-radius: 6px; background: var(--hk-card-border); background-clip: content-box; }
+.sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
+.sheet-head { display: flex; align-items: center; gap: 12px; padding: 2px 16px 10px; }
+.sheet-avatar-box { position: relative; flex: none; display: flex; }
+.sheet-avatar-box .sheet-avatar { width: 46px; }
+.sheet-avatar-box .status-dot { position: absolute; right: -5px; bottom: -5px; width: 18px; height: 18px; }
+.sheet-title { flex: 1; min-width: 0; }
+.sheet-name, .sheet-sub, .sheet-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-name { font-size: 16px; font-weight: bold; }
+.sheet-sub, .sheet-desc { color: var(--hk-muted); font-size: 13px; }
+.sheet-desc:empty { display: none; }
+/* Telefon, zwykłe menu: nagłówek obiektu (`popup(…, {head})`) i dopisane zasoby z podpowiedzi kontaktu. */
+.popup .popup-head { max-width: min(86vw, 320px); padding: 8px 10px; border-bottom: 1px solid var(--hk-card-border); }
+.popup .popup-head .sheet-avatar-box .sheet-avatar { width: 36px; }
+.popup .popup-head .sheet-desc { white-space: normal; }
+.sheet-tip { color: var(--hk-muted); font-size: 12px; overflow-wrap: anywhere; }
+.sheet-edit { flex: none; width: 48px; height: 48px; display: grid; place-items: center; padding: 0;
+  border: 1px solid var(--hk-card-border); border-radius: 50%; background: var(--hk-bg-deep); color: var(--hk-fg); }
+.sheet-edit::before { width: 20px; height: 20px; margin: 0; }
+.sheet-accounts, .sheet-net { display: flex; gap: 6px; padding: 0 12px 8px; overflow-x: auto; }
+.sheet-accounts button, .sheet-net button { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--hk-card-border);
+  border-radius: 20px; background: none; color: var(--hk-muted); white-space: nowrap; }
+.sheet-net { scrollbar-width: none; flex-wrap: wrap; overflow-x: visible; }
+.sheet-net button { display: flex; align-items: center; gap: 6px; color: var(--hk-fg); }
+.sheet-net .menu-img { position: static; flex: none; width: 18px; height: 18px; margin: 0; }
+.sheet-accounts button.active { color: var(--hk-fg); background: var(--hk-pick); border-color: var(--hk-accent-muted); }
+.sheet-states { display: flex; gap: 6px; padding: 0 12px 10px; }
+.sheet-states button { flex: 1; min-width: 0; height: 48px; display: grid; place-items: center; padding: 0;
+  border: 1px solid var(--hk-card-border); border-radius: 10px;
+  background: linear-gradient(180deg, var(--hk-group-top), var(--hk-group-bot)); }
+.sheet-states button.active { border-color: var(--hk-accent-muted); background: var(--hk-pick); }
+.sheet-states .status-dot { width: 24px; height: 24px; }
+.sheet-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 2px 8px 10px;
+  border-bottom: 1px solid var(--hk-card-border); }
+.sheet-quick button { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; padding: 0;
+  border: 0; background: none; color: var(--hk-fg); font-size: 12px; line-height: 1.25; text-align: center; }
+.sheet-quick .quick-icon { width: 52px; height: 52px; display: grid; place-items: center; color: var(--hk-accent);
+  border: 1px solid var(--hk-card-border); border-radius: 12px;
+  background: linear-gradient(180deg, var(--hk-group-top), var(--hk-group-bot)); }
+.sheet-quick .quick-icon::before { width: 26px; height: 26px; margin: 0; }
+/* Listy menu kompaktowego w arkuszu – te same pozycje, większe pola. */
+.touch-sheet #compact-menu { position: static; min-width: 0; max-width: none; max-height: none; overflow: visible;
+  padding: 0 6px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.touch-sheet .compact-tabs { margin: 10px 8px 6px; padding: 3px; gap: 3px; border: 1px solid var(--hk-card-border);
+  border-radius: 10px; background: var(--hk-bg-deep); }
+.touch-sheet .compact-tabs button { min-height: 44px; border-radius: 8px; font-size: 14px; font-weight: bold; }
+.touch-sheet .compact-tabs button.active { color: var(--hk-fg);
+  background: linear-gradient(180deg, var(--hk-group-top), var(--hk-group-bot)); }
+.touch-sheet .menu-items button[role="menuitem"] { min-height: 48px; padding-left: 46px; font-size: 15px; border-radius: 8px;
+  white-space: normal; }
+.touch-sheet .menu-items button[role="menuitem"][data-icon]::before { left: 14px; width: 20px; height: 20px; margin-top: -10px; }
+.touch-sheet .menu-items button[role="menuitem"].checked::before { left: 18px; }
+/* Sekcje rozwijane w miejscu (wariant „submenus”; wygląd systemowy – zawsze); rozwinięcie z animacją wysokości
+   (bez niej przy ograniczeniu ruchu – reguły wyżej). */
+@keyframes hk-section-open { from { max-height: 0; opacity: 0; } to { max-height: 80vh; opacity: 1; } }
+.touch-sheet .sub-menu.open > .menu-items.sub, .sheet-list > .sub-wrap.open > .menu-items.sub {
+  overflow: hidden; animation: hk-section-open 0.2s ease-out; }
+.touch-sheet .sub-menu:hover:not(.open) > .menu-items.sub { display: none; }
+.touch-sheet .sub-menu > .has-sub { font-weight: bold; }
+.touch-sheet .sub-menu > .has-sub::after { content: "▾"; color: var(--hk-muted); }
+.touch-sheet .sub-menu.open > .has-sub::after { content: "▴"; }
+.touch-sheet .sub-menu.open { border-radius: 8px; background: var(--hk-row-hover); }
+.touch-sheet .menu-items.sub { margin: 0 0 4px 12px; border-left: 0; }
+
+/* Dolny pasek widoków (wariant B): Menu, Kontakty, Czaty, Powiadomienia – pasek widoków u góry znika. */
+html.touch-modern[data-hk-touch-bar="bottom"][data-hk-window="list"] #tabs,
+html.touch-modern[data-hk-touch-bar="bottom"] #statusbar:not(.has-net) { display: none; }
+/* Pasek stanu zostaje dla kont sieci z wtyczek (np. GG – ikona sieci i jej stany); konta Jabber – na karcie „Ja”. */
+html.touch-modern[data-hk-touch-bar="bottom"] #statusbar .account-state:not(.net) { display: none; }
+html.touch-modern #statusbar .account-state.net { display: grid; place-items: center; min-width: 44px; min-height: 40px; }
+html.touch-modern #statusbar .account-state.net .status-dot { width: 22px; height: 22px; }
+#touch-nav { flex: none; display: flex; height: 64px; padding-bottom: env(safe-area-inset-bottom);
+  background: linear-gradient(180deg, var(--hk-menubar-top), var(--hk-menubar-bot)); border-top: 1px solid var(--hk-card-border); }
+.touch-nav-item { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; padding: 0; border: 0; background: none; color: var(--hk-muted); font-size: 11.5px; }
+.touch-nav-pill { position: relative; width: 56px; height: 34px; display: grid; place-items: center;
+  border: 1px solid transparent; border-radius: 17px; }
+.touch-nav-pill img { width: 28px; height: 28px; }
+.touch-nav-pill .status-dot { width: 22px; height: 22px; }
+.touch-nav-pill .view-badge { top: -4px; right: 2px; }
+.touch-nav-item.active { color: var(--hk-fg); font-weight: bold; }
+.touch-nav-item.active .touch-nav-pill { background: var(--hk-bg-deep); border-color: var(--hk-card-border);
+  box-shadow: inset 0 1px 3px var(--hk-shadow); }
+.touch-nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Pasek „Ja” u góry (wariant B) z lupą po prawej. */
+html.touch-modern[data-hk-touch-bar="bottom"] #me { position: relative; padding-right: 60px; }
+#touch-search { width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--hk-fg); }
+#touch-search::before { width: 24px; height: 24px; margin: 0; }
+#me > #touch-search { position: absolute; right: 6px; top: 50%; margin-top: -24px; }
+/* Pasek u góry (wariant A, wzór AQQ-RS): przycisk menu z ikoną stanu, nazwą konta, stanem i „▾”. */
+html.touch-modern[data-hk-window="list"] #tabs { height: 58px; padding: 4px 6px; gap: 2px; }
+html.touch-modern[data-hk-window="list"] #tabs button { width: 48px; }
+html.touch-modern #tabs #compact-btn { flex: 1; width: auto; min-width: 0; justify-content: flex-start; gap: 8px;
+  padding: 0 10px; border-radius: 8px; }
+html.touch-modern #compact-btn .status-dot { width: 20px; height: 20px; }
+html.touch-modern #compact-btn .compact-label { display: flex; flex-direction: column; min-width: 0; text-align: left; line-height: 1.2; }
+html.touch-modern #compact-btn .compact-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: bold; }
+html.touch-modern #compact-btn .compact-state { color: var(--hk-muted); font-size: 12px; }
+html.touch-modern #compact-btn::after { margin-left: auto; }
+
+/* C. Arkusz akcji zamiast menu kontekstowego: nagłówek obiektu, rząd szybkich wyborów (reakcje), siatka
+   szybkich poleceń, lista z podmenu rozwijanymi w miejscu; okna pytań zadokowane u dołu. */
+.action-sheet .sheet-head { padding-top: 0; border-bottom: 1px solid var(--hk-card-border); padding-bottom: 12px;
+  margin-bottom: 8px; }
+.action-sheet .sheet-desc { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.sheet-chips { display: flex; gap: 6px; padding: 0 12px 10px; overflow-x: auto; }
+.sheet-chips button { flex: 1 0 44px; height: 48px; padding: 0; border: 1px solid var(--hk-card-border);
+  border-radius: 24px; background: var(--hk-bg-deep); color: var(--hk-fg); font-size: 22px; line-height: 1; }
+.sheet-chips button.active { border-color: var(--hk-accent-muted); background: var(--hk-pick); }
+.sheet-list { position: static; min-width: 0; max-width: none; max-height: none; overflow: visible; padding: 0 6px;
+  border: 0; border-radius: 0; background: none; box-shadow: none; }
+.sheet-list hr { width: auto; margin: 4px 10px; border: 0; border-top: 1px solid var(--hk-card-border); }
+.sheet-list > .sub-wrap > .menu-items.sub { display: none; margin: 0 0 4px 12px; }
+.sheet-list > .sub-wrap.open > .menu-items.sub { display: block; }
+.sheet-list .sub-wrap > .has-sub::after { content: "▾"; color: var(--hk-muted); }
+.sheet-list .sub-wrap.open > .has-sub::after { content: "▴"; }
+.sheet-list .sub-wrap.open { border-radius: 8px; background: var(--hk-row-hover); }
+.touch-sheet .menu-items button[role="menuitem"].danger { color: #f08a80; }
+html.touch-modern dialog { position: fixed; inset: auto 0 0 0; width: auto; max-width: none; max-height: 85vh; margin: 0 4px;
+  padding: 6px 16px calc(14px + env(safe-area-inset-bottom)); border-bottom: 0; border-radius: 14px 14px 0 0;
+  box-shadow: 0 -6px 24px var(--hk-shadow); animation: hk-sheet-in 0.2s cubic-bezier(0.2, 0.8, 0.3, 1); }
+html.touch-modern dialog::before { content: ""; display: block; width: 40px; height: 5px; margin: 4px auto 12px;
+  border-radius: 6px; background: var(--hk-card-border); }
+html.touch-modern dialog h1 { font-size: 17px; }
+html.touch-modern dialog .text { font-size: 14px; }
+html.touch-modern dialog input:not([type=checkbox]):not([type=radio]), html.touch-modern dialog select { min-height: 44px; font-size: 16px; }
+html.touch-modern dialog .buttons { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+html.touch-modern dialog .buttons .button { width: 100%; min-height: 48px; margin: 0; font-size: 15px; border-radius: 10px; }
+
+/* D. Gesty: przesunięcia wierszy (A), przełączanie widoków przesunięciem w bok, pasek „Cofnij” po usunięciu
+   zdarzenia, stos widoków – wsunięcie z prawej i wysunięcie przy Wstecz. Kierunek gestów przeglądarki
+   (`touch-action`) – tylko w nowym interfejsie. */
+html.touch-modern [data-hk-touch="pan-y"] { touch-action: pan-y; }
+html.touch-modern [data-hk-touch="none"] { touch-action: none; }
+html.touch-modern .flicking { transition: none; }
+html.touch-modern .view-slide-next { animation: hk-slide-next 0.2s cubic-bezier(0.2, 0.8, 0.3, 1); }
+html.touch-modern .view-slide-prev { animation: hk-slide-prev 0.2s cubic-bezier(0.2, 0.8, 0.3, 1); }
+@keyframes hk-slide-next { from { transform: translateX(30%); opacity: 0.4; } }
+@keyframes hk-slide-prev { from { transform: translateX(-30%); opacity: 0.4; } }
+html.touch-modern .view-in { animation: hk-view-in 0.22s cubic-bezier(0.2, 0.8, 0.3, 1); }
+html.touch-modern .view-out { animation: hk-view-out 0.18s ease-in forwards; }
+@keyframes hk-view-in { from { transform: translateX(100%); } }
+@keyframes hk-view-out { to { transform: translateX(100%); } }
+.undo-bar { position: fixed; left: 8px; right: 8px; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 45;
+  display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 4px 0 14px; color: var(--hk-fg);
+  background: var(--hk-card); border: 1px solid var(--hk-card-border); border-radius: 10px;
+  box-shadow: 0 4px 16px var(--hk-shadow); animation: hk-fade-in 0.16s ease-out; }
+html.touch-modern[data-hk-touch-bar="top"] .undo-bar { bottom: calc(8px + env(safe-area-inset-bottom)); }
+.undo-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.undo-button { flex: none; min-width: 72px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px;
+  background: none; color: var(--hk-accent); font-weight: bold; }
+
+/* E. Układ pod kciuk: pola dotyku ≥ 48 px na listach (kontakty, grupy, Powiadomienia, pokoje, przełącznik
+   Powiadomień), napisy dolnego paska bez ucinania. */
+html.touch-modern .contact { min-height: 48px; align-items: center; box-sizing: border-box; }
+html.touch-modern .group-head { min-height: 48px; box-sizing: border-box; }
+html.touch-modern .ev-list .event-row { min-height: 56px; align-items: center; box-sizing: border-box; padding: 6px 10px; }
+html.touch-modern .event-row > .status-dot, html.touch-modern .event-row > .ev-icon { margin-top: 0; }
+html.touch-modern .ev-filter .button, html.touch-modern #rooms-view .button { min-height: 44px; }
+html.touch-modern .touch-nav-item.active { font-weight: normal; }
+/* Napis dolnego paska przy dużej czcionce systemu (130 %): pole na całą szerokość przycisku, więc wielokropek
+   zamiast wyjścia poza ekran („Powiadomienia”). */
+html.touch-modern .touch-nav-label { align-self: stretch; text-align: center; }
+
+/* F. Okna komputerowe na telefonie (etap 12d M2): menu i arkusze nieprzezroczyste, okna pytań jak arkusz,
+   stopki okien zawijane, „Zamknij” dublujące „‹” paska widoku ukryte. */
+/* Warstwy nad listą zawsze z pełnym tłem – skórki (też wbudowana) dają menu tło lekko przezroczyste, a na
+   telefonie prześwitujące wiersze listy utrudniały czytanie. Obrazy tła skórki zostają nad kolorem. */
+html.touch-modern :is(.touch-sheet, dialog, .undo-bar),
+html.touch-modern .popup:not(.sub),
+html.touch-modern .menu-items:not(.sub):not(.touch-sheet *) { background-color: var(--hk-card) !important; }
+html.touch-modern .view-close { display: none; }
+/* Okna pytań (`Hejka.ask`, kreator konta, Sortowanie, O programie): przewijane, pola i przyciski ≥ 44 px. */
+html.touch-modern dialog { overflow-y: auto; overscroll-behavior: contain; }
+html.touch-modern dialog textarea { min-height: 88px; font-size: 16px; }
+html.touch-modern dialog label.check { min-height: 44px; margin-bottom: 4px; }
+html.touch-modern dialog label.check input { flex: none; width: 22px; height: 22px; }
+html.touch-modern dialog .pick-list { max-height: 30vh; }
+html.touch-modern dialog .pick-list li { display: flex; align-items: center; min-height: 44px; padding: 0 10px; }
+html.touch-modern dialog .row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+html.touch-modern dialog .row .button { flex: 1 1 0; min-height: 44px; }
+html.touch-modern dialog.wizard .choice { min-height: 56px; }
+html.touch-modern dialog.wizard .eye { width: 44px; }
+html.touch-modern dialog.wizard input[type="search"] { min-height: 44px; font-size: 16px; }
+html.touch-modern dialog.wizard label.server { padding: 10px; }
+html.touch-modern dialog.wizard .server-list { max-height: 40vh; }
+html.touch-modern dialog .link-button { min-height: 44px; }
+/* Stopki okien (Transfery, Źródła powiadomień, Archiwum, Dodatki, okna usług): zawijane w ekranie,
+   przyciski ≥ 44 px bez łamania napisu. */
+html.touch-modern :is(#transfer-bar, #archive-bar, #avatar-bar, #delivery-bar, #bar, .room-window > footer) {
+  flex-wrap: wrap; height: auto; }
+html.touch-modern :is(#transfer-bar, #archive-bar, #avatar-bar, #delivery-bar, #bar, .room-window > footer) .button {
+  flex: 1 1 auto; min-width: 0; min-height: 44px; white-space: nowrap; }
+html.touch-modern :is(#transfer-bar, #archive-bar, #avatar-bar, #delivery-bar, #bar, .room-window > footer) .spacer {
+  display: none; }
+/* Pytanie o odbiór rozmowy audio/video (okno główne) i przycisk „Odrzuć”/„Zakończ”. */
+.button.call-end { background: linear-gradient(180deg, #c0392b, #8e2a20); border-color: #e5484d; color: #fff; }
+/* Krótki komunikat działania (etap 12d M3.3, main.js `snackbar`): jak pasek „Cofnij”, także nad widokami;
+   tekst w dwóch wierszach zamiast ucinania. */
+.undo-bar.snackbar { z-index: 47; }
+.undo-bar.snackbar .undo-text { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* Widok „Czaty” na telefonie (nowy interfejs, etap 12d R6): „Moje | Przeglądaj”. */
+#rv-tabs { flex: none; }
+.rv-mine { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -6px; }
+.rv-mine .m-row-unread .m-row-title { font-weight: bold; }
+/* Pytanie o kilka plików od kontaktów: przewijana lista z zaznaczeniem. */
+dialog .offer-list, .m-ask .offer-list { display: flex; flex-direction: column; max-height: 50vh; overflow-y: auto; margin-bottom: 8px; }
+dialog .offer-list label.check { overflow-wrap: anywhere; }
+/* Rząd szybkich wyborów w menu komputera (np. reakcje wiadomości). */
+.popup .popup-chips { display: flex; gap: 2px; padding: 2px 4px 4px; border-bottom: 1px solid var(--hk-card-border); margin-bottom: 2px; }
+.popup .popup-chips button { padding: 2px 4px; border: 1px solid transparent; border-radius: 6px; font-size: 18px; line-height: 1.2; }
+.popup .popup-chips button.active { border-color: var(--hk-accent); }
+
+/* Widok Powiadomień w nowym interfejsie telefonu (2026-12-21, projekt zaakceptowany przez użytkownika):
+   tytuł z przyciskami, filtry-pigułki, sekcje Nowe / Dzisiaj / Wczoraj / Wcześniej, awatary, akcje w wierszu,
+   grupa „dostępny”, pusty stan. Awatary według ustawień wyglądu: kształt ze skórki (data-hk-avatar),
+   „Pokazuj awatary” (data-hk-opt-avatars) i „Ukryj puste awatary” – schowany awatar zastępuje kropka
+   stanu albo ikona rodzaju (.ev-fallback), jak w starym widoku. Na komputerze – bez zmian. */
+.ev-top { display: none; }
+html.touch-modern .ev-top { display: block; flex: none; }
+html.touch-modern #ev-filter { display: none; }
+html.touch-modern #events-view { gap: 0; padding: 0; }
+.ev-bar { display: flex; align-items: center; gap: 2px; padding: 12px 6px 4px 16px; }
+.ev-title { flex: 1; min-width: 0; margin: 0; font-size: 22px; color: var(--hk-accent); }
+.ev-tool { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; color: var(--hk-fg);
+  display: grid; place-items: center; }
+.ev-tool[data-icon]::before { width: 22px; height: 22px; margin: 0; }
+.ev-chips { display: flex; gap: 8px; padding: 4px 16px 8px; overflow-x: auto; scrollbar-width: none; }
+.ev-chips::-webkit-scrollbar { display: none; }
+.ev-chip { flex: none; min-height: 36px; padding: 0 14px; border: 1px solid var(--hk-card-border); border-radius: 18px;
+  background: none; color: var(--hk-fg); font: inherit; font-size: 13px; white-space: nowrap; }
+.ev-chip.on { border-color: var(--hk-accent); background: var(--hk-accent); color: var(--hk-bg-deep); font-weight: bold; }
+html.touch-modern .ev-list .ev-section { padding: 14px 16px 6px; color: var(--hk-muted); font-size: 12px; font-weight: bold;
+  letter-spacing: 0.06em; text-transform: uppercase; list-style: none; }
+html.touch-modern .ev-list .event-row { position: relative; gap: 12px; padding: 10px 16px; min-height: 64px; }
+html.touch-modern .ev-list .event-row.unread::before { content: ""; position: absolute; left: 5px; top: 50%; width: 6px; height: 6px;
+  margin-top: -3px; border-radius: 50%; background: var(--hk-accent); }
+html.touch-modern .ev-list .event-row.sub { padding-left: 40px; min-height: 56px; }
+html.touch-modern .ev-list .ev-name { font-size: 15px; }
+html.touch-modern .ev-list .event-row.unread .ev-time { color: var(--hk-accent); }
+html.touch-modern .ev-list .unread-count { min-width: 22px; height: 22px; padding: 0 7px; box-sizing: border-box; border-radius: 11px;
+  background: var(--hk-accent); color: var(--hk-bg-deep); font-weight: bold; display: inline-grid; place-items: center; }
+.ev-lead { position: relative; flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
+.ev-lead .ev-avatar { width: 44px; height: 44px; color: var(--hk-avatar-fg, #fff); background-color: var(--hk-card);
+  display: grid; place-items: center; font-weight: bold; font-size: 16px; }
+.ev-lead .ev-avatar.empty::after { content: attr(data-initial); }
+.ev-lead .ev-dot { position: absolute; right: -2px; bottom: -2px; width: 12px; height: 12px; box-shadow: 0 0 0 2px var(--hk-bg); }
+.ev-lead .ev-kind { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--hk-accent); color: var(--hk-bg-deep); display: grid; place-items: center; box-shadow: 0 0 0 2px var(--hk-bg); }
+.ev-lead .ev-kind[data-icon]::before { width: 12px; height: 12px; margin: 0; }
+.ev-tile { width: 44px; height: 44px; border-radius: 12px; background: var(--hk-card); border: 1px solid var(--hk-card-border);
+  box-sizing: border-box; display: grid; place-items: center; }
+.ev-tile.warn { border-color: var(--hk-error, #d92d20); }
+.ev-tile .ev-icon[data-icon]::before, .ev-fallback .ev-icon[data-icon]::before { width: 20px; height: 20px; margin: 0; }
+.ev-tile .ev-plugin-icon { width: 24px; height: 24px; }
+.ev-fallback { display: none; }
+html[data-hk-opt-avatars="off"] .ev-lead .ev-avatar,
+html[data-hk-opt-avatars="selected"] .event-row:not(.picked) .ev-lead .ev-avatar,
+html[data-hk-opt-avatars="selected"] .ev-group .ev-avatar,
+html[data-hk-opt-empty-avatars="hide"] .ev-lead .ev-avatar.empty { display: none; }
+html[data-hk-opt-avatars="off"] .ev-lead .ev-avatar ~ .ev-fallback,
+html[data-hk-opt-avatars="selected"] .event-row:not(.picked) .ev-lead .ev-avatar ~ .ev-fallback,
+html[data-hk-opt-avatars="selected"] .ev-group .ev-fallback,
+html[data-hk-opt-empty-avatars="hide"] .ev-lead .ev-avatar.empty ~ .ev-fallback { display: grid; }
+/* Z kropką zastępczą znika kropka na awatarze (stan widać już w miejscu awatara). */
+html[data-hk-opt-avatars="off"] .ev-lead .ev-dot, html[data-hk-opt-avatars="off"] .ev-lead .ev-kind,
+html[data-hk-opt-avatars="selected"] .event-row:not(.picked) .ev-lead .ev-dot,
+html[data-hk-opt-avatars="selected"] .event-row:not(.picked) .ev-lead .ev-kind,
+html[data-hk-opt-empty-avatars="hide"] .ev-lead .ev-avatar.empty ~ .ev-dot,
+html[data-hk-opt-empty-avatars="hide"] .ev-lead .ev-avatar.empty ~ .ev-kind { display: none; }
+.ev-fallback .status-dot { width: 12px; height: 12px; }
+.ev-stack .ev-avatar { position: absolute; width: 30px; height: 30px; font-size: 12px; box-shadow: 0 0 0 2px var(--hk-bg); }
+.ev-stack .ev-avatar:first-child { left: 0; top: 0; }
+.ev-stack .ev-avatar:nth-child(2) { right: 0; bottom: 0; }
+.ev-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ev-act { min-height: 36px; padding: 0 14px; border: 1px solid var(--hk-card-border); border-radius: 18px; background: none;
+  color: var(--hk-fg); font: inherit; font-size: 13px; }
+.ev-act.primary { border-color: var(--hk-accent); background: var(--hk-accent); color: var(--hk-bg-deep); font-weight: bold; }
+.ev-group { list-style: none; }
+.ev-group-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 16px; border: 0;
+  background: none; color: var(--hk-fg); font: inherit; text-align: left; }
+.ev-chevron { flex: none; width: 10px; height: 10px; border-right: 2px solid var(--hk-muted); border-bottom: 2px solid var(--hk-muted);
+  transform: rotate(45deg); margin: 0 4px 4px; transition: transform 0.15s; }
+.ev-group.open .ev-chevron { transform: rotate(-135deg); margin-bottom: -4px; }
+.ev-empty-state { list-style: none; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 64px 40px;
+  text-align: center; color: var(--hk-muted); }
+.ev-empty-state b { color: var(--hk-fg); font-size: 18px; }
+.ev-empty-icon { width: 96px; height: 96px; border-radius: 50%; background: var(--hk-card); border: 1px solid var(--hk-card-border);
+  display: grid; place-items: center; color: var(--hk-accent); }
+.ev-empty-icon[data-icon]::before { width: 44px; height: 44px; margin: 0; }

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Podgląd widoku wtyczki</title>
+  <link rel="stylesheet" href="preview.css">
+  <script src="preview.js" defer></script>
+</head>
+<!-- Podgląd widoku wtyczki Hejka IM bez budowania programu: prawdziwy plugin-view.js i CSS programu w dwóch
+     ramkach (komputer i telefon `touch-modern`), dziennik zdarzeń dla wtyczki. Uruchomienie:
+       hejka-view-check --json moj-widok.json > tools/view-preview/view.json
+       python3 -m http.server -d tools/view-preview 8020   # potem http://localhost:8020/?file=view.json -->
+<body>
+  <header><h1>Podgląd widoku wtyczki</h1><p id="file"></p></header>
+  <main>
+    <figure><figcaption>Komputer</figcaption><iframe id="desk" title="Okno komputera"></iframe></figure>
+    <figure><figcaption>Telefon (<code>touch-modern</code>)</figcaption><iframe id="phone" title="Ekran telefonu"></iframe></figure>
+  </main>
+  <section><h2>Zdarzenia dla wtyczki</h2><ol id="log"><li class="dim">Kliknij coś w oknie – tu pojawi się zdarzenie.</li></ol></section>
+</body>
+</html>

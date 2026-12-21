@@ -1,0 +1,189 @@
+{
+ "view": "pola",
+ "title": "Rodzaje pól i bloków",
+ "blocks": [
+  {
+   "kind": "notice",
+   "tone": "warn",
+   "text": "Nagły napływ nowych członków: 58 osób w 10 minut.",
+   "buttons": [
+    {
+     "id": "pause",
+     "label": "Wstrzymaj zaproszenia"
+    }
+   ]
+  },
+  {
+   "kind": "fields",
+   "commit": "bar",
+   "fields": [
+    {
+     "name": "color",
+     "label": "Kolor roli",
+     "color": true,
+     "value": "#3fa7f5",
+     "palette": [
+      "#99aab5",
+      "#1abc9c",
+      "#2ecc71",
+      "#3fa7f5",
+      "#9b8cff",
+      "#e91e63",
+      "#f1c40f",
+      "#e67e22",
+      "#e74c3c",
+      "#95a5a6"
+     ]
+    },
+    {
+     "name": "slow",
+     "label": "Tryb powolny (sekundy)",
+     "number": {
+      "min": 0,
+      "max": 21600,
+      "step": 5
+     },
+     "value": 10
+    },
+    {
+     "name": "age",
+     "label": "Wiek",
+     "range": true,
+     "min": 16,
+     "max": 120,
+     "value": "18,35"
+    },
+    {
+     "name": "sex",
+     "label": "Płeć",
+     "style": "symbols",
+     "symbols": [
+      "⚥",
+      "♀",
+      "♂"
+     ],
+     "value": "f",
+     "options": [
+      {
+       "value": "",
+       "label": "Wszyscy"
+      },
+      {
+       "value": "f",
+       "label": "Kobiety"
+      },
+      {
+       "value": "m",
+       "label": "Mężczyźni"
+      }
+     ]
+    },
+    {
+     "name": "verify",
+     "label": "Poziom weryfikacji",
+     "choice": "cards",
+     "value": "low",
+     "options": [
+      {
+       "value": "none",
+       "label": "Brak",
+       "description": "Bez ograniczeń"
+      },
+      {
+       "value": "low",
+       "label": "Niski",
+       "description": "Potwierdzony adres e-mail"
+      },
+      {
+       "value": "high",
+       "label": "Wysoki",
+       "description": "Członek serwera od co najmniej 10 minut"
+      }
+     ]
+    },
+    {
+     "name": "icon",
+     "label": "Ikona",
+     "image": "round",
+     "value": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+     "max_bytes": 262144
+    },
+    {
+     "name": "banner",
+     "label": "Tło profilu",
+     "image": "banner",
+     "description": "Najwyżej 4 MiB."
+    }
+   ]
+  },
+  {
+   "kind": "table",
+   "id": "emoji",
+   "columns": [
+    "Emoji",
+    "Dodał"
+   ],
+   "rowMenu": [
+    "Zmień nazwę",
+    "Usuń"
+   ],
+   "rows": [
+    {
+     "id": "e1",
+     "cells": [
+      "btb",
+      "Ola"
+     ],
+     "image": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    },
+    {
+     "id": "e2",
+     "cells": [
+      "brawo",
+      "Kuba"
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "person",
+   "name": "Ola z Gdańska",
+   "details": [
+    [
+     "Wiek",
+     "27"
+    ],
+    [
+     "Miasto",
+     "Gdańsk"
+    ],
+    [
+     "Opis",
+     "Lubię góry i kawę."
+    ]
+   ]
+  },
+  {
+   "kind": "buttons",
+   "buttons": [
+    {
+     "id": "emoji",
+     "label": "Dodaj emoji…",
+     "file": "image"
+    },
+    {
+     "id": "sync",
+     "label": "Odśwież",
+     "busy": "wait",
+     "primary": true
+    }
+   ]
+  },
+  {
+   "kind": "text",
+   "id": "later",
+   "text": "czeka",
+   "busy": "wait"
+  }
+ ]
+}

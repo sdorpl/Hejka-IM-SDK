@@ -651,6 +651,7 @@
         <a href="#pliki-api-3-files" class="sub">Pliki (API 3, files)</a>
         <a href="#od-programu-0-9-4-losowosc-czas-websocket-ciasteczka-magazyn-zmiany-wiadomosci" class="sub">Od programu 0.9.4: losowość, czas, WebSocket, ciasteczka, magazyn, zmiany wiadomości</a>
         <a href="#od-programu-0-9-8-formatowanie-uczestnicy-podpowiedzi-widoki" class="sub">Od programu 0.9.8: formatowanie, uczestnicy, podpowiedzi, widoki</a>
+        <a href="#widoki-przewodnik-od-programu-0-9-20" class="sub">Widoki – przewodnik (od programu 0.9.20)</a>
         <div class="toc-group">Kod</div>
         <a href="#przyklady-kod">Przykłady – pełny kod</a>
       </nav>
@@ -660,13 +661,13 @@
         <h1>Wtyczki Hejka IM – SDK dla autorów</h1>
         <p>Wtyczka to dodatek rodzaju <code>plugin</code>: skrypt JavaScript z opisem w <code>addon.json</code>, pakowany jak każdy dodatek w paczkę <code>.hjk</code> (format paczki i wspólne pola opisu – <code>docs/PACZKA.md</code>). Wtyczka działa na każdej platformie programu (Linux, Windows, Android) i nie zależy od systemu.</p>
 <p>Przykłady:</p>
-<ul><li><code>examples/autoodpowiedz/</code> (API 1) – autoodpowiedź w stanie „Nieobecny”, z poleceniem w menu Program, w menu kontaktu i przyciskiem w oknie rozmów, z ustawieniami i własnymi danymi;</li><li><code>examples/statystyki/</code> <span class="badge api2">API 2</span> – liczy wiadomości z rozmówcami, pokazuje licznik w podpowiedzi kontaktu, zmienia napis swojego polecenia, otwiera rozmowę w tle i zamyka kartę, odtwarza dźwięk;</li><li><code>examples/skroty/</code> <span class="badge api2">API 2</span> – filtry wiadomości: rozwija skróty przed wysłaniem i w wiadomościach przychodzących, nie wysyła wiadomości zaczętej od „//”;</li><li><code>examples/konta/</code> (API 3) – konta programu w dymku, gotowość listy i zmiany kontaktów w dzienniku, dymek przy prośbie o uwagę, prośba o uwagę z menu kontaktu;</li><li><code>examples/niewyslane/</code> (API 3) – zapamiętuje niewysłany tekst zamkniętej karty, przypomina o nim wierszem informacji i znaczkiem z własną ikoną, przycisk wstawia go z powrotem;</li><li><code>examples/gwiazdki/</code> (API 3) – polecenia z ikonami i w podmenu, gwiazdka (znaczek kontaktu) dla kilku zaznaczonych kontaktów, liczenie znaków zaznaczonego tekstu z menu okna rozmowy;</li><li><code>examples/otwieranie/</code> (API 3) – otwiera historię, wizytówkę i dodawanie kontaktu z menu kontaktu, własne ustawienia i stronę pomocy (tylko po kliknięciu polecenia) z menu Program;</li><li><code>examples/zgloszenia/</code> (API 3) – własne odnośniki w treści: numery zgłoszeń („#1234”) i strony wiki („wiki:Hasło”) prowadzą do serwisu projektu.</li><li><code>examples/utwor/</code> (API 3) – słuchany utwór (<code>now-playing</code>, pokazywany kontaktom za zgodą użytkownika), filtr opisu stanu (<code>{utwor}</code> w opisie zamienia na utwór) i pauza na czas automatycznego oddalenia (<code>auto-away</code>).</li><li><code>examples/pukanie/</code> (API 3) – własne rozszerzenie XMPP: element <code>&lt;puk/&gt;</code> w wiadomości w obie strony i odpowiedź na zapytanie IQ <code>&lt;ile/&gt;</code> (<code>xmpp.namespaces</code>, <code>hejka.xmpp</code>, zdarzenia <code>xmpp-extension</code> i <code>xmpp-iq</code>).</li><li><code>examples/zaczep-pytanie/</code> i <code>examples/zaczep-odpowiedz/</code> (API 3) – wiadomości między wtyczkami: polecenie jednej rozgłasza „przyklad/ping”, druga odpowiada „przyklad/pong”.</li><li><code>examples/nowosci/</code> (API 3) – źródło powiadomień: wpisy z ikoną źródła w widoku „Powiadomienia”, odświeżanie (<code>news-fetch</code>), klik otwiera stronę wpisu.</li><li><code>examples/notatnik/</code> (API 3, od programu 0.9.20) – własne okna wtyczki JS (<code>ui.windows</code>): lista ze szczegółami w osobnym oknie, formularz opcji z paskiem zapisu, pytanie przed usunięciem i <code>opens</code>.</li><li>wtyczka „Gofile” (repozytorium <code>Hejka-IM-Gofile</code>, API 3, od programu 0.9.10) – własna forma doręczenia plików: plik wysłany z okna rozmowy trafia na gofile.io, a rozmówca dostaje odnośnik (<code>plugin.upload</code>, niżej „Forma doręczenia plików”).</li></ul>
+<ul><li><code>examples/autoodpowiedz/</code> (API 1) – autoodpowiedź w stanie „Nieobecny”, z poleceniem w menu Program, w menu kontaktu i przyciskiem w oknie rozmów, z ustawieniami i własnymi danymi;</li><li><code>examples/statystyki/</code> <span class="badge api2">API 2</span> – liczy wiadomości z rozmówcami, pokazuje licznik w podpowiedzi kontaktu, zmienia napis swojego polecenia, otwiera rozmowę w tle i zamyka kartę, odtwarza dźwięk;</li><li><code>examples/skroty/</code> <span class="badge api2">API 2</span> – filtry wiadomości: rozwija skróty przed wysłaniem i w wiadomościach przychodzących, nie wysyła wiadomości zaczętej od „//”;</li><li><code>examples/konta/</code> (API 3) – konta programu w dymku, gotowość listy i zmiany kontaktów w dzienniku, dymek przy prośbie o uwagę, prośba o uwagę z menu kontaktu;</li><li><code>examples/niewyslane/</code> (API 3) – zapamiętuje niewysłany tekst zamkniętej karty, przypomina o nim wierszem informacji i znaczkiem z własną ikoną, przycisk wstawia go z powrotem;</li><li><code>examples/gwiazdki/</code> (API 3) – polecenia z ikonami i w podmenu, gwiazdka (znaczek kontaktu) dla kilku zaznaczonych kontaktów, liczenie znaków zaznaczonego tekstu z menu okna rozmowy;</li><li><code>examples/otwieranie/</code> (API 3) – otwiera historię, wizytówkę i dodawanie kontaktu z menu kontaktu, własne ustawienia i stronę pomocy (tylko po kliknięciu polecenia) z menu Program;</li><li><code>examples/zgloszenia/</code> (API 3) – własne odnośniki w treści: numery zgłoszeń („#1234”) i strony wiki („wiki:Hasło”) prowadzą do serwisu projektu.</li><li><code>examples/utwor/</code> (API 3) – słuchany utwór (<code>now-playing</code>, pokazywany kontaktom za zgodą użytkownika), filtr opisu stanu (<code>{utwor}</code> w opisie zamienia na utwór) i pauza na czas automatycznego oddalenia (<code>auto-away</code>).</li><li><code>examples/pukanie/</code> (API 3) – własne rozszerzenie XMPP: element <code>&lt;puk/&gt;</code> w wiadomości w obie strony i odpowiedź na zapytanie IQ <code>&lt;ile/&gt;</code> (<code>xmpp.namespaces</code>, <code>hejka.xmpp</code>, zdarzenia <code>xmpp-extension</code> i <code>xmpp-iq</code>).</li><li><code>examples/zaczep-pytanie/</code> i <code>examples/zaczep-odpowiedz/</code> (API 3) – wiadomości między wtyczkami: polecenie jednej rozgłasza „przyklad/ping”, druga odpowiada „przyklad/pong”.</li><li><code>examples/nowosci/</code> (API 3) – źródło powiadomień: wpisy z ikoną źródła w widoku „Powiadomienia”, odświeżanie (<code>news-fetch</code>), klik otwiera stronę wpisu.</li><li><code>examples/notatnik/</code> (API 3, od programu 0.9.20) – własne okna wtyczki JS (<code>ui.windows</code>): lista ze szczegółami w osobnym oknie, formularz opcji z paskiem zapisu, pytanie przed usunięciem i <code>opens</code>.</li><li><code>examples/panel/</code> (API 3, od programu 0.9.20) – panel administracji: działy, role z kolejnością i menu, podstrona z zakładkami i uprawnieniami, pasek zapisu; widoki przez <code>js/hejka-ui.js</code>.</li><li><code>examples/kreator/</code> (API 3, od programu 0.9.20) – kreator konta: kroki, sprawdzanie danych, karta podsumowania.</li><li>wtyczka „Gofile” (repozytorium <code>Hejka-IM-Gofile</code>, API 3, od programu 0.9.10) – własna forma doręczenia plików: plik wysłany z okna rozmowy trafia na gofile.io, a rozmówca dostaje odnośnik (<code>plugin.upload</code>, niżej „Forma doręczenia plików”).</li></ul>
 <p>Paczka: <code>python3 -I tools/pack-addon.py examples/autoodpowiedz autoodpowiedz.hjk</code>.</p>
         <div class="pill-row">
           <span class="pill">Wtyczki JS: <code>API 1</code> i <code>API 2</code></span>
           <span class="pill">Wtyczki protokołowe (WASM): <code>API 1</code></span>
           <span class="pill">88 zdarzeń · 109 akcji</span>
-          <span class="pill">15 przykłady</span>
+          <span class="pill">17 przykłady</span>
           <span class="pill">Linux, Windows, Android</span>
         </div>
       </div>
@@ -693,7 +694,7 @@
 </section>
 <p>Wtyczka to dodatek rodzaju <code>plugin</code>: skrypt JavaScript z opisem w <code>addon.json</code>, pakowany jak każdy dodatek w paczkę <code>.hjk</code> (format paczki i wspólne pola opisu – <code>docs/PACZKA.md</code>). Wtyczka działa na każdej platformie programu (Linux, Windows, Android) i nie zależy od systemu.</p>
 <p>Przykłady:</p>
-<ul><li><code>examples/autoodpowiedz/</code> (API 1) – autoodpowiedź w stanie „Nieobecny”, z poleceniem w menu Program, w menu kontaktu i przyciskiem w oknie rozmów, z ustawieniami i własnymi danymi;</li><li><code>examples/statystyki/</code> <span class="badge api2">API 2</span> – liczy wiadomości z rozmówcami, pokazuje licznik w podpowiedzi kontaktu, zmienia napis swojego polecenia, otwiera rozmowę w tle i zamyka kartę, odtwarza dźwięk;</li><li><code>examples/skroty/</code> <span class="badge api2">API 2</span> – filtry wiadomości: rozwija skróty przed wysłaniem i w wiadomościach przychodzących, nie wysyła wiadomości zaczętej od „//”;</li><li><code>examples/konta/</code> (API 3) – konta programu w dymku, gotowość listy i zmiany kontaktów w dzienniku, dymek przy prośbie o uwagę, prośba o uwagę z menu kontaktu;</li><li><code>examples/niewyslane/</code> (API 3) – zapamiętuje niewysłany tekst zamkniętej karty, przypomina o nim wierszem informacji i znaczkiem z własną ikoną, przycisk wstawia go z powrotem;</li><li><code>examples/gwiazdki/</code> (API 3) – polecenia z ikonami i w podmenu, gwiazdka (znaczek kontaktu) dla kilku zaznaczonych kontaktów, liczenie znaków zaznaczonego tekstu z menu okna rozmowy;</li><li><code>examples/otwieranie/</code> (API 3) – otwiera historię, wizytówkę i dodawanie kontaktu z menu kontaktu, własne ustawienia i stronę pomocy (tylko po kliknięciu polecenia) z menu Program;</li><li><code>examples/zgloszenia/</code> (API 3) – własne odnośniki w treści: numery zgłoszeń („#1234”) i strony wiki („wiki:Hasło”) prowadzą do serwisu projektu.</li><li><code>examples/utwor/</code> (API 3) – słuchany utwór (<code>now-playing</code>, pokazywany kontaktom za zgodą użytkownika), filtr opisu stanu (<code>{utwor}</code> w opisie zamienia na utwór) i pauza na czas automatycznego oddalenia (<code>auto-away</code>).</li><li><code>examples/pukanie/</code> (API 3) – własne rozszerzenie XMPP: element <code>&lt;puk/&gt;</code> w wiadomości w obie strony i odpowiedź na zapytanie IQ <code>&lt;ile/&gt;</code> (<code>xmpp.namespaces</code>, <code>hejka.xmpp</code>, zdarzenia <code>xmpp-extension</code> i <code>xmpp-iq</code>).</li><li><code>examples/zaczep-pytanie/</code> i <code>examples/zaczep-odpowiedz/</code> (API 3) – wiadomości między wtyczkami: polecenie jednej rozgłasza „przyklad/ping”, druga odpowiada „przyklad/pong”.</li><li><code>examples/nowosci/</code> (API 3) – źródło powiadomień: wpisy z ikoną źródła w widoku „Powiadomienia”, odświeżanie (<code>news-fetch</code>), klik otwiera stronę wpisu.</li><li><code>examples/notatnik/</code> (API 3, od programu 0.9.20) – własne okna wtyczki JS (<code>ui.windows</code>): lista ze szczegółami w osobnym oknie, formularz opcji z paskiem zapisu, pytanie przed usunięciem i <code>opens</code>.</li><li>wtyczka „Gofile” (repozytorium <code>Hejka-IM-Gofile</code>, API 3, od programu 0.9.10) – własna forma doręczenia plików: plik wysłany z okna rozmowy trafia na gofile.io, a rozmówca dostaje odnośnik (<code>plugin.upload</code>, niżej „Forma doręczenia plików”).</li></ul>
+<ul><li><code>examples/autoodpowiedz/</code> (API 1) – autoodpowiedź w stanie „Nieobecny”, z poleceniem w menu Program, w menu kontaktu i przyciskiem w oknie rozmów, z ustawieniami i własnymi danymi;</li><li><code>examples/statystyki/</code> <span class="badge api2">API 2</span> – liczy wiadomości z rozmówcami, pokazuje licznik w podpowiedzi kontaktu, zmienia napis swojego polecenia, otwiera rozmowę w tle i zamyka kartę, odtwarza dźwięk;</li><li><code>examples/skroty/</code> <span class="badge api2">API 2</span> – filtry wiadomości: rozwija skróty przed wysłaniem i w wiadomościach przychodzących, nie wysyła wiadomości zaczętej od „//”;</li><li><code>examples/konta/</code> (API 3) – konta programu w dymku, gotowość listy i zmiany kontaktów w dzienniku, dymek przy prośbie o uwagę, prośba o uwagę z menu kontaktu;</li><li><code>examples/niewyslane/</code> (API 3) – zapamiętuje niewysłany tekst zamkniętej karty, przypomina o nim wierszem informacji i znaczkiem z własną ikoną, przycisk wstawia go z powrotem;</li><li><code>examples/gwiazdki/</code> (API 3) – polecenia z ikonami i w podmenu, gwiazdka (znaczek kontaktu) dla kilku zaznaczonych kontaktów, liczenie znaków zaznaczonego tekstu z menu okna rozmowy;</li><li><code>examples/otwieranie/</code> (API 3) – otwiera historię, wizytówkę i dodawanie kontaktu z menu kontaktu, własne ustawienia i stronę pomocy (tylko po kliknięciu polecenia) z menu Program;</li><li><code>examples/zgloszenia/</code> (API 3) – własne odnośniki w treści: numery zgłoszeń („#1234”) i strony wiki („wiki:Hasło”) prowadzą do serwisu projektu.</li><li><code>examples/utwor/</code> (API 3) – słuchany utwór (<code>now-playing</code>, pokazywany kontaktom za zgodą użytkownika), filtr opisu stanu (<code>{utwor}</code> w opisie zamienia na utwór) i pauza na czas automatycznego oddalenia (<code>auto-away</code>).</li><li><code>examples/pukanie/</code> (API 3) – własne rozszerzenie XMPP: element <code>&lt;puk/&gt;</code> w wiadomości w obie strony i odpowiedź na zapytanie IQ <code>&lt;ile/&gt;</code> (<code>xmpp.namespaces</code>, <code>hejka.xmpp</code>, zdarzenia <code>xmpp-extension</code> i <code>xmpp-iq</code>).</li><li><code>examples/zaczep-pytanie/</code> i <code>examples/zaczep-odpowiedz/</code> (API 3) – wiadomości między wtyczkami: polecenie jednej rozgłasza „przyklad/ping”, druga odpowiada „przyklad/pong”.</li><li><code>examples/nowosci/</code> (API 3) – źródło powiadomień: wpisy z ikoną źródła w widoku „Powiadomienia”, odświeżanie (<code>news-fetch</code>), klik otwiera stronę wpisu.</li><li><code>examples/notatnik/</code> (API 3, od programu 0.9.20) – własne okna wtyczki JS (<code>ui.windows</code>): lista ze szczegółami w osobnym oknie, formularz opcji z paskiem zapisu, pytanie przed usunięciem i <code>opens</code>.</li><li><code>examples/panel/</code> (API 3, od programu 0.9.20) – panel administracji: działy, role z kolejnością i menu, podstrona z zakładkami i uprawnieniami, pasek zapisu; widoki przez <code>js/hejka-ui.js</code>.</li><li><code>examples/kreator/</code> (API 3, od programu 0.9.20) – kreator konta: kroki, sprawdzanie danych, karta podsumowania.</li><li>wtyczka „Gofile” (repozytorium <code>Hejka-IM-Gofile</code>, API 3, od programu 0.9.10) – własna forma doręczenia plików: plik wysłany z okna rozmowy trafia na gofile.io, a rozmówca dostaje odnośnik (<code>plugin.upload</code>, niżej „Forma doręczenia plików”).</li></ul>
 <p>Paczka: <code>python3 -I tools/pack-addon.py examples/autoodpowiedz autoodpowiedz.hjk</code>.</p>
 <section id="wersje-api" tabindex="-1">
 <h2>Wersje API</h2>
@@ -967,6 +968,26 @@ hejka.filter(&quot;display&quot;, (m) =&gt; …)  // wiadomość przychodząca, 
     { &quot;kind&quot;: &quot;list&quot;, &quot;id&quot;: &quot;lista&quot;, &quot;items&quot;: [{ &quot;id&quot;: &quot;m1&quot;, &quot;label&quot;: &quot;Ala: zebranie o 10&quot;, &quot;description&quot;: &quot;wczoraj&quot; }] },
     { &quot;kind&quot;: &quot;buttons&quot;, &quot;buttons&quot;: [{ &quot;id&quot;: &quot;odswiez&quot;, &quot;label&quot;: &quot;Odśwież&quot; }] }
   ] } }</code></pre></div>
+<h3 id="widoki-przewodnik-od-programu-0-9-20">Widoki – przewodnik (od programu 0.9.20)</h3>
+<p><strong>Okno czy widok?</strong> <code>dialog</code> – jedno pytanie, na które wtyczka czeka (potwierdzenie, hasło, kod); jedno naraz. Widok – wszystko, co użytkownik ma otwarte dłużej: listy, ustawienia, panele. Kilka pól ustawień dodatku bez własnej logiki nie potrzebuje żadnego z nich – wystarczy <code>plugin.settings</code>.</p>
+<p><strong>Który szkielet?</strong></p>
+<div class="table-wrap"><table><thead><tr><th>Chcesz pokazać</th><th><code>layout</code></th><th>Przykład</th></tr></thead><tbody><tr><td>kilka pól, opcje dodatku</td><td><code>form</code></td><td><code>examples/notatnik</code> (widok „opcje”)</td></tr><tr><td>listę, z której wybiera się element</td><td><code>master-detail</code></td><td><code>examples/notatnik</code> (widok „notatki”)</td></tr><tr><td>wiele działów, role, uprawnienia</td><td><code>settings</code> + podstrony (<code>back</code>, <code>tabs</code>)</td><td><code>examples/panel</code></td></tr><tr><td>kroki po kolei</td><td><code>wizard</code></td><td><code>examples/kreator</code></td></tr></tbody></table></div>
+<p><strong>Zapis.</strong> Pola tekstowe i powiązane ze sobą – <code>commit: &quot;bar&quot;</code>: dostajesz jedno <code>save</code> tylko ze zmienionymi wartościami. Przełączniki, kolejność i uprawnienia – od razu (<code>send</code>, <code>toggle</code>, <code>reorder</code>, <code>perms</code>). Nie mieszaj obu sposobów w jednym bloku <code>fields</code>.</p>
+<p><strong>Rysowanie.</strong> Trzymaj stan u siebie i po każdej zmianie wyślij cały widok od nowa (<code>view-open</code> z tym samym <code>view</code>) – okno zostawia przewinięcie, wybrany dział i niezapisany tekst. <code>view-patch</code> jest dla dużych widoków, w których zmienia się jeden blok. Na wolne dane wyślij najpierw blok z <code>busy</code>, potem jego treść.</p>
+<p><strong>Zawsze sprawdzaj wartości u siebie</strong> – <code>required</code> i granice pól pilnuje okno i program, ale reguły twojej usługi (zajęta nazwa, uprawnienia) znasz tylko ty; błąd pokaż blokiem <code>notice</code> nad polami.</p>
+<p><strong>Budowniczowie</strong> zamiast ręcznego JSON-a – liczą bloki, pola i identyfikatory, zanim widok trafi do programu:</p>
+<ul><li>JS – <code>js/hejka-ui.js</code>: <code>ui.view(&quot;Opcje&quot;, [ui.fields([ui.text(&quot;nick&quot;, &quot;Pseudonim&quot;, &quot;Ola&quot;)])])</code>, a <code>ui.on(widok, { save, back, &quot;button:usun&quot;, &quot;item:lista&quot;, &quot;menu:lista&quot;, … })</code> rozdziela <code>view-event</code>. Wtyczka JS to jeden plik, więc skrypt wstawia się przed nią przy pakowaniu: plik <code>.prepend</code> w katalogu dodatku ze ścieżką do <code>hejka-ui.js</code> (względem tego katalogu) – robi to <code>tools/pack-addon.py</code>;</li><li>Rust – skrzynka <code>rust/hejka-ui</code>: <code>View</code>, <code>Block</code>, <code>Field</code>, <code>Item</code>, <code>patch</code>, <code>close</code> i <code>Event::parse</code>.</li></ul>
+<p><strong>Sprawdzanie i podgląd</strong> bez instalowania dodatku:</p>
+<div class="code-wrap"><div class="code-head"><span>bash</span><button type="button" class="copy-btn">Kopiuj</button></div><pre><code># walidator programu – te same komunikaty błędów, które trafiłyby do dziennika wtyczki
+cargo install --git https://github.com/sdorpl/Hejka-IM hejka-wasm --bin hejka-view-check
+hejka-view-check widok.json                 # argumenty view-open albo ich lista
+
+# prawdziwe okno programu na komputerze i telefonie obok siebie, z dziennikiem zdarzeń
+hejka-view-check --json widok.json &gt; tools/view-preview/view.json
+python3 -m http.server -b 127.0.0.1 -d tools/view-preview 8020   # http://localhost:8020/?file=view.json
+tools/view-preview/shot.sh widok.json zrzut.png phone            # zrzut przez Chrome
+
+node tools/check-views.mjs                  # widoki wszystkich przykładów SDK</code></pre></div>
 </section>
 <section id="przyklady-kod" tabindex="-1">
 <h2>Przykłady – pełny kod</h2>
@@ -1171,6 +1192,66 @@ hejka.on(&quot;command&quot;, async (c) =&gt; {
     }
   }
 });</code></pre></div></details>
+<details class="example"><summary><strong>Kreator konta</strong> <span class="badge">API 3</span> <code>examples/kreator/</code></summary><p>Przykład kreatora (kroki z „Wstecz” i „Dalej”; program od 0.9.20). Nie zakłada prawdziwego konta – wybór zapisuje w danych wtyczki.</p><div class="code-wrap"><div class="code-head"><span>examples/kreator/addon.json</span><button type="button" class="copy-btn">Kopiuj</button></div><pre><code>{
+  &quot;format&quot;: 1,
+  &quot;kind&quot;: &quot;plugin&quot;,
+  &quot;id&quot;: &quot;kreator&quot;,
+  &quot;name&quot;: &quot;Kreator konta&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;author&quot;: &quot;Hejka IM&quot;,
+  &quot;license&quot;: &quot;GPL-3.0&quot;,
+  &quot;description&quot;: &quot;Przykład kreatora (kroki z „Wstecz” i „Dalej”; program od 0.9.20). Nie zakłada prawdziwego konta – wybór zapisuje w danych wtyczki.&quot;,
+  &quot;opens&quot;: { &quot;kreator&quot;: &quot;kreator&quot; },
+  &quot;plugin&quot;: {
+    &quot;api&quot;: 3,
+    &quot;script&quot;: &quot;plugin.js&quot;,
+    &quot;permissions&quot;: [&quot;storage&quot;, &quot;ui.windows&quot;],
+    &quot;commands&quot;: [{ &quot;id&quot;: &quot;kreator&quot;, &quot;label&quot;: &quot;Kreator konta (przykład)…&quot;, &quot;place&quot;: &quot;program&quot;, &quot;icon&quot;: &quot;contact-add&quot; }]
+  }
+}</code></pre></div><div class="code-wrap"><div class="code-head"><span>examples/kreator/plugin.js</span><button type="button" class="copy-btn">Kopiuj</button></div><pre><code>// Przykład „Kreator konta”: szkielet `wizard` (API 3, program od 0.9.20). Program rysuje kroki i przyciski,
+// a wtyczka dostaje „next”, „back” i „finish” z wartościami pól obecnego kroku i odsyła następny krok.
+// Widoki składa `ui` z js/hejka-ui.js (plik `.prepend`).
+&quot;use strict&quot;;
+
+const STEPS = [&quot;Serwer&quot;, &quot;Dane&quot;, &quot;Gotowe&quot;];
+let step = 0;
+let error = &quot;&quot;;
+let data = {};
+
+const fresh = () =&gt; { step = 0; error = &quot;&quot;; data = { server: &quot;klub&quot;, nick: &quot;&quot;, save: &quot;1&quot; }; };
+
+function draw() {
+  const warn = error ? [ui.notice(&quot;error&quot;, error)] : [];
+  const pages = [
+    () =&gt; [ui.fields([ui.select(&quot;server&quot;, &quot;Gdzie założyć konto?&quot;, data.server,
+      [{ value: &quot;klub&quot;, label: &quot;Klub&quot;, description: &quot;Serwer klubu, dla członków&quot; },
+        { value: &quot;publiczny&quot;, label: &quot;Publiczny&quot;, description: &quot;Otwarty dla wszystkich&quot; }], { choice: &quot;cards&quot; })])],
+    () =&gt; [...warn, ui.fields([
+      ui.text(&quot;nick&quot;, &quot;Pseudonim&quot;, data.nick, { required: true, max: 20, placeholder: &quot;np. ola&quot; }),
+      ui.check(&quot;save&quot;, &quot;Pamiętaj wybór&quot;, data.save),
+    ])],
+    () =&gt; [ui.heading(&quot;Wszystko gotowe&quot;), ui.person(data.nick, [[&quot;Serwer&quot;, data.server], [&quot;Pamiętaj&quot;, data.save ? &quot;tak&quot; : &quot;nie&quot;]])],
+  ];
+  return hejka.views.open(&quot;kreator&quot;, ui.view(&quot;Nowe konto&quot;, pages[step](), { layout: &quot;wizard&quot;, steps: STEPS, step }));
+}
+
+function next(ev) {
+  Object.assign(data, ev.values);
+  // `required` pilnuje tylko okno – wtyczka i tak sprawdza.
+  error = step === 1 &amp;&amp; !/^[a-z0-9]{2,20}$/.test(data.nick) ? &quot;Pseudonim: 2–20 małych liter i cyfr.&quot; : &quot;&quot;;
+  if (!error) step += 1;
+  return draw();
+}
+
+hejka.on(&quot;command&quot;, () =&gt; { fresh(); return draw(); });
+hejka.on(&quot;view-event&quot;, ui.on(&quot;kreator&quot;, {
+  &quot;button:next&quot;: next,
+  back: () =&gt; { step = Math.max(0, step - 1); error = &quot;&quot;; return draw(); },
+  &quot;button:finish&quot;: async () =&gt; {
+    if (data.save) await hejka.storage.set(&quot;last&quot;, JSON.stringify(data));
+    return hejka.views.close(&quot;kreator&quot;);
+  },
+}));</code></pre></div></details>
 <details class="example"><summary><strong>Makra</strong> <span class="badge">API 3</span> <code>examples/makra/</code></summary><p>Szybkie wstawianie makr tekstowych do rozmów i rozwijanie skrótów /m1, /m2, /m3.</p><div class="code-wrap"><div class="code-head"><span>examples/makra/addon.json</span><button type="button" class="copy-btn">Kopiuj</button></div><pre><code>{
   &quot;format&quot;: 1,
   &quot;kind&quot;: &quot;plugin&quot;,
@@ -1521,6 +1602,114 @@ hejka.on(&quot;command&quot;, async (c) =&gt; {
     hejka.log(`${c.command}: ${e.message}`);
   }
 });</code></pre></div></details>
+<details class="example"><summary><strong>Panel klubu</strong> <span class="badge">API 3</span> <code>examples/panel/</code></summary><p>Przykład „Panel administracji”: działy, role z podstroną uprawnień i pasek zapisu (program od 0.9.20). Klub istnieje tylko w danych wtyczki.</p><div class="code-wrap"><div class="code-head"><span>examples/panel/addon.json</span><button type="button" class="copy-btn">Kopiuj</button></div><pre><code>{
+  &quot;format&quot;: 1,
+  &quot;kind&quot;: &quot;plugin&quot;,
+  &quot;id&quot;: &quot;panel&quot;,
+  &quot;name&quot;: &quot;Panel klubu&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;author&quot;: &quot;Hejka IM&quot;,
+  &quot;license&quot;: &quot;GPL-3.0&quot;,
+  &quot;description&quot;: &quot;Przykład „Panel administracji”: działy, role z podstroną uprawnień i pasek zapisu (program od 0.9.20). Klub istnieje tylko w danych wtyczki.&quot;,
+  &quot;opens&quot;: { &quot;panel&quot;: { &quot;view&quot;: &quot;panel&quot;, &quot;window&quot;: { &quot;mode&quot;: &quot;own&quot;, &quot;width&quot;: 820, &quot;height&quot;: 560 } } },
+  &quot;plugin&quot;: {
+    &quot;api&quot;: 3,
+    &quot;script&quot;: &quot;plugin.js&quot;,
+    &quot;permissions&quot;: [&quot;storage&quot;, &quot;ui.windows&quot;],
+    &quot;commands&quot;: [{ &quot;id&quot;: &quot;panel&quot;, &quot;label&quot;: &quot;Panel klubu…&quot;, &quot;place&quot;: &quot;program&quot;, &quot;icon&quot;: &quot;settings&quot; }]
+  }
+}</code></pre></div><div class="code-wrap"><div class="code-head"><span>examples/panel/plugin.js</span><button type="button" class="copy-btn">Kopiuj</button></div><pre><code>// Przykład „Panel klubu”: szkielet `settings` – działy, lista z kolejnością i menu, podstrona z zakładkami,
+// uprawnienia i pasek zapisu (API 3, program od 0.9.20). Widoki składa `ui` z js/hejka-ui.js (plik `.prepend`).
+//
+// Wzorzec zapisu: pola tekstowe – paskiem („save”, tylko zmienione wartości); przełączniki, kolejność
+// i uprawnienia – od razu. Po każdej zmianie rysujemy stronę od nowa z danych: okno samo zostawia przewinięcie.
+&quot;use strict&quot;;
+
+const WINDOW = { mode: &quot;own&quot;, width: 820, height: 560 };
+const PERMS = { pisanie: &quot;Pisanie wiadomości&quot;, pliki: &quot;Wysyłanie plików&quot;, zaproszenia: &quot;Zapraszanie osób&quot; };
+
+let club = {
+  name: &quot;Klub szachowy&quot;, about: &quot;Spotkania w środy.&quot;, language: &quot;pl&quot;, open: &quot;1&quot;,
+  roles: [
+    { id: &quot;zarzad&quot;, name: &quot;Zarząd&quot;, color: &quot;#e5484d&quot;, perms: { pisanie: &quot;allow&quot;, pliki: &quot;allow&quot;, zaproszenia: &quot;allow&quot; } },
+    { id: &quot;gracze&quot;, name: &quot;Gracze&quot;, color: &quot;#3498db&quot;, perms: { pisanie: &quot;allow&quot;, pliki: &quot;inherit&quot;, zaproszenia: &quot;deny&quot; } },
+  ],
+};
+let role = null; // otwarta podstrona roli
+
+const ready = hejka.storage.get(&quot;club&quot;).then((t) =&gt; { if (t) club = JSON.parse(t); });
+
+async function change(edit) {
+  edit();
+  await hejka.storage.set(&quot;club&quot;, JSON.stringify(club));
+  return draw();
+}
+
+const draw = () =&gt; hejka.views.open(&quot;panel&quot;, role ? rolePage(role) : mainPage());
+
+function mainPage() {
+  return ui.view(&quot;Panel klubu&quot;, [
+    ui.section(&quot;Ogólne&quot;, { group: &quot;Klub&quot;, icon: &quot;⚙&quot; }),
+    ui.fields([
+      ui.text(&quot;name&quot;, &quot;Nazwa&quot;, club.name, { max: 60, required: true }),
+      ui.text(&quot;about&quot;, &quot;Opis&quot;, club.about, { max: 300, multiline: true }),
+      ui.select(&quot;language&quot;, &quot;Język&quot;, club.language, { pl: &quot;Polski&quot;, en: &quot;Angielski&quot; }),
+    ], { commit: &quot;bar&quot; }),
+    ui.fields([ui.check(&quot;open&quot;, &quot;Klub otwarty&quot;, club.open, { send: true, description: &quot;Każdy może dołączyć bez zaproszenia.&quot; })]),
+    ui.section(&quot;Role&quot;, { group: &quot;Ludzie&quot;, icon: &quot;🛡&quot;, badge: String(club.roles.length) }),
+    ui.list(&quot;roles&quot;, club.roles.map((r) =&gt; ui.item(r.id, r.name, { color: r.color, open: true, menu: [&quot;Edytuj&quot;, &quot;Usuń&quot;] })),
+      { reorder: true, filter: &quot;Szukaj ról&quot;, empty: &quot;Klub nie ma ról.&quot; }),
+    ui.buttons([ui.button(&quot;add&quot;, &quot;Dodaj rolę&quot;, { primary: true })]),
+  ], { layout: &quot;settings&quot;, header: { title: club.name, subtitle: `${club.roles.length} role` }, window: WINDOW });
+}
+
+function rolePage(r) {
+  return ui.view(r.name, [], {
+    back: &quot;Role&quot;,
+    window: WINDOW,
+    tabs: [
+      { title: &quot;Wygląd&quot;, blocks: [ui.fields([
+        ui.text(&quot;role-name&quot;, &quot;Nazwa roli&quot;, r.name, { max: 40, required: true }),
+        ui.color(&quot;role-color&quot;, &quot;Kolor&quot;, r.color, { palette: [&quot;#e5484d&quot;, &quot;#3498db&quot;, &quot;#30a46c&quot;, &quot;#f5a623&quot;] }),
+      ], { commit: &quot;bar&quot; })] },
+      { title: &quot;Uprawnienia&quot;, blocks: [ui.perms(&quot;perms&quot;, [{ title: &quot;Rozmowa&quot;, items: Object.entries(PERMS)
+        .map(([id, label]) =&gt; ({ id, label, value: r.perms[id] })) }], { mode: &quot;tri&quot; })] },
+    ],
+  });
+}
+
+const find = (id) =&gt; club.roles.find((r) =&gt; r.id === id) || null;
+const removeRole = (id) =&gt; change(() =&gt; { club.roles = club.roles.filter((r) =&gt; r.id !== id); });
+
+hejka.on(&quot;command&quot;, async () =&gt; {
+  await ready;
+  role = null;
+  return draw();
+});
+hejka.on(&quot;view-event&quot;, ui.on(&quot;panel&quot;, {
+  save: (ev) =&gt; change(() =&gt; {
+    if (role) {
+      role.name = ev.values[&quot;role-name&quot;] ?? role.name;
+      role.color = ev.values[&quot;role-color&quot;] ?? role.color;
+    } else Object.assign(club, ev.values);
+  }),
+  back: () =&gt; { role = null; return draw(); },
+  &quot;field:open&quot;: (ev) =&gt; change(() =&gt; { club.open = ev.values.open; }),
+  &quot;item:roles&quot;: (ev) =&gt; { role = find(ev.item); return draw(); },
+  &quot;menu:roles&quot;: (ev) =&gt; {
+    if (ev.action === 1) return removeRole(ev.item);
+    role = find(ev.item);
+    return draw();
+  },
+  &quot;order:roles&quot;: (ev) =&gt; change(() =&gt; { club.roles = ev.order.map(find); }),
+  &quot;value:perms&quot;: (ev) =&gt; change(() =&gt; { if (role) role.perms[ev.item] = ev.value; }),
+  &quot;button:add&quot;: () =&gt; change(() =&gt; {
+    role = { id: `r${Date.now().toString(36)}`, name: &quot;Nowa rola&quot;, color: &quot;#30a46c&quot;,
+      perms: { pisanie: &quot;inherit&quot;, pliki: &quot;inherit&quot;, zaproszenia: &quot;inherit&quot; } };
+    club.roles.push(role);
+  }),
+}));
+hejka.on(&quot;view-closed&quot;, () =&gt; { role = null; });</code></pre></div></details>
 <details class="example"><summary><strong>Pukanie</strong> <span class="badge">API 3</span> <code>examples/pukanie/</code></summary><p>Przykładowa wtyczka API 3 z własnym rozszerzeniem XMPP: polecenie „Puknij” wysyła kontaktowi element &lt;puk/&gt; w wiadomości bez treści, puknięcie od kontaktu pokazuje powiadomienie, a na zapytanie IQ &lt;ile/&gt; wtyczka odpowiada liczbą puknięć.</p><div class="code-wrap"><div class="code-head"><span>examples/pukanie/addon.json</span><button type="button" class="copy-btn">Kopiuj</button></div><pre><code>{
   &quot;format&quot;: 1,
   &quot;kind&quot;: &quot;plugin&quot;,

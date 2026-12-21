@@ -1,0 +1,11 @@
+[package]
+name = "hejka-ui"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Budowniczowie widoków wtyczek Hejka IM (view-open, view-patch) i zdarzenia view-event"
+
+[workspace]
+
+[dependencies]
+serde_json = "1"

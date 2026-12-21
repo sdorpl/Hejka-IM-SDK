@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pl" data-hk-window="plugin-view">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Wtyczka</title>
+  <!-- Okno widoku wtyczki jak app/ui/plugin-view.html: te same style i skrypty programu (katalog hejka/ –
+       w programie dowiązanie do app/ui, w SDK kopia z tools/sync-sdk.py). Zamiast Tauri – shim.js (udawany
+       rdzeń: widoki z pliku JSON sprawdzonego przez `hejka-view-check --json`, zdarzenia do dziennika strony).
+       `?mode=phone` – telefon z nowym interfejsem (`touch-modern`). -->
+  <script src="shim.js"></script>
+  <link rel="stylesheet" href="hejka/main.css">
+  <link rel="stylesheet" href="hejka/room.css">
+  <link rel="stylesheet" href="hejka/services.css">
+  <link rel="stylesheet" href="hejka/mobile.css">
+  <script src="hejka/views.js" defer></script>
+  <script src="hejka/common.js" defer></script>
+  <script src="hejka/mobile.js" defer></script>
+  <script type="module" src="hejka/lit.js"></script>
+  <script src="hejka/plugin-view.js" defer></script>
+</head>
+<body class="room-window plugin-view-window">
+  <div id="notices" aria-live="polite"></div>
+  <nav id="view-tabs" class="view-tabs" hidden></nav>
+  <p class="dim" id="source"></p>
+  <div id="view" class="plugin-content plugin-view"></div>
+</body>
+</html>

@@ -39,10 +39,20 @@ wiadomość przychodząca, lista kontaktów…). Moduł eksportuje `hejka_alloc`
 | `examples/makra` | JS, API 3 | makra tekstowe z przycisków rozmowy i skrótów `/m1`… |
 | `examples/konta`, `niewyslane`, `gwiazdki`, `otwieranie`, `zgloszenia`, `utwor`, `pukanie`, `zaczep-*`, `nowosci` | JS, API 3 | konta, szkice, ikony i podmenu, otwieranie okien, własne odnośniki, słuchany utwór, rozszerzenia XMPP, wiadomości między wtyczkami, źródła powiadomień |
 | `examples/notatnik` | JS, API 3 (od 0.9.20) | własne okna: lista ze szczegółami, formularz, pytanie, `opens` |
+| `examples/panel` | JS, API 3 (od 0.9.20) | panel administracji: działy, role, uprawnienia (z `js/hejka-ui.js`) |
+| `examples/kreator` | JS, API 3 (od 0.9.20) | kreator z krokami (z `js/hejka-ui.js`) |
 | `examples/hello-plugin` | WASM, Rust | najmniejszy szkielet wtyczki protokołowej |
 | `examples/przekaznik` | WASM, Rust | pełna mała sieć: gniazdo TCP, wiersze JSON, wszystkie akcje sterowane przez serwer |
 
 Opis przykładów JS – w `docs/WTYCZKI.md` (na początku) i w komentarzu na górze każdego `plugin.js`.
+
+## Okna wtyczek
+
+- `js/hejka-ui.js`, `rust/hejka-ui` – budowniczowie widoków (JS i Rust);
+- `tools/view-preview` – podgląd okna w przeglądarce, na komputerze i telefonie;
+- `tools/check-views.mjs` – sprawdzenie widoków przykładów walidatorem programu (`hejka-view-check`).
+
+Opis: `docs/WTYCZKI.md`, „Widoki – przewodnik”.
 
 ## Szybki start – wtyczka JS
 

@@ -1,0 +1,2024 @@
+// Wspólne dla okien: wywołania rdzenia, zdarzenia, budowanie DOM bez innerHTML, okna dialogowe.
+// Dane z rdzenia (nazwy, opisy, treść wiadomości) pochodzą z sieci – tylko textContent.
+"use strict";
+
+// WebKitGTK 2.54: zamknięcie okna, gdy pole tekstowe ma fokus, wywraca wspólny proces stron wszystkich
+// okien (zadanie metody wprowadzania po utracie fokusu trafia na zamkniętą już stronę – czarne okna).
+// Przed zamknięciem zdejmujemy fokus i dajemy temu zadaniu się wykonać.
+(() => {
+  const W = window.__TAURI__ && window.__TAURI__.window && window.__TAURI__.window.Window;
+  if (!W || W.prototype.close.blurFirst) return;
+  const wrap = (orig) => {
+    const f = async function (...args) {
+      const el = document.activeElement;
+      if (el && el !== document.body && el.blur) {
+        el.blur();
+        await new Promise((r) => setTimeout(r, 30));
+      }
+      return orig.apply(this, args);
+    };
+    f.blurFirst = true;
+    return f;
+  };
+  W.prototype.close = wrap(W.prototype.close);
+  if (W.prototype.destroy) W.prototype.destroy = wrap(W.prototype.destroy);
+})();
+
+// Android: okna programu są widokami – ramkami w oknie głównym; API Tauri ramki podmienia views.js (`HejkaView`).
+
+/** Ekran dotykowy telefonu (Android) – układ jednego okna z widokami. W teście okna na komputerze
+ *  tryb telefonu włącza rdzeń (`platform::test_phone`, znacznik przed skryptami strony). */
+if (/Android/i.test(navigator.userAgent) || window.__HEJKA_TEST_PHONE__ === true) {
+  document.documentElement.classList.add("mobile");
+}
+
+const Hejka = (() => {
+  const invoke = (cmd, args, opts) => window.__TAURI__.core.invoke(cmd, args, opts);
+  const listen = (name, fn) => window.__TAURI__.event.listen(name, (ev) => fn(ev.payload));
+  const $ = (sel, root = document) => root.querySelector(sel);
+  /** Zdarzenie „otwarcia” elementu listy: dwuklik na komputerze, na telefonie pojedyncze dotknięcie
+   *  (podwójnego dotknięcia nikt nie zna – wybór i otwarcie to jedno). W `h()` i `fragment()` – `onopen` / `open`. */
+  const openEvent = () => (document.documentElement.classList.contains("mobile") ? "click" : "dblclick");
+
+  /** Element z atrybutami i dziećmi; tekst zawsze jako węzeł tekstowy. */
+  function h(tag, attrs = {}, ...children) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k === "dataset") Object.assign(el.dataset, v);
+      else if (k === "onopen") el.addEventListener(openEvent(), v);
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : String(v));
+    }
+    for (const c of children.flat()) {
+      if (c === undefined || c === null || c === false) continue;
+      el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    }
+    return el;
+  }
+
+  /** Stany – kolejność i nazwy jak w menu stanów. */
+  const STATES = [
+    ["available", "Połączony"],
+    ["chatty", "Wolny"],
+    null,
+    ["away", "Oddalony"],
+    ["extended_away", "Nieobecny"],
+    ["busy", "Nie przeszkadzać"],
+    null,
+    ["unavailable", "Rozłączony"],
+  ];
+  // „Niewidoczny” – tylko w menu konta sieci z wtyczki, która go ma (`protocol.invisible`).
+  const stateName = (s) => s === "invisible" ? "Niewidoczny"
+    : (STATES.find((x) => x && x[0] === s) || [s, "Rozłączony"])[1];
+
+  const CHAT_STATES = {
+    active: "Aktywny",
+    composing: "Pisze…",
+    paused: "Przestał pisać",
+    inactive: "Nieaktywny",
+    gone: "Zamknął rozmowę",
+  };
+
+  /** Gdzie trafiają komunikaty okna: okno główne – widok „Powiadomienia” ([`setNoticeSink`]). */
+  let noticeSink = null;
+  function setNoticeSink(fn) { noticeSink = fn; }
+
+  function notice(text) {
+    if (noticeSink) {
+      noticeSink(String(text));
+      return;
+    }
+    noticeBar(text);
+  }
+
+  /** Pasek komunikatu nad zawartością okna. */
+  function noticeBar(text) {
+    const box = $("#notices");
+    if (!box) return;
+    text = String(text);
+    // Ten sam komunikat jeszcze widoczny (np. powtarzany błąd okna) – licznik zamiast kolejnego paska.
+    for (const old of box.children) {
+      if (old.dataset.text !== text) continue;
+      const n = Number(old.dataset.count || 1) + 1;
+      old.dataset.count = String(n);
+      old.firstChild.textContent = `${text} (×${n})`;
+      box.append(old);
+      return;
+    }
+    const item = h("div", { class: "notice", "data-icon": "notice-info", dataset: { text } }, text,
+      h("button", { type: "button", title: "Zamknij", onclick: () => item.remove() }, "×"));
+    box.append(item);
+    while (box.children.length > 5) box.firstElementChild.remove();
+  }
+
+  /**
+   * Formularz pytania (pola, błąd, OK/Anuluj) – wspólny dla okna dialogowego (`ask`) i arkusza pytania
+   * nowego interfejsu telefonu (`Hejka.m.ask`, mobile.js). `finish(values|null)` – wynik; zwraca formularz.
+   * Pole `choices` – lista gotowych wartości do dotknięcia (`onpick(value, form)`; na telefonie zamiast listy
+   * rozwijanej). `init(form, finish)` – dostęp do gotowego formularza (np. zmiana napisu przycisku, zamknięcie
+   * pytania z zewnątrz).
+   */
+  function askForm({ title, text, fields = [], ok = "OK", cancel = "Anuluj", validate, init }, finish) {
+    const err = h("p", { class: "error", role: "alert" });
+    const inputs = fields.map((f) => {
+      let input;
+      // Odnośnik (np. strona sieci) – przycisk bez wysyłania formularza.
+      if (f.type === "link") {
+        return h("button", { type: "button", class: "link-button", onclick: f.onclick }, f.label);
+      }
+      if (f.type === "choices") {
+        if (!f.options.length) return null;
+        return h("div", { class: "ask-choices", role: "group", "aria-label": f.label }, h("div", { class: "ask-choices-label" }, f.label),
+          f.options.map(([v, label]) => h("button", { type: "button", class: "ask-choice",
+            onclick: (ev) => f.onpick(v, ev.currentTarget.form) }, label)));
+      }
+      if (f.type === "select") {
+        input = h("select", { name: f.name }, f.options.map(([v, label]) =>
+          h("option", { value: v, selected: String(v) === String(f.value) }, label)));
+        if (f.onchange) input.addEventListener("change", () => f.onchange(input.value, input.form));
+      } else if (f.type === "checkbox") {
+        input = h("input", { name: f.name, type: "checkbox", checked: !!f.value });
+        return h("label", { class: "check" }, input, " ", f.label);
+      } else if (f.type === "textarea") {
+        input = h("textarea", { name: f.name, rows: 5, maxlength: f.max || 65536 });
+        input.value = f.value || "";
+      } else {
+        input = h("input", { name: f.name, type: f.type || "text", maxlength: f.max || 1024,
+          placeholder: f.placeholder, autocomplete: "off" });
+        input.value = f.value || "";
+      }
+      return h("label", {}, f.label, input);
+    });
+    const form = h("form", { method: "dialog", novalidate: true },
+      h("h1", {}, title), (Array.isArray(text) ? text : text ? [text] : []).map((t) => h("p", { class: "text" }, t)),
+      inputs, err,
+      h("div", { class: "buttons" },
+        h("button", { type: "submit", class: "button", value: "ok" }, ok),
+        cancel ? h("button", { type: "button", class: "button", onclick: () => finish(null) }, cancel) : null));
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const values = {};
+      for (const el of form.elements) {
+        if (!el.name) continue;
+        values[el.name] = el.type === "checkbox" ? el.checked : el.value;
+      }
+      if (validate) {
+        const msg = await validate(values);
+        if (msg) {
+          err.textContent = String(msg);
+          return;
+        }
+      }
+      finish(values);
+    });
+    if (init) init(form, finish);
+    return form;
+  }
+
+  /**
+   * Nowy interfejs telefonu (etap 12d R1, arkusz pytania K5): to samo pytanie jako arkusz od dołu – wszystkie
+   * okna pytań programu (`ask`, `confirm`). Wstecz, tło i przeciągnięcie uchwytu = Anuluj. Wygląd – mobile.css.
+   */
+  function askSheet(opts) {
+    return new Promise((resolve) => {
+      let done = false;
+      let sh = null;
+      const finish = (v) => {
+        if (done) return;
+        done = true;
+        if (sh) sh.close("done");
+        resolve(v);
+      };
+      const form = askForm(opts, finish);
+      sh = sheet({ cls: "m-ask", label: opts.title || "", parts: [form], onClose: () => finish(null) });
+      // Pole do pisania dostaje fokus (klawiatura) tylko przy jednym polu tekstowym – przy kilku użytkownik
+      // wybiera sam.
+      const typed = form.querySelectorAll("input:not([type=checkbox]), textarea");
+      if (typed.length === 1) focusField(typed[0], true);
+    });
+  }
+
+  /**
+   * Fokus pola z klawiaturą ekranową (arkusz pytania, formularz i wybór kontaktu na telefonie). Klawiatura
+   * pokazuje się także w widoku-ramce Androida (sprawdzone na emulatorze, etap 12d R1).
+   */
+  function focusField(input, select = false) {
+    input.focus();
+    if (select && input.select) input.select();
+  }
+
+  /** Okno dialogowe z polami; zwraca obiekt wartości albo null (Anuluj). */
+  function ask(opts) {
+    if (touch.modern()) return askSheet(opts);
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = (v) => {
+        if (done) return;
+        done = true;
+        dlg.close();
+        dlg.remove();
+        resolve(v);
+      };
+      const form = askForm(opts, finish);
+      const dlg = h("dialog", { class: "ask" }, form);
+      dlg.addEventListener("cancel", (ev) => { ev.preventDefault(); finish(null); });
+      document.body.append(dlg);
+      dlg.showModal();
+      const first = form.querySelector("input:not([type=checkbox]), textarea, select");
+      if (first) { first.focus(); if (first.select) first.select(); }
+    });
+  }
+
+  const confirm = (title, text, ok = "Tak", cancel = "Nie") =>
+    ask({ title, text, ok, cancel }).then((v) => v !== null);
+
+  /**
+   * Menu kontekstowe z pozycji: {label, action, disabled, bold, img, state, sub:[…]} albo null (separator). Nowy interfejs
+   * telefonu – arkusz akcji od dołu (`actionSheet`); `opts` działa tylko tam: `head` – nagłówek obiektu
+   * {jid, name, state, sub, desc}, `chips` – rząd szybkich wyborów (np. reakcje) {label, checked, title, action} – także w menu komputera;
+   * pozycje z `quick` (najwyżej 4, `quickLabel` – krótszy napis) idą do siatki szybkich poleceń, `danger` –
+   * w kolorze ostrzeżenia.
+   */
+  function popup(items, x, y, opts = {}) {
+    closePopups();
+    if (touch.modern()) {
+      actionSheet(items, opts);
+      return;
+    }
+    const build = (list) => h("div", { class: "popup", role: "menu" }, list.map((it) => {
+      if (!it) return h("hr");
+      // Ikona z zestawu (it.icon – nazwa z kontraktu); pozycja zaznaczana ma w tym miejscu „✓”.
+      const btn = h("button", { type: "button", role: "menuitem", disabled: it.disabled,
+        "data-icon": it.icon && !("checked" in it) ? it.icon : null,
+        class: [it.bold ? "bold" : "", it.sub ? "has-sub" : "", it.checked ? "checked" : ""].join(" ").trim() || null },
+        // Ikona z pliku (it.img – adres obrazka, np. ikona polecenia wtyczki) przed napisem.
+        it.img ? h("img", { class: "menu-img", src: it.img, alt: "" }) : null,
+        // Ikona stanu (it.state – np. zasób kontaktu) w kolumnie ikon.
+        it.state ? h("span", { class: "status-dot menu-state", "data-status": it.state }) : null, it.label);
+      if (it.sub) {
+        const sub = build(it.sub);
+        sub.classList.add("sub");
+        const wrap = h("div", { class: "sub-wrap" }, btn, sub);
+        // Telefon: podmenu pod pozycją, rozwijane dotknięciem (najechania nie ma; klik nie zamyka menu).
+        if (html.classList.contains("mobile")) {
+          btn.addEventListener("click", (ev) => { ev.stopPropagation(); wrap.classList.toggle("open"); });
+        }
+        // Komputer: podmenu otwiera najechanie z opóźnieniem, a przejście ukośne nad sąsiednimi pozycjami do
+        // otwartego podmenu go nie zamyka („korytarz”, `hoverItem`); klawiatura – `menuKey`.
+        if (!html.classList.contains("mobile")) {
+          btn.addEventListener("click", (ev) => { ev.stopPropagation(); openSub(wrap); });
+          sub.addEventListener("mouseenter", () => holdSub(wrap));
+        }
+        return wrap;
+      }
+      btn.addEventListener("click", (ev) => { ev.stopPropagation(); closePopups(); if (it.action) it.action(); });
+      return btn;
+    }));
+    const menu = build(items);
+    menu.classList.add("root");
+    menu.tabIndex = -1;
+    if (!html.classList.contains("mobile")) {
+      menu.addEventListener("mouseover", (ev) => {
+        const b = ev.target instanceof Element ? ev.target.closest("button[role=menuitem]") : null;
+        if (b && menu.contains(b)) hoverItem(b);
+      });
+    }
+    // Rząd szybkich wyborów (np. reakcje) nad pozycjami – także na komputerze.
+    if (opts.chips && opts.chips.length) {
+      const row = h("div", { class: "popup-chips", role: "group" }, opts.chips.map((c) => h("button", {
+        type: "button", class: c.checked ? "active" : null, "aria-pressed": String(!!c.checked), title: c.title || null,
+        onclick: (ev) => { ev.stopPropagation(); closePopups(); if (c.action) c.action(); } }, c.label)));
+      menu.prepend(row);
+    }
+    // Telefon (zwykłe menu): nagłówek obiektu nad pozycjami – podpowiedzi (najechania) tam nie ma.
+    if (opts.head && html.classList.contains("mobile")) {
+      const head = objectHead(opts.head);
+      head.classList.add("popup-head");
+      head.addEventListener("click", (ev) => ev.stopPropagation());
+      menu.prepend(head);
+    }
+    document.body.append(menu);
+    const r = menu.getBoundingClientRect();
+    menu.style.left = `${Math.max(0, Math.min(x, innerWidth - r.width - 2))}px`;
+    menu.style.top = `${Math.max(0, Math.min(y, innerHeight - r.height - 2))}px`;
+    // Fokus w menu (bez zaznaczenia pozycji – strzałki zaznaczają), Tab nie wychodzi do okna pod spodem.
+    menu.focus({ preventScroll: true });
+  }
+
+  // ---------------------------------------------------------------- podmenu i klawiatura menu (etap 12a)
+  const SUB_OPEN_MS = 120; // najechanie – otwarcie podmenu
+  const SUB_SWITCH_MS = 300; // inne podmenu albo pozycja przy otwartym – „korytarz” do podmenu
+  let subTimer = 0;
+
+  /** Podmenu w lewo albo wyżej, gdy z prawej (u dołu) brakuje miejsca w oknie. */
+  function placeSub(wrap) {
+    const sub = wrap.querySelector(":scope > .popup.sub");
+    if (!sub) return;
+    sub.classList.remove("left");
+    sub.style.top = "";
+    sub.style.left = "";
+    const w = wrap.getBoundingClientRect();
+    const r = sub.getBoundingClientRect();
+    if (w.right + r.width > innerWidth) {
+      // W lewo, a gdy i tam brak miejsca – pod pozycją (wąskie okno): podmenu nie zakrywa napisu pozycji.
+      if (w.left - r.width >= 0) sub.classList.add("left");
+      else {
+        sub.style.left = `${Math.max(-w.left, innerWidth - r.width - w.left - 2)}px`;
+        sub.style.top = `${w.height}px`;
+      }
+    }
+    const top = parseFloat(sub.style.top) || 0;
+    const bottom = w.top + (sub.style.top ? top : r.top - w.top) + r.height;
+    if (bottom > innerHeight) sub.style.top = `${Math.max(-w.top, innerHeight - r.height - w.top - 4)}px`;
+  }
+  /** Otwiera podmenu pozycji (zamyka inne na tym poziomie i ich podmenu). */
+  function openSub(wrap) {
+    clearTimeout(subTimer);
+    const level = wrap.parentElement;
+    level.querySelectorAll(":scope > .sub-wrap.open").forEach((w) => { if (w !== wrap) closeSub(w); });
+    if (wrap.classList.contains("open")) return;
+    wrap.classList.add("open");
+    placeSub(wrap);
+  }
+  function closeSub(wrap) {
+    wrap.querySelectorAll(".sub-wrap.open").forEach((w) => w.classList.remove("open"));
+    wrap.classList.remove("open");
+  }
+  /** Wskaźnik wszedł w otwarte podmenu – oczekująca zmiana (korytarz) przepada. */
+  function holdSub(wrap) {
+    clearTimeout(subTimer);
+    if (!wrap.classList.contains("open")) openSub(wrap);
+  }
+  /** Najechanie na pozycję: jej podmenu po chwili, a przy otwartym innym – zmiana dopiero po korytarzu. */
+  function hoverItem(btn) {
+    const level = btn.closest(".popup");
+    const wrap = btn.parentElement.classList.contains("sub-wrap") ? btn.parentElement : null;
+    const open = level.querySelector(":scope > .sub-wrap.open");
+    clearTimeout(subTimer);
+    if (open === wrap && wrap) return;
+    subTimer = setTimeout(() => {
+      if (open) closeSub(open);
+      if (wrap) openSub(wrap);
+    }, open ? SUB_SWITCH_MS : SUB_OPEN_MS);
+  }
+
+  /** Pozycje poziomu menu (bez wyłączonych). */
+  const levelItems = (level) => [...level.querySelectorAll(":scope > button[role=menuitem], :scope > .sub-wrap > button[role=menuitem]")]
+    .filter((b) => !b.disabled);
+  /**
+   * Klawiatura w menu podręcznym (komputer): ↑/↓ – pozycje (w kółko), → / Enter na pozycji z podmenu – podmenu,
+   * ← i Esc w podmenu – poziom wyżej, Esc w menu – zamknięcie, litera – następna pozycja na tę literę.
+   */
+  function menuKey(ev) {
+    const root = document.querySelector(".popup.root");
+    if (!root || html.classList.contains("mobile") || ev.ctrlKey || ev.altKey || ev.metaKey) return false;
+    const focused = root.contains(document.activeElement) ? document.activeElement : null;
+    const level = focused && focused.matches("button[role=menuitem]") ? focused.closest(".popup") : root;
+    const items = levelItems(level);
+    const at = items.indexOf(focused);
+    const focus = (b) => { if (b) { b.focus({ preventScroll: false }); hoverItem(b); clearTimeout(subTimer); } };
+    const subOf = (b) => (b && b.classList.contains("has-sub") ? b.parentElement : null);
+    switch (ev.key) {
+      case "ArrowDown": focus(items[(at + 1) % items.length]); break;
+      case "ArrowUp": focus(items[(at - 1 + items.length) % items.length]); break;
+      case "Home": focus(items[0]); break;
+      case "End": focus(items[items.length - 1]); break;
+      case "ArrowRight":
+      case "Enter":
+      case " ": {
+        const wrap = subOf(focused);
+        if (!wrap) {
+          if (ev.key === "ArrowRight") break;
+          return false; // Enter na zwykłej pozycji – kliknięcie przycisku
+        }
+        openSub(wrap);
+        focus(levelItems(wrap.querySelector(":scope > .popup.sub"))[0]);
+        break;
+      }
+      case "ArrowLeft":
+      case "Escape": {
+        const wrap = level !== root ? level.parentElement : null;
+        if (wrap) {
+          closeSub(wrap);
+          wrap.querySelector(":scope > button").focus();
+        } else if (ev.key === "Escape") closePopups();
+        break;
+      }
+      default: {
+        if (ev.key.length !== 1 || !/\S/.test(ev.key)) return false;
+        const k = ev.key.toLocaleLowerCase("pl");
+        const order = [...items.slice(at + 1), ...items.slice(0, at + 1)];
+        const hit = order.find((b) => b.textContent.trim().toLocaleLowerCase("pl").startsWith(k));
+        if (!hit) return false;
+        focus(hit);
+      }
+    }
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    return true;
+  }
+  document.addEventListener("keydown", menuKey, true);
+  /**
+   * Telefon: przycisk „⋮” w wierszu (`into` – miejsce w wierszu, domyślnie sam wiersz) – widoczny odpowiednik
+   * przytrzymania i prawego przycisku: wysyła do wiersza `contextmenu` w miejscu przycisku, więc otwiera to samo
+   * menu (zasada „każdy gest ma widoczny odpowiednik”). Na komputerze nic nie dokłada. Zwraca wiersz.
+   */
+  function moreButton(row, into = row, label = "Więcej poleceń") {
+    if (!html.classList.contains("mobile") || !row || !into) return row;
+    const b = h("button", { type: "button", class: "row-more", title: label, "aria-label": label }, "⋮");
+    b.addEventListener("click", (ev) => moreFire(ev, row));
+    b.addEventListener("dblclick", (ev) => ev.stopPropagation());
+    into.append(b);
+    return row;
+  }
+  /** Kliknięcie „⋮” (też z szablonów Lit: `@click=${(ev) => Hejka.moreFire(ev, wiersz)}`): `contextmenu` w wierszu. */
+  function moreFire(ev, row) {
+    ev.stopPropagation(); // ani wybór wiersza, ani zamknięcie otwieranego menu kliknięciem na dokumencie
+    ev.preventDefault();
+    const r = ev.currentTarget.getBoundingClientRect();
+    const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left, clientY: r.bottom, button: 2 });
+    e.hejkaHold = true;
+    row.dispatchEvent(e);
+  }
+  function closePopups() {
+    document.querySelectorAll(".popup.root").forEach((m) => m.remove());
+    if (openSheet && openSheet.el.classList.contains("action-sheet")) closeSheet("popups");
+  }
+
+  /** Nagłówek obiektu w arkuszu akcji: awatar z ikoną stanu, nazwa, stan/adres, opis albo treść. */
+  function objectHead({ jid = "", name = "", state = null, sub = "", desc = "" }) {
+    return h("div", { class: "sheet-head object-head" },
+      jid || state ? h("span", { class: "sheet-avatar-box" }, avatarNode(jid, "avatar sheet-avatar"),
+        state ? stateDot(state, jid) : null) : null,
+      h("div", { class: "sheet-title" },
+        h("div", { class: "sheet-name" }, String(name)),
+        sub ? h("div", { class: "sheet-sub" }, String(sub)) : null,
+        desc ? h("div", { class: "sheet-desc" }, String(desc).slice(0, 200)) : null));
+  }
+
+  /**
+   * Arkusz akcji (nowy interfejs telefonu, etap 13 C): te same pozycje co menu kontekstowe, podmenu rozwijane
+   * w miejscu; nad listą nagłówek obiektu, rząd szybkich wyborów i siatka szybkich poleceń.
+   */
+  function actionSheet(items, { head, chips } = {}) {
+    const quick = items.filter((it) => it && it.quick && !it.disabled && !it.sub).slice(0, 4);
+    const list = [];
+    for (const it of items) {
+      if (quick.includes(it)) continue;
+      if (!it && (!list.length || !list[list.length - 1])) continue; // bez kresek na początku i podwójnych
+      list.push(it);
+    }
+    while (list.length && !list[list.length - 1]) list.pop();
+    let sh = null;
+    const run = (it) => {
+      if (sh) sh.close("pick");
+      if (it.action) it.action();
+    };
+    const build = (entries) => h("div", { class: "menu-items sheet-list", role: "menu" }, entries.map((it) => {
+      if (!it) return h("hr");
+      const btn = h("button", { type: "button", role: "menuitem", disabled: it.disabled,
+        "data-icon": it.icon && !("checked" in it) ? it.icon : null,
+        class: [it.bold ? "bold" : "", it.sub ? "has-sub" : "", it.checked ? "checked" : "",
+          it.danger ? "danger" : ""].join(" ").trim() || null },
+      it.img ? h("img", { class: "menu-img", src: it.img, alt: "" }) : null,
+      it.state ? h("span", { class: "status-dot menu-state", "data-status": it.state }) : null, it.label);
+      if (it.sub) {
+        const sub = build(it.sub);
+        sub.classList.add("sub");
+        const wrap = h("div", { class: "sub-wrap" }, btn, sub);
+        btn.addEventListener("click", (ev) => { ev.stopPropagation(); wrap.classList.toggle("open"); });
+        return wrap;
+      }
+      btn.addEventListener("click", (ev) => { ev.stopPropagation(); run(it); });
+      return btn;
+    }));
+    const parts = [];
+    if (head) parts.push(objectHead(head));
+    if (chips && chips.length) {
+      parts.push(h("div", { class: "sheet-chips", role: "group" }, chips.map((c) => h("button", { type: "button",
+        class: c.checked ? "active" : null, "aria-pressed": String(!!c.checked), title: c.title || null,
+        onclick: (ev) => { ev.stopPropagation(); run(c); } }, c.label))));
+    }
+    if (quick.length) {
+      const grid = h("div", { class: "sheet-quick" }, quick.map((it) => h("button", { type: "button",
+        onclick: (ev) => { ev.stopPropagation(); run(it); } },
+      h("span", { class: "quick-icon", "data-icon": it.icon || null, "aria-hidden": "true" }),
+      h("span", { class: "quick-label" }, it.quickLabel || it.label))));
+      grid.style.gridTemplateColumns = `repeat(${Math.max(3, quick.length)}, 1fr)`;
+      parts.push(grid);
+    }
+    if (list.length) parts.push(build(list));
+    sh = sheet({ cls: "action-sheet", label: head && head.name ? String(head.name) : "Menu", parts });
+  }
+  // Klik w arkuszu akcji (poza pozycją) go nie zamyka – zamyka tło albo wybór.
+  document.addEventListener("click", (ev) => {
+    if (!(ev.target instanceof Element && ev.target.closest(".touch-sheet"))) closePopups();
+  });
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closePopups(); });
+  window.addEventListener("blur", closePopups);
+
+  // Arkusz od dołu (nowy interfejs telefonu, etap 13 B/C): przyciemnione tło, uchwyt, treść do ~85 % ekranu
+  // z przewijaniem. Zamknięcie: dotknięcie tła, przeciągnięcie uchwytu w dół, Wstecz (najpierw rozwinięta
+  // sekcja, potem arkusz), wybór pozycji. Jeden arkusz naraz. Buduje go tylko nowy interfejs (`touch-modern`).
+  let openSheet = null;
+  /**
+   * `parts` – elementy treści (nagłówek, rzędy, lista); `onClose(how)` – po zamknięciu; `cls` – klasa arkusza
+   * (np. `menu-sheet`, `action-sheet`). Zwraca { el, close }.
+   */
+  function sheet({ cls = "", label = "", parts = [], onClose } = {}) {
+    if (openSheet) openSheet.close("replaced");
+    const scrim = h("div", { class: "sheet-scrim", "aria-hidden": "true" });
+    const grip = h("div", { class: "sheet-handle", "aria-hidden": "true" });
+    const body = h("div", { class: "sheet-body" }, parts);
+    const el = h("div", { class: `touch-sheet ${cls}`.trim(), role: "dialog", "aria-modal": "true",
+      "aria-label": label || null }, grip, body);
+    const layer = h("div", { class: "sheet-layer" }, scrim, el);
+    const me = { el, layer, close: null };
+    let closed = false;
+    me.close = (how = "close") => {
+      if (closed) return;
+      closed = true;
+      if (openSheet === me) openSheet = null;
+      const done = () => {
+        layer.remove();
+        if (onClose) onClose(how);
+      };
+      if (touch.reduced() || how === "replaced") done();
+      else {
+        layer.classList.add("closing");
+        setTimeout(done, 160);
+      }
+    };
+    scrim.addEventListener("click", (ev) => { ev.stopPropagation(); me.close("scrim"); });
+    // Puste miejsca arkusza (nagłówek, zakładki, nagłówki sekcji) nie zamykają go; pozycje i polecenia – tak.
+    el.addEventListener("click", (ev) => {
+      if (!(ev.target instanceof Element) || !ev.target.closest("[data-action], [role=menuitem]:not(.has-sub)")) ev.stopPropagation();
+    });
+    // Przeciągnięcie w dół za uchwyt (albo nagłówek) zamyka arkusz.
+    for (const zone of [grip]) {
+      touch.drag(zone, {
+        move: (dy) => { el.style.transform = `translateY(${Math.max(0, dy)}px)`; },
+        end: (dy, v) => {
+          if (dy > Math.min(120, el.offsetHeight / 3) || v > 0.6) me.close("drag");
+          else el.style.transform = "";
+        },
+      });
+    }
+    document.body.append(layer);
+    openSheet = me;
+    return me;
+  }
+  /** Zamyka otwarty arkusz; `true` – był otwarty. */
+  function closeSheet(how = "close") {
+    if (!openSheet) return false;
+    openSheet.close(how);
+    return true;
+  }
+
+  // Własne warstwy okna (np. panel uczestników rozmowy na telefonie): `fn()` zwraca `true`, gdy coś zamknęło.
+  const backHandlers = [];
+  const onBack = (fn) => { backHandlers.push(fn); };
+  /** Wstecz (Android): zamyka menu, okno dialogowe albo warstwę strony; `false` – nie było czego. */
+  function back() {
+    // Arkusz: najpierw rozwinięta sekcja (podmenu w miejscu), potem cały arkusz.
+    if (openSheet) {
+      const subs = openSheet.el.querySelectorAll(".sub-menu.open, .sub-wrap.open");
+      if (subs.length) subs[subs.length - 1].classList.remove("open");
+      else closeSheet("back");
+      return true;
+    }
+    const layer = document.querySelector(".popup.root, .menu.open, dialog[open]");
+    if (!layer) return backHandlers.some((fn) => { try { return fn() === true; } catch { return false; } });
+    if (layer.matches("dialog")) {
+      // Nowy interfejs (etap 12d R1): Wstecz jak Esc – okno samo decyduje (pytanie = Anuluj, kreator – krok
+      // wstecz); bez obsługi – zamknięcie.
+      if (!touch.modern() || layer.dispatchEvent(new Event("cancel", { cancelable: true }))) layer.close();
+    }
+    else if (layer.matches(".menu")) {
+      layer.classList.remove("open");
+      const items = layer.querySelector(".menu-items");
+      if (items) items.hidden = true;
+    } else {
+      // Zwykłe menu na telefonie: najpierw rozwinięte podmenu, potem menu.
+      const subs = layer.querySelectorAll(".sub-wrap.open");
+      if (subs.length) subs[subs.length - 1].classList.remove("open");
+      else closePopups();
+    }
+    return true;
+  }
+
+  const pad = (n) => String(n).padStart(2, "0");
+  const time = (secs) => {
+    const d = new Date(secs * 1000);
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  };
+  /** „Dzisiaj”, „Wczoraj” albo dd.mm.rrrr (na podstawie AQQ-RS app/src/lib.rs `when`, MIT). */
+  const smartDate = (secs) => {
+    const d = new Date(secs * 1000);
+    const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const days = Math.round((day(new Date()) - day(d)) / 86400000);
+    if (days === 0) return "Dzisiaj";
+    if (days === 1) return "Wczoraj";
+    return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+  };
+
+  // Błąd skryptu okna – komunikat zamiast cichej awarii (okno działa dalej).
+  window.addEventListener("error", (ev) => {
+    // Komunikat przeglądarki, nie błąd: obserwator rozmiaru (np. lista rysująca porcje wierszy) zmienił
+    // układ i część powiadomień przeszła na następną klatkę.
+    if (/^ResizeObserver loop/.test(ev.message || "")) return;
+    notice(`Błąd okna: ${ev.message}`);
+  });
+  window.addEventListener("unhandledrejection", (ev) => notice(`Błąd okna: ${ev.reason}`));
+
+  // ---------------------------------------------------------------- skórka
+  // Zmienne `--hk-*` na :root i arkusz konstruowany (CSP okien nie pozwala na <style>).
+  // Rdzeń sprawdził skórkę: nazwy i wartości zmiennych, arkusz bez @import i adresów z sieci.
+  // Wygląd systemowy: arkusz system.css działa tylko przy <html data-hk-appearance="system">; ostatni stan
+  // zapamiętany w localStorage, żeby okno nie mignęło skórką przed odpowiedzią rdzenia.
+  const html = document.documentElement;
+  const systemLink = document.createElement("link");
+  systemLink.rel = "stylesheet";
+  systemLink.href = "system.css";
+  document.head.append(systemLink);
+  const FLUENT = ["mica", "acrylic", "mica-alt"];
+  function setAppearance(system, fluent) {
+    if (system) html.dataset.hkAppearance = "system"; else delete html.dataset.hkAppearance;
+    if (system && FLUENT.includes(fluent)) html.dataset.hkFluent = fluent; else delete html.dataset.hkFluent;
+  }
+  // Nowy interfejs telefonu (etap 13, eksperyment – `settings.touch`): klasa `touch-modern` na <html> tylko
+  // na telefonie (`mobile`) przy włączonej opcji; pasek widoków na dole albo u góry, gesty przesuwania.
+  // Wyłączony – telefon wygląda i działa jak przed etapem 13; na komputerze klasy nie ma nigdy.
+  function applyTouch(t) {
+    const on = html.classList.contains("mobile") && !!t && t.modern === true;
+    html.classList.toggle("touch-modern", on);
+    if (on) {
+      html.dataset.hkTouchBar = t.bottom_bar === false ? "top" : "bottom";
+      html.dataset.hkSwipes = t.swipes === false ? "off" : "on";
+    } else {
+      delete html.dataset.hkTouchBar;
+      delete html.dataset.hkSwipes;
+    }
+  }
+  // Telefon: niski ekran (klawiatura przy dzielonym ekranie albo poziomo) – `data-hk-low` na <html>; okna chowają
+  // wtedy paski (tytuł widoku, zakładki, narzędzia), żeby pole pisania i „Wyślij” zostały nad klawiaturą.
+  const LOW_PX = 320;
+  function checkLow() {
+    const hgt = window.visualViewport ? window.visualViewport.height : innerHeight;
+    if (hgt > 0 && hgt < LOW_PX) html.dataset.hkLow = "";
+    else delete html.dataset.hkLow;
+  }
+  if (html.classList.contains("mobile")) {
+    addEventListener("resize", checkLow);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", checkLow);
+    checkLow();
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem("hk-appearance") || "null");
+    if (saved) setAppearance(saved.system === true, saved.fluent);
+    if (saved && saved.main_style === "compact") html.dataset.hkMainStyle = "compact";
+    if (saved) applyTouch(saved.touch);
+  } catch { /* brak zapisu – skórka */ }
+
+  let skinSheet = null;
+  let skinVars = [];
+  let iconSheet = null;
+  let iconVars = [];
+  /** Stan (`data-status`) → ikona stanu z kontraktu. */
+  const STATE_ICONS = {
+    available: "state-available", chatty: "state-chatty", away: "state-away",
+    extended_away: "state-extended-away", busy: "state-busy", unavailable: "state-unavailable",
+    invisible: "state-unavailable",
+    unknown: "state-unknown", connecting: "state-connecting", unread: "state-unread",
+  };
+  const ICON_NAME = /^[a-z0-9-]{1,48}$/;
+  const ICON_URL = /^data:image\/(png|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
+
+  // Ikony (wbudowane albo ze skórki; rdzeń sprawdził pliki): zmienne --hk-icon-<nazwa> i reguły –
+  // element z atrybutem data-icon dostaje ikonę w ::before (akcje – maska w kolorze tekstu,
+  // stany i ikony skórki – obrazek), kropka stanu – ikonę stanu. Nazwa i adres jeszcze raz
+  // sprawdzane, bo trafiają do tekstu arkusza.
+  function applyIcons(icons) {
+    const root = document.documentElement.style;
+    for (const name of iconVars) root.removeProperty(name);
+    iconVars = [];
+    const rules = [];
+    const have = new Set();
+    for (const i of icons) {
+      if (!ICON_NAME.test(i.name) || !ICON_URL.test(i.url)) continue;
+      const v = `--hk-icon-${i.name}`;
+      root.setProperty(v, `url("${i.url}")`);
+      iconVars.push(v);
+      have.add(i.name);
+      const sel = `[data-icon="${i.name}"]::before`;
+      rules.push(i.mask
+        ? `${sel} { background-color: currentColor; -webkit-mask-image: var(${v}); mask-image: var(${v}); }`
+        : `${sel} { background-image: var(${v}); }`);
+    }
+    for (const [status, name] of Object.entries(STATE_ICONS)) {
+      if (!have.has(name)) continue;
+      rules.push(`.status-dot[data-status="${status}"] { background: var(--hk-icon-${name}) center / contain no-repeat; `
+        + "border: 0; border-radius: 0; box-shadow: none; }");
+    }
+    iconSheet.replaceSync(rules.join("\n"));
+    // Obrazki z data-hk-icon (pasek widoków) – adres z zestawu skórki albo wbudowanego.
+    iconUrls = new Map(icons.filter((i) => ICON_NAME.test(i.name) && ICON_URL.test(i.url)).map((i) => [i.name, i.url]));
+    refreshIcons();
+  }
+  let iconUrls = new Map();
+  /** Obrazki z data-hk-icon (także dobudowane później, np. dolny pasek telefonu) – adres z zestawu. */
+  function refreshIcons() {
+    for (const img of document.querySelectorAll("img[data-hk-icon]")) {
+      const url = iconUrls.get(img.dataset.hkIcon);
+      if (url && img.getAttribute("src") !== url) img.src = url;
+    }
+  }
+  let skinReadyResolve;
+  const skinReady = new Promise((r) => { skinReadyResolve = r; });
+  // Ostatni styl okna (skórka z rdzenia) w pamięci przeglądarki – nakładany od razu przy wczytaniu strony,
+  // zanim rdzeń odpowie; inaczej nowe okno rysowało się przez chwilę bez skórki (pomiar 2026-12-10).
+  // Klucz – rodzaj okna (ramka i cień zależą od okna). Odpowiedź rdzenia zawsze wygrywa: inna niż
+  // zapamiętana – nakładana i zapisywana. Bardzo duże skórki (obrazki) – bez zapamiętania.
+  const SKIN_CACHE = `hk-skin-style:${html.dataset.hkWindow || location.pathname}`;
+  const SKIN_CACHE_MAX = 1 << 20;
+  let skinCached = null;
+  function rememberStyle(json) {
+    if (json.length > SKIN_CACHE_MAX) {
+      try { localStorage.removeItem(SKIN_CACHE); } catch { /* bez pamięci */ }
+      return;
+    }
+    try {
+      localStorage.setItem(SKIN_CACHE, json);
+    } catch {
+      // Brak miejsca (kilka dużych skórek) – zapamiętane style innych okien odpadają, druga próba.
+      try {
+        for (const k of Object.keys(localStorage)) if (k.startsWith("hk-skin-style:")) localStorage.removeItem(k);
+        localStorage.setItem(SKIN_CACHE, json);
+      } catch { /* bez pamięci */ }
+    }
+  }
+  async function applySkin() {
+    let style;
+    let json;
+    try {
+      style = await invoke("skin_style");
+      json = JSON.stringify(style);
+    } catch {
+      skinReadyResolve();
+      return;
+    }
+    // Błędy skórki (szablon uszkodzony na dysku – zastąpiony wbudowanym) – komunikat w oknie listy.
+    if (html.dataset.hkWindow === "list") for (const p of style.problems || []) notice(p);
+    if (json !== skinCached) {
+      useStyle(style);
+      skinCached = json;
+      rememberStyle(json);
+    }
+    performance.mark("hk-skin"); // pomiar: skórka nałożona (target/perf)
+    skinReadyResolve();
+    for (const fn of templateListeners) {
+      try { fn(); } catch (e) { notice(`Błąd okna: ${e}`); }
+    }
+  }
+  /** Nakłada styl okna (odpowiedź `skin_style`): zmienne, arkusze, ikony, szablony, opcje, ramka. */
+  function useStyle(style) {
+    tpl.skin = style.templates || {};
+    tpl.builtin = style.builtin_templates || {};
+    const system = style.system === true;
+    setAppearance(system, style.fluent);
+    // Styl okna głównego i układ menu kompaktowego (okno listy; arkusze i main.js czytają atrybuty).
+    html.dataset.hkMainStyle = style.main_style === "compact" ? "compact" : "normal";
+    // (hybrid – niżej, po ramce)
+    html.dataset.hkCompactMenu = style.compact_menu === "submenus" ? "submenus" : "tabs";
+    // Kształt awatarów (skin.avatar): kwadrat albo koło, zawsze 1:1 (main.css).
+    html.dataset.hkAvatar = style.skin_avatar === "circle" ? "circle" : "square";
+    // Opcje skórki (skin.options) – data-hk-skin-<id>="on|off|<wybór>"; nazwy i wartości sprawdził rdzeń,
+    // tu jeszcze raz (trafiają do nazwy atrybutu).
+    for (const a of [...html.attributes]) if (a.name.startsWith("data-hk-skin-")) html.removeAttribute(a.name);
+    for (const [id, v] of Object.entries(style.skin_values || {})) {
+      if (/^[a-z][a-z0-9-]{0,31}$/.test(id) && /^[a-z][a-z0-9-]{0,31}$/.test(v)) html.setAttribute(`data-hk-skin-${id}`, v);
+    }
+    // Opcje „Dostosuj wygląd” (lista, okno rozmowy, efekty) – arkusze programu i skórki czytają atrybuty.
+    const o = style.options || {};
+    const onOff = (v) => (v === false ? "off" : "on");
+    const mode = (on, selectedOnly) => (on === false ? "off" : selectedOnly === false ? "always" : "selected");
+    Object.assign(html.dataset, {
+      hkOptAvatars: mode(o.avatars, o.avatars_selected_only),
+      hkOptEmptyAvatars: o.hide_empty_avatars ? "hide" : "show",
+      hkOptJid: mode(o.jid, o.jid_selected_only),
+      hkOptHeader: onOff(o.account_header),
+      hkOptContactsButton: onOff(o.contacts_button),
+      hkOptChatStatusbar: onOff(o.chat_statusbar),
+      hkOptChatTabList: onOff(o.chat_tab_list),
+      hkOptEffects: onOff(o.effects),
+      hkOptGlow: onOff(o.glow),
+      hkOptAnimations: onOff(o.animations),
+    });
+    applyTouch(style.touch);
+    try {
+      localStorage.setItem("hk-appearance", JSON.stringify({ system, fluent: style.fluent,
+        main_style: style.main_style, touch: style.touch }));
+    } catch { /* bez zapamiętania */ }
+    const root = document.documentElement.style;
+    for (const name of skinVars) root.removeProperty(name);
+    skinVars = style.variables.map(([name]) => name);
+    // Margines cienia ustawia program (rozmiar okna liczy rdzeń) – skórka go nie nadpisze.
+    for (const [name, value] of style.variables) if (name !== "--hk-sh" && name !== "--hk-frame-shadow") root.setProperty(name, value);
+    if (!skinSheet) {
+      // Ikony przed arkuszem skórki – skórka może nadpisać ich reguły.
+      iconSheet = new CSSStyleSheet();
+      skinSheet = new CSSStyleSheet();
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, iconSheet, skinSheet];
+    }
+    applyIcons(style.icons || []);
+    try {
+      skinSheet.replaceSync(style.css);
+    } catch {
+      skinSheet.replaceSync("");
+    }
+    applySkeleton();
+    // Styl Hybrydowy rdzeń daje tylko z własną ramką (przyciski w pasku tytułu).
+    if (style.main_style === "hybrid") html.dataset.hkMainStyle = "hybrid";
+    applyFrame(style.frame || null);
+    // Przezroczysta ramka (skin.frame_transparent) – tylko przy własnej ramce tego okna.
+    // Bez kompozytora okien (Linux) przezroczyste miejsca byłyby czarne – wtedy zwykła ramka.
+    if (style.frame && style.skin_frame_transparent === true && style.transparent_ok !== false
+      && html.dataset.hkFrame !== undefined) html.dataset.hkTransparent = "";
+    else delete html.dataset.hkTransparent;
+    // Cień ramki: okno jest o niego większe z każdej strony (rdzeń), ramka leży o tyle do środka (--hk-sh).
+    const shadow = Number.isInteger(style.frame_shadow) && style.frame_shadow > 0 && style.frame_shadow <= 32
+      && html.dataset.hkTransparent !== undefined ? style.frame_shadow : 0;
+    if (shadow) {
+      html.dataset.hkShadow = "";
+      html.style.setProperty("--hk-frame-shadow", `${shadow}px`);
+    } else {
+      delete html.dataset.hkShadow;
+      html.style.removeProperty("--hk-frame-shadow");
+    }
+  }
+
+  // ---------------------------------------------------------------- własna ramka okna
+  // Skórka z `skin.frame` (i opcja „Własna ramka okien”): rdzeń zdejmuje ramkę systemu, a okno rysuje pasek
+  // tytułu – ikona, tytuł, przyciski według wzoru okna (rdzeń: `platform::frame_of`), strefy zmiany rozmiaru.
+  // Wzór: ramka kompozycji AQQ 3.0; kod na podstawie AQQ-RS (app/ui/skin.js – pasek, przeciąganie, strefy), MIT.
+  // Przeciąganie i dwuklik (maksymalizacja) – `data-tauri-drag-region`; uprawnienia – app/capabilities/frame.json.
+  const frame = { key: null, unlisten: [], icon: null, tabsMark: null };
+  // Tytuł paska idzie za tytułem okna: setTitle() okien zmienia też <title>.
+  try {
+    const W = window.__TAURI__.window.Window;
+    const setTitle = W && W.prototype.setTitle;
+    if (setTitle) {
+      W.prototype.setTitle = function (t) {
+        document.title = String(t);
+        return setTitle.call(this, t);
+      };
+    }
+  } catch { /* bez paska tytułu nic nie tracimy */ }
+
+  function frameTitle() {
+    const t = document.getElementById("titlebar-title");
+    if (t) t.textContent = document.title;
+  }
+  new MutationObserver(frameTitle).observe(document.head, { subtree: true, childList: true, characterData: true });
+
+  /** Ikona okna w pasku tytułu: stan (`data-status`) – okno główne własny, rozmowa rozmówcy. */
+  function setFrameIcon(status) {
+    frame.icon = typeof status === "string" && status ? status : null;
+    const el = document.getElementById("titlebar-icon");
+    if (!el) return;
+    el.hidden = !frame.icon;
+    if (frame.icon) el.dataset.status = frame.icon;
+  }
+
+  function frameButton(id, label, icon, run) {
+    const b = h("button", { type: "button", id, title: label, "aria-label": label, "data-icon": icon });
+    b.addEventListener("mousedown", (e) => e.stopPropagation());
+    b.addEventListener("click", (e) => { e.stopPropagation(); run(); });
+    return b;
+  }
+
+  async function frameMaximized(win) {
+    let m = false;
+    try { m = await win.isMaximized(); } catch { /* bez stanu */ }
+    if (m) html.dataset.hkMaximized = ""; else delete html.dataset.hkMaximized;
+    const max = document.getElementById("titlebar-max");
+    if (max) {
+      max.dataset.icon = m ? "frame-restore" : "frame-maximize";
+      max.title = m ? "Przywróć" : "Maksymalizuj";
+    }
+  }
+
+  /** Przyciski widoków okna głównego w pasku tytułu (styl Hybrydowy) albo z powrotem na miejscu. */
+  function frameTools() {
+    const tabs = document.getElementById("tabs");
+    const tools = document.getElementById("titlebar-tools");
+    if (html.dataset.hkWindow !== "list" || !tabs) return;
+    if (tools && html.dataset.hkMainStyle === "hybrid") {
+      if (tabs.parentNode === tools) return;
+      frame.tabsMark = document.createComment("hk-tabs");
+      tabs.before(frame.tabsMark);
+      tools.append(tabs);
+    } else if (frame.tabsMark) {
+      frame.tabsMark.replaceWith(tabs);
+      frame.tabsMark = null;
+    }
+  }
+
+  function applyFrame(f) {
+    try {
+      buildFrame(f);
+    } catch (e) {
+      // Pasek się nie zbudował – bez niego okna nie dałoby się przesunąć: ramka systemu.
+      document.getElementById("titlebar")?.remove();
+      document.getElementById("frame-bg")?.remove();
+      for (const a of ["hkFrame", "hkActive", "hkMaximized", "hkTransparent", "hkShadow"]) delete html.dataset[a];
+      invoke("frame_failed").catch(() => {});
+      notice(`Ramka skórki: ${e}`);
+    }
+  }
+
+  function buildFrame(f) {
+    const key = f ? JSON.stringify(f) : "";
+    if (key === frame.key) return frameTools();
+    // Przebudowa: najpierw przyciski widoków wracają na miejsce, potem stary pasek znika.
+    if (frame.tabsMark) {
+      frame.tabsMark.replaceWith(document.getElementById("tabs"));
+      frame.tabsMark = null;
+    }
+    document.getElementById("titlebar")?.remove();
+    document.getElementById("frame-bg")?.remove();
+    document.querySelectorAll(".resize-edge").forEach((e) => e.remove());
+    frame.unlisten.splice(0).forEach((u) => { try { u(); } catch { /* okno zamknięte */ } });
+    frame.key = key;
+    for (const a of ["hkFrame", "hkActive", "hkMaximized"]) delete html.dataset[a];
+    if (!f) return;
+    let win;
+    try {
+      win = window.__TAURI__.window.getCurrentWindow();
+    } catch {
+      return; // bez okna – bez paska (rdzeń przywróci ramkę systemu przy następnej zmianie)
+    }
+    html.dataset.hkFrame = "";
+    html.dataset.hkActive = String(document.hasFocus());
+    // Okna dialogowe wzoru (bsDialog) – bez ikony.
+    const withIcon = f.resizable || f.minimizable;
+    const buttons = [];
+    if (f.minimizable) buttons.push(frameButton("titlebar-min", "Minimalizuj", "frame-minimize", () => win.minimize()));
+    if (f.maximizable) buttons.push(frameButton("titlebar-max", "Maksymalizuj", "frame-maximize", () => win.toggleMaximize()));
+    buttons.push(frameButton("titlebar-close", "Zamknij", "close", () => win.close()));
+    const bar = h("div", { id: "titlebar", "data-tauri-drag-region": true },
+      withIcon ? h("span", { id: "titlebar-icon", class: "status-dot", hidden: true, "data-tauri-drag-region": true }) : null,
+      h("span", { id: "titlebar-title", "data-tauri-drag-region": true }),
+      h("div", { id: "titlebar-tools" }),
+      h("div", { id: "titlebar-buttons" }, buttons));
+    document.body.prepend(bar);
+    // Tło ramki pod treścią (skórka z przezroczystą ramką rysuje na nim szkło, zaokrąglenia; wzór: AQQ-RS).
+    document.body.prepend(h("div", { id: "frame-bg", "aria-hidden": "true" }));
+    frameTitle();
+    setFrameIcon(frame.icon);
+    if (f.resizable) {
+      for (const dir of ["North", "South", "West", "East", "NorthWest", "NorthEast", "SouthWest", "SouthEast"]) {
+        const z = h("div", { class: "resize-edge", "data-dir": dir });
+        z.addEventListener("mousedown", (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          win.startResizeDragging(dir).catch(() => {});
+        });
+        document.body.append(z);
+      }
+    }
+    frameTools();
+    frameMaximized(win);
+    win.onResized(() => frameMaximized(win)).then((u) => frame.unlisten.push(u)).catch(() => {});
+    win.onFocusChanged((ev) => { html.dataset.hkActive = String(ev.payload === true); })
+      .then((u) => frame.unlisten.push(u)).catch(() => {});
+  }
+
+  // ---------------------------------------------------------------- szablony skórki
+  // Rdzeń przysyła sprawdzone drzewa szablonów (hejka-theme::template): element {e, a, c}, tekst {t},
+  // miejsce {s}; kawałek tekstu to napis albo znacznik {m}. DOM powstaje tylko przez createElement,
+  // setAttribute i węzły tekstowe – wartości znaczników są zawsze tekstem. Wzór podziału na szkielet
+  // i fragmenty – kompozycje AQQ-RS (Contacts/Body.htm, Item.htm, Message/in.htm…), MIT.
+  const tpl = { skin: {}, builtin: {} };
+  const templateListeners = [];
+
+  function piecesText(pieces, values) {
+    return pieces.map((p) => (typeof p === "string" ? p : String(values[p.m] ?? ""))).join("");
+  }
+
+  function slotNodes(v) {
+    if (v === undefined || v === null || v === false) return [];
+    if (Array.isArray(v)) return v.flatMap(slotNodes);
+    return [v instanceof Node ? v : document.createTextNode(String(v))];
+  }
+
+  function buildTree(node, ctx) {
+    if (node.s !== undefined) return slotNodes(ctx.slots[node.s]);
+    if (node.t !== undefined) return [document.createTextNode(piecesText(node.t, ctx.values))];
+    const el = document.createElement(node.e);
+    for (const [name, pieces] of node.a || []) el.setAttribute(name, piecesText(pieces, ctx.values));
+    const action = el.getAttribute("data-hk-action");
+    if (action && ctx.actions[action]) {
+      el.addEventListener("click", (ev) => { ev.stopPropagation(); ctx.actions[action](ev); });
+    }
+    for (const child of node.c || []) el.append(...buildTree(child, ctx));
+    return [el];
+  }
+
+  /**
+   * Fragment ze szablonu: pierwsza nazwa z `names`, którą ma skórka albo program (rezerwy kolejno, np.
+   * ["contact-selected", "contact"]). Do elementu głównego program dokłada klasy `cls`, atrybuty `data`
+   * i zdarzenia `on`; `actions` obsługują `data-hk-action`. Błąd budowy – szablon wbudowany.
+   */
+  function fragment(names, { values = {}, slots = {}, cls = "", data = {}, on = {}, actions = {} } = {}) {
+    const ctx = { values, slots, actions };
+    const finish = (el) => {
+      if (cls) el.classList.add(...cls.split(" ").filter(Boolean));
+      Object.assign(el.dataset, data);
+      for (const [ev, fn] of Object.entries(on)) if (fn) el.addEventListener(ev === "open" ? openEvent() : ev, fn);
+      return el;
+    };
+    for (const name of [].concat(names)) {
+      const own = tpl.skin[name];
+      const base = tpl.builtin[name];
+      for (const tree of [own, base]) {
+        if (!tree) continue;
+        try {
+          const [el] = buildTree(tree, ctx);
+          return finish(el);
+        } catch (e) {
+          if (tree === own) console.warn(`szablon ${name}:`, e);
+        }
+      }
+    }
+    return finish(document.createElement("div"));
+  }
+
+  /** Czy skórka (nie program) ma szablon – np. kolejne wiadomości scalane tylko wtedy. */
+  const hasTemplate = (name) => Boolean(tpl.skin[name] || tpl.builtin[name]);
+
+  /** Wywoływane po każdej zmianie skórki (szablony mogły się zmienić – okno buduje listę od nowa). */
+  const onTemplates = (fn) => templateListeners.push(fn);
+
+  // Szkielet okna ze skórki: elementy programu (miejsca) przenoszone do szkieletu; w miejscu, z którego
+  // wyszły, zostaje znacznik-komentarz, dzięki któremu wracają, gdy skórka się zmieni.
+  let skeleton = null; // { name, slots: {nazwa: element}, marks: Map, root, hidden: [] }
+  /**
+   * `fallback` – miejsca nieobowiązkowe, gdy skórka ich nie ma: {miejsce: miejsce, za którym program je wstawia}
+   * albo {miejsce: {before: miejsce}} – przed wskazanym.
+   */
+  function defineSkeleton(name, slots, fallback = {}) {
+    const marks = new Map();
+    for (const el of Object.values(slots)) {
+      const mark = document.createComment("hk-slot");
+      el.before(mark);
+      marks.set(el, mark);
+    }
+    skeleton = { name, slots, fallback, marks, root: null, hidden: [] };
+    applySkeleton();
+  }
+
+  function revertSkeleton() {
+    if (!skeleton || !skeleton.root) return;
+    for (const [el, mark] of skeleton.marks) mark.after(el);
+    for (const el of skeleton.hidden) el.hidden = false;
+    skeleton.hidden = [];
+    skeleton.root.remove();
+    skeleton.root = null;
+    delete html.dataset.hkSkeleton;
+  }
+
+  function applySkeleton() {
+    if (!skeleton) return;
+    revertSkeleton();
+    const tree = tpl.skin[skeleton.name];
+    if (!tree) return;
+    try {
+      const [root] = buildTree(tree, { values: {}, slots: skeleton.slots, actions: {} });
+      root.classList.add("skeleton");
+      // Korzeń w miejscu pierwszego elementu programu na poziomie <body>.
+      let first = [...skeleton.marks.values()][0];
+      while (first.parentNode !== document.body) first = first.parentNode;
+      document.body.insertBefore(root, first);
+      skeleton.root = root;
+      // Miejsce nieobowiązkowe, którego skórka nie ma (element został przy znaczniku) – za wskazanym.
+      for (const [slot, where] of Object.entries(skeleton.fallback)) {
+        const el = skeleton.slots[slot];
+        const before = typeof where === "object" && where !== null;
+        const anchor = skeleton.slots[before ? where.before : where];
+        if (!el || !anchor || el.previousSibling !== skeleton.marks.get(el) || !root.contains(anchor)) continue;
+        if (before) anchor.before(el);
+        else anchor.after(el);
+      }
+      // Pojemniki programu, z których wszystko wyjęto (np. #top, #bottom), znikają.
+      for (const mark of skeleton.marks.values()) {
+        const box = mark.parentNode;
+        if (box !== document.body && !box.hidden && !box.firstElementChild) {
+          box.hidden = true;
+          skeleton.hidden.push(box);
+        }
+      }
+      html.dataset.hkSkeleton = skeleton.name;
+    } catch (e) {
+      revertSkeleton();
+      notice(`Szkielet okna ze skórki nie zadziałał (${e}) – układ programu.`);
+    }
+  }
+
+  try {
+    const json = localStorage.getItem(SKIN_CACHE);
+    if (json) {
+      useStyle(JSON.parse(json));
+      skinCached = json;
+      performance.mark("hk-skin-cache");
+    }
+  } catch {
+    skinCached = null; // uszkodzony zapis – czekamy na rdzeń
+  }
+  applySkin();
+  listen("skin-changed", applySkin);
+
+  // ---------------------------------------------------------------- aktywność (automatyka stanu)
+  let lastActivity = 0;
+  const activity = () => {
+    const now = Date.now();
+    if (now - lastActivity < 5000) return;
+    lastActivity = now;
+    invoke("activity").catch(() => {});
+  };
+  for (const ev of ["mousemove", "mousedown", "keydown", "wheel", "touchstart"]) {
+    window.addEventListener(ev, activity, { passive: true, capture: true });
+  }
+
+  // ---------------------------------------------------------------- emotikony
+  // Zestawy w kolejności priorytetu; wyzwalacz dopasowany od najdłuższego. Wynik to węzły DOM
+  // (tekst – węzły tekstowe, emotki – <img> z adresem data: albo <span> ze znakiem).
+  let emots = null;
+  let emotsLoading = null;
+  function loadEmoticons() {
+    emots = null;
+    emotsLoading = invoke("emoticons_view").then((v) => {
+      const map = new Map();
+      for (const set of v.sets) {
+        for (const item of set.items) {
+          for (const code of item.codes) if (!map.has(code)) map.set(code, item);
+        }
+      }
+      const codes = [...map.keys()].sort((a, b) => b.length - a.length);
+      emots = { ...v, map, codes };
+      return emots;
+    }).catch(() => (emots = { in_chat: false, in_descriptions: false, strict: false, insert: "auto", sets: [], map: new Map(), codes: [] }));
+    return emotsLoading;
+  }
+  const emoticons = () => (emots ? Promise.resolve(emots) : emotsLoading || loadEmoticons());
+  listen("settings-changed", loadEmoticons);
+  listen("addons-changed", loadEmoticons);
+
+  function emoticonNode(code, item) {
+    return item.image
+      ? h("img", { class: "emoticon", src: item.image, alt: code, title: code })
+      : h("span", { class: "emoticon", title: code }, item.text);
+  }
+
+  /** Adres sieci z wtyczki (`protocol.uri`, API 3), np. `gg:12345` – otwiera program (rdzeń sprawdza login). */
+  const NET_SCHEME = /^[a-z][a-z0-9+.-]{1,31}$/;
+  function isNetUri(word) {
+    const i = word.indexOf(":");
+    const scheme = word.slice(0, i).toLowerCase();
+    return i > 1 && word.length > i + 1 && NET_SCHEME.test(scheme)
+      && protocols.some((p) => p.uri === scheme);
+  }
+  const isUrl = (word) => /^(https?:\/\/|www\.|xmpp:)/i.test(word) || isNetUri(word);
+  const boundary = (ch) => ch === undefined || /[\s.,!?;:)(\]"'«»„”-]/.test(ch);
+
+  /**
+   * Odnośnik: `xmpp:` otwiera program (rozmowa, pokój, kontakt), pozostałe – przeglądarka systemu
+   * (adres sprawdza też rdzeń: tylko http/https).
+   */
+  function linkNode(word) {
+    if (/^xmpp:/i.test(word) || isNetUri(word)) {
+      return h("a", { href: "#", class: "link xmpp", title: word,
+        onclick: (ev) => { ev.preventDefault(); invoke("uri_open", { uri: word }).catch(notice); } }, word);
+    }
+    const url = /^www\./i.test(word) ? `http://${word}` : word;
+    return h("a", { href: "#", class: "link", title: url,
+      onclick: (ev) => { ev.preventDefault(); invoke("open_url", { url }).catch(notice); } }, word);
+  }
+
+  // Własne odnośniki wtyczek (API 3, `plugin.links`): wzorzec to tekst dosłowny z polami `{liczba}` (cyfry, do 20)
+  // i `{slowo}` (litery, cyfry, `_`, do 64) – sprawdzony w rdzeniu przy instalacji. Wyrażenie z ograniczonymi
+  // powtórzeniami, dopasowane do całego słowa – dopasowanie trwa krótko przy każdym tekście.
+  let pluginLinks = [];
+  const LINK_FIELD = { liczba: "(\\d{1,20})", slowo: "([\\p{L}\\p{N}_]{1,64})" };
+  function compileLink({ plugin, pattern, url }) {
+    const fields = [];
+    const src = pattern.split(/(\{(?:liczba|slowo)\})/).map((part) => {
+      const f = /^\{(liczba|slowo)\}$/.exec(part);
+      if (!f) return part.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+      fields.push(f[1]);
+      return LINK_FIELD[f[1]];
+    }).join("");
+    try {
+      return { plugin, url, fields, re: new RegExp(`^${src}$`, "u") };
+    } catch (_) {
+      return null;
+    }
+  }
+  function loadPluginLinks() {
+    invoke("plugin_links").then((list) => {
+      const had = pluginLinks.length;
+      pluginLinks = list.map(compileLink).filter(Boolean);
+      // Okno rozmowy rysuje wiersze od nowa (odnośniki mogły przyjść po pierwszym rysowaniu).
+      if (had || pluginLinks.length) document.dispatchEvent(new CustomEvent("hejka-plugin-links"));
+    }).catch(() => { pluginLinks = []; });
+  }
+  if (window.__TAURI__) {
+    loadPluginLinks();
+    listen("plugins-changed", loadPluginLinks);
+  }
+  /** Słowo pasujące do odnośnika wtyczki → { adres, wtyczka }; brak – null. */
+  function pluginLink(word) {
+    if (!pluginLinks.length || word.length > 300) return null;
+    for (const l of pluginLinks) {
+      const m = l.re.exec(word);
+      if (!m) continue;
+      let url = l.url;
+      l.fields.forEach((f, i) => { url = url.split(`{${f}}`).join(encodeURIComponent(m[i + 1])); });
+      return { url, plugin: l.plugin };
+    }
+    return null;
+  }
+
+  /** Dzieli słowo-adres na adres i końcowe znaki przestankowe („(www.x.pl).” → „www.x.pl”, „).”). */
+  function splitUrl(word) {
+    const m = /^(.*?)([.,!?;:)\]"'»”]*)$/.exec(word);
+    return [m[1], m[2]];
+  }
+
+  /**
+   * Tekst z emotkami (i w rozmowie – z odnośnikami) jako fragment DOM; `where` – "chat" albo
+   * "descriptions". Tekst trafia wyłącznie do węzłów tekstowych.
+   */
+  function withEmoticons(text, where) {
+    const frag = document.createDocumentFragment();
+    const e = emots;
+    const on = e && (where === "chat" ? e.in_chat : e.in_descriptions) && e.codes.length;
+    const links = where === "chat";
+    if (!on && !links) {
+      frag.append(text);
+      return frag;
+    }
+    let buf = "";
+    // Słowa (z odstępami); adresy – bez emotek, w rozmowie jako odnośniki.
+    for (const raw of text.split(/(\s+)/)) {
+      if (!raw || /^\s+$/.test(raw)) {
+        buf += raw;
+        continue;
+      }
+      const lead = /^[(\["'«„]*/.exec(raw)[0];
+      if (isUrl(raw.slice(lead.length))) {
+        const [url, tail] = splitUrl(raw.slice(lead.length));
+        if (links && (/^(https?:\/\/|www\.|xmpp:)\S/i.test(url) || isNetUri(url))) {
+          frag.append(buf + lead, linkNode(url));
+          buf = tail;
+        } else {
+          buf += raw;
+        }
+        continue;
+      }
+      if (links && pluginLinks.length) {
+        const [word, tail] = splitUrl(raw.slice(lead.length));
+        const hit = pluginLink(word);
+        if (hit) {
+          frag.append(buf + lead, h("a", { href: "#", class: "link plugin-link", title: `${hit.url} (wtyczka „${hit.plugin}”)`,
+            onclick: (ev) => { ev.preventDefault(); invoke("open_url", { url: hit.url }).catch(notice); } }, word));
+          buf = tail;
+          continue;
+        }
+      }
+      if (!on) {
+        buf += raw;
+        continue;
+      }
+      const part = raw;
+      let i = 0;
+      while (i < part.length) {
+        let hit = null;
+        for (const code of e.codes) {
+          if (!part.startsWith(code, i)) continue;
+          if (e.strict && !(boundary(part[i - 1]) && boundary(part[i + code.length]))) continue;
+          hit = code;
+          break;
+        }
+        if (hit) {
+          if (buf) { frag.append(buf); buf = ""; }
+          frag.append(emoticonNode(hit, e.map.get(hit)));
+          i += hit.length;
+        } else {
+          buf += part[i];
+          i += 1;
+        }
+      }
+    }
+    if (buf) frag.append(buf);
+    return frag;
+  }
+
+  // ---------------------------------------------------------------- menu przeglądarki
+  // Prawy przycisk poza menu programu otwierał menu WebView (Wstecz / Dalej / Wczytaj ponownie) – w oknach
+  // programu go nie ma. Zostaje w polach do pisania i przy zaznaczonym tekście (kopiowanie, wklejanie).
+  document.addEventListener("contextmenu", (ev) => {
+    if (ev.defaultPrevented) return;
+    const t = ev.target instanceof Element ? ev.target : null;
+    if (t && t.closest("input, textarea, [contenteditable]:not([contenteditable=false])")) return;
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed && String(sel).trim()) return;
+    ev.preventDefault();
+  });
+
+  // ---------------------------------------------------------------- dotyk (etap 13 A)
+  // Gesty nowego interfejsu telefonu (`html.touch-modern`): przytrzymanie, przesunięcie poziome, przeciąganie
+  // pionowe, szczypanie, wibracja. Na zdarzeniach wskaźnika WebView (bez zależności); `touch-action` ustawiane
+  // na elemencie z gestem, nie globalnie. Na komputerze i przy wyłączonej opcji moduł nic nie robi. Strefy
+  // ≈ 24 px przy lewej i prawej krawędzi zostają systemowemu gestowi Wstecz – gest programu tam nie startuje.
+  // Każdy gest ma widoczny odpowiednik (pozycja menu albo przycisk) – gest tylko przyspiesza.
+  const touch = (() => {
+    const HOLD_MS = 500; // jak AQQ-RS (bridge.js)
+    const SLOP = 10; // ruch, który anuluje przytrzymanie i rozstrzyga kierunek
+    const SWIPE_MIN = 40; // przesunięcie poziome – najmniej
+    const SWIPE_ACT = 88; // przesunięcie, po którym puszczenie wykonuje akcję
+    const EDGE = 24;
+    const modern = () => html.classList.contains("touch-modern");
+    const swipesOn = () => modern() && html.dataset.hkSwipes !== "off";
+    const reduced = () => html.dataset.hkOptAnimations === "off"
+      || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    /** Krótka wibracja (zgoda VIBRATE); bez niej – tylko sygnał wizualny. */
+    function vibrate(ms = 12) {
+      try { if (navigator.vibrate) navigator.vibrate(ms); } catch { /* system wyłączył wibracje */ }
+    }
+    const inEdge = (x) => x < EDGE || x > innerWidth - EDGE;
+    const editable = (t) => t instanceof Element
+      && t.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])");
+    // Kliknięcie po przytrzymaniu albo przesunięciu nie wykonuje akcji dotkniętego elementu.
+    let swallowUntil = 0;
+    const swallow = () => { swallowUntil = Date.now() + 450; };
+    document.addEventListener("click", (ev) => {
+      if (Date.now() < swallowUntil) { ev.preventDefault(); ev.stopImmediatePropagation(); swallowUntil = 0; }
+    }, true);
+
+    // Przytrzymanie: własne zamiast systemowego `contextmenu` WebView (ten sam czas na każdym telefonie, bez
+    // zaznaczania tekstu i lupy). Po 500 ms bez ruchu – zdarzenie `contextmenu` w miejscu palca, więc menu
+    // okien (kontakt, grupa, wiadomość, zdarzenie, transfer) działają bez zmian; w polach do pisania – system.
+    const hold = { timer: 0, x: 0, y: 0, target: null, id: null };
+    function cancelHold() {
+      clearTimeout(hold.timer);
+      hold.timer = 0;
+      if (hold.target) hold.target.classList.remove("touch-press");
+      hold.target = null;
+    }
+    let lastPointer = "mouse";
+    document.addEventListener("pointerdown", (ev) => {
+      lastPointer = ev.pointerType || "mouse";
+      cancelHold();
+      if (!modern() || !ev.isPrimary || ev.button !== 0 || editable(ev.target)) return;
+      const t = ev.target instanceof Element ? ev.target : null;
+      if (!t) return;
+      Object.assign(hold, { x: ev.clientX, y: ev.clientY, id: ev.pointerId });
+      // Odpowiedź wizualna przy dotknięciu (wiersze, przyciski, pozycje menu).
+      hold.target = t.closest("button, [role=menuitem], .contact, .group-head, li, .msg");
+      if (hold.target) hold.target.classList.add("touch-press");
+      hold.timer = setTimeout(() => {
+        const el = hold.target || t;
+        const { x, y } = hold;
+        cancelHold();
+        const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 });
+        e.hejkaHold = true;
+        (document.elementFromPoint(x, y) || el).dispatchEvent(e);
+        if (e.defaultPrevented) {
+          vibrate();
+          swallow();
+        }
+      }, HOLD_MS);
+    }, true);
+    document.addEventListener("pointermove", (ev) => {
+      if (hold.timer && ev.pointerId === hold.id && Math.hypot(ev.clientX - hold.x, ev.clientY - hold.y) > SLOP) cancelHold();
+    }, true);
+    for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, cancelHold, true);
+    document.addEventListener("scroll", cancelHold, true);
+    // Systemowe przytrzymanie WebView (dotyk) – zastąpione własnym; w polach i przy zaznaczonym tekście zostaje.
+    document.addEventListener("contextmenu", (ev) => {
+      if (!modern() || ev.hejkaHold || lastPointer !== "touch" || editable(ev.target)) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+    }, true);
+
+    /**
+     * Przesunięcie poziome elementów `item` w `box` (wiersze listy): element idzie za palcem, spod niego
+     * wychodzi tło akcji (`.swipe-under` z ikoną i napisem), po progu – wibracja, puszczenie wykonuje akcję,
+     * inaczej sprężynowy powrót. `left` / `right` – {label, icon, cls, run(el)} albo funkcja zwracająca je
+     * dla elementu (null – bez akcji w tę stronę). Ruch pionowy oddaje przewijanie listy.
+     */
+    function swipe(box, { item, left, right, enabled }) {
+      box.dataset.hkTouch = "pan-y"; // tylko pod `.touch-modern` (main.css)
+      let s = null;
+      const pick = (side, el) => (typeof side === "function" ? side(el) : side) || null;
+      const reset = (el, under) => {
+        el.classList.remove("swiping", "armed");
+        el.style.transform = "";
+        if (under) under.remove();
+      };
+      box.addEventListener("pointerdown", (ev) => {
+        s = null;
+        if (!swipesOn() || !ev.isPrimary || ev.button !== 0 || inEdge(ev.clientX) || ev.hejkaEdge || editable(ev.target)) return;
+        const el = ev.target instanceof Element ? ev.target.closest(item) : null;
+        if (!el || !box.contains(el) || (enabled && !enabled(el))) return;
+        s = { el, id: ev.pointerId, x: ev.clientX, y: ev.clientY, dx: 0, locked: false, under: null, side: null, armed: false };
+      });
+      box.addEventListener("pointermove", (ev) => {
+        if (!s || ev.pointerId !== s.id) return;
+        // Lista odświeżona w trakcie gestu (nowy element wiersza) – ten sam wiersz spod punktu startu.
+        if (!s.el.isConnected) {
+          const at = document.elementFromPoint(s.x, s.y);
+          const el = at instanceof Element ? at.closest(item) : null;
+          if (s.under) s.under.remove();
+          if (!el || !box.contains(el)) { s = null; return; }
+          Object.assign(s, { el, under: null, side: null, armed: false });
+          if (s.locked) el.classList.add("swiping");
+        }
+        const dx = ev.clientX - s.x;
+        const dy = ev.clientY - s.y;
+        if (!s.locked) {
+          if (Math.abs(dy) > SLOP && Math.abs(dy) >= Math.abs(dx)) { s = null; return; }
+          if (Math.abs(dx) < SWIPE_MIN / 2 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+          s.locked = true;
+          cancelHold();
+          try { box.setPointerCapture(ev.pointerId); } catch { /* wskaźnik już puszczony */ }
+          s.el.classList.add("swiping");
+        }
+        ev.preventDefault();
+        const side = dx > 0 ? "right" : "left";
+        const action = pick(side === "right" ? right : left, s.el);
+        if (side !== s.side) {
+          if (s.under) s.under.remove();
+          s.under = null;
+          s.side = side;
+          const host = s.el.parentElement;
+          if (action && host) {
+            host.classList.add("swipe-host");
+            s.under = h("div", { class: `swipe-under swipe-${side} ${action.cls || ""}`.trim(), "aria-hidden": "true" },
+              h("span", { class: "swipe-label", "data-icon": action.icon || null }, action.label));
+            s.under.style.top = `${s.el.offsetTop}px`;
+            s.under.style.height = `${s.el.offsetHeight}px`;
+            s.el.before(s.under);
+          }
+        }
+        // Bez akcji w tę stronę – tylko lekki opór (element wraca).
+        const max = action ? s.el.offsetWidth * 0.6 : 24;
+        const d = Math.sign(dx) * Math.min(Math.abs(dx), max);
+        s.dx = d;
+        s.el.style.transform = `translateX(${d}px)`;
+        const armed = !!action && Math.abs(dx) >= SWIPE_ACT;
+        if (armed !== s.armed) {
+          s.armed = armed;
+          s.el.classList.toggle("armed", armed);
+          s.under?.classList.toggle("armed", armed);
+          if (armed) vibrate(8);
+        }
+      });
+      const end = (ev) => {
+        if (!s || ev.pointerId !== s.id) return;
+        const { el, under, locked, armed, side } = s;
+        s = null;
+        if (!locked) return;
+        const action = armed ? pick(side === "right" ? right : left, el) : null;
+        if (reduced()) reset(el, under);
+        else {
+          el.classList.add("swipe-back");
+          el.style.transform = "";
+          setTimeout(() => { el.classList.remove("swipe-back"); reset(el, under); }, 180);
+        }
+        if (action && ev.type === "pointerup") action.run(el);
+        swallow();
+      };
+      box.addEventListener("pointerup", end);
+      box.addEventListener("pointercancel", end);
+    }
+
+    /**
+     * Przesunięcie w bok po obszarze (np. przełączanie widoków): `run(-1 | 1)` po puszczeniu za progiem
+     * (w lewo – następny, w prawo – poprzedni). Elementy `skip` (wiersze z własnym przesunięciem) – bez gestu.
+     * `follow()` – element, który lekko idzie za palcem (domyślnie `box`; null – bez ruchu).
+     */
+    function flick(box, { run, skip, follow }) {
+      let s = null;
+      box.dataset.hkTouch = "pan-y";
+      box.addEventListener("pointerdown", (ev) => {
+        s = null;
+        if (!swipesOn() || !ev.isPrimary || ev.button !== 0 || inEdge(ev.clientX) || ev.hejkaEdge || editable(ev.target)) return;
+        if (skip && ev.target instanceof Element && ev.target.closest(skip)) return;
+        s = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, locked: false };
+      });
+      box.addEventListener("pointermove", (ev) => {
+        if (!s || ev.pointerId !== s.id) return;
+        const dx = ev.clientX - s.x;
+        const dy = ev.clientY - s.y;
+        if (!s.locked) {
+          if (Math.abs(dy) > SLOP && Math.abs(dy) >= Math.abs(dx)) { s = null; return; }
+          if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+          s.locked = true;
+          cancelHold();
+          try { box.setPointerCapture(ev.pointerId); } catch { /* wskaźnik już puszczony */ }
+        }
+        ev.preventDefault();
+        if (!s.el) s.el = follow ? follow() : box;
+        if (s.el) {
+          s.el.classList.add("flicking");
+          s.el.style.transform = `translateX(${Math.sign(dx) * Math.min(Math.abs(dx) / 3, 40)}px)`;
+        }
+      });
+      const end = (ev) => {
+        if (!s || ev.pointerId !== s.id) return;
+        const st = s;
+        s = null;
+        if (st.el) {
+          st.el.classList.remove("flicking");
+          st.el.style.transform = "";
+        }
+        if (!st.locked) return;
+        const dx = ev.clientX - st.x;
+        if (ev.type === "pointerup" && Math.abs(dx) >= SWIPE_ACT * 0.8) {
+          vibrate(8);
+          run(dx < 0 ? 1 : -1);
+        }
+        // Po akcji: jej własne kliknięcia (np. przycisk widoku) przechodzą, kliknięcie po geście – nie.
+        swallow();
+      };
+      box.addEventListener("pointerup", end);
+      box.addEventListener("pointercancel", end);
+    }
+
+    /**
+     * Przesunięcie od pasa przy krawędzi (etap 12c – szuflada rozmów, panel uczestników): start w pasie
+     * `EDGE`…`EDGE + band` px od lewej (`side: "left"`, ruch w prawo) albo prawej krawędzi (ruch w lewo), po
+     * progu i puszczeniu – `run()`. Skrajne `EDGE` px zostają systemowemu Wstecz. Dotyk z pasa nie uruchamia
+     * przesunięć wierszy ani widoków (`ev.hejkaEdge`) – słuchacz w fazie przechwytywania.
+     */
+    function edge(box, { side, band = 36, run, enabled }) {
+      let s = null;
+      const dir = side === "left" ? 1 : -1;
+      const inBand = (x) => (side === "left" ? x >= EDGE && x < EDGE + band
+        : x <= innerWidth - EDGE && x > innerWidth - EDGE - band);
+      box.addEventListener("pointerdown", (ev) => {
+        s = null;
+        if (!swipesOn() || !ev.isPrimary || ev.button !== 0 || !inBand(ev.clientX) || editable(ev.target)) return;
+        if (enabled && !enabled()) return;
+        ev.hejkaEdge = true;
+        s = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, locked: false };
+      }, true);
+      box.addEventListener("pointermove", (ev) => {
+        if (!s || ev.pointerId !== s.id) return;
+        const dx = (ev.clientX - s.x) * dir;
+        const dy = ev.clientY - s.y;
+        if (!s.locked) {
+          if ((Math.abs(dy) > SLOP && Math.abs(dy) >= Math.abs(dx)) || dx < -SLOP) { s = null; return; }
+          if (dx < SWIPE_MIN / 2 || dx < Math.abs(dy) * 1.3) return;
+          s.locked = true;
+          cancelHold();
+        }
+        ev.preventDefault();
+      }, true);
+      const end = (ev) => {
+        if (!s || ev.pointerId !== s.id) return;
+        const st = s;
+        s = null;
+        if (!st.locked) return;
+        swallow();
+        if (ev.type === "pointerup" && (ev.clientX - st.x) * dir >= SWIPE_ACT * 0.6) {
+          vibrate(8);
+          run();
+        }
+      };
+      box.addEventListener("pointerup", end, true);
+      box.addEventListener("pointercancel", end, true);
+    }
+
+    /** Przeciąganie pionowe (uchwyt arkusza): `move(dy)` w trakcie, `end(dy, v)` – v w px/ms. */
+    function drag(el, { move, end }) {
+      let s = null;
+      el.dataset.hkTouch = "none";
+      el.addEventListener("pointerdown", (ev) => {
+        if (!modern() || !ev.isPrimary || ev.button !== 0) return;
+        s = { id: ev.pointerId, y: ev.clientY, t: performance.now(), last: ev.clientY, lt: performance.now(), moved: false };
+        try { el.setPointerCapture(ev.pointerId); } catch { /* wskaźnik już puszczony */ }
+      });
+      el.addEventListener("pointermove", (ev) => {
+        if (!s || ev.pointerId !== s.id) return;
+        const dy = ev.clientY - s.y;
+        if (!s.moved && Math.abs(dy) < SLOP) return;
+        s.moved = true;
+        cancelHold();
+        s.v = (ev.clientY - s.last) / Math.max(1, performance.now() - s.lt);
+        s.last = ev.clientY;
+        s.lt = performance.now();
+        move(dy);
+      });
+      const fin = (ev) => {
+        if (!s || ev.pointerId !== s.id) return;
+        const st = s;
+        s = null;
+        if (!st.moved) return;
+        swallow();
+        end(ev.clientY - st.y, st.v || 0);
+      };
+      el.addEventListener("pointerup", fin);
+      el.addEventListener("pointercancel", fin);
+    }
+
+    /** Szczypanie dwoma palcami: `start()`, `change(skala)` względem początku, `end(skala)`; `phone` – na każdym
+     *  telefonie, nie tylko w nowym interfejsie (np. kadrowanie awatara – suwak skali jest i tak). */
+    function pinch(el, { start, change, end, phone = false }) {
+      const pts = new Map();
+      let base = 0;
+      el.dataset.hkTouch = "pan-y"; // bez szczypania przeglądarki; łączy się z przesunięciem wierszy
+      const dist = () => {
+        const [a, b] = [...pts.values()];
+        return Math.hypot(a.x - b.x, a.y - b.y);
+      };
+      el.addEventListener("pointerdown", (ev) => {
+        if (!(modern() || (phone && html.classList.contains("mobile"))) || ev.pointerType !== "touch") return;
+        pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (pts.size === 2) {
+          cancelHold();
+          base = dist();
+          start();
+        }
+      });
+      el.addEventListener("pointermove", (ev) => {
+        if (!pts.has(ev.pointerId)) return;
+        pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (pts.size === 2 && base > 0) change(dist() / base);
+      });
+      const up = (ev) => {
+        if (!pts.has(ev.pointerId)) return;
+        const was = pts.size === 2 && base > 0 ? dist() / base : 0;
+        pts.delete(ev.pointerId);
+        if (was) {
+          base = 0;
+          swallow();
+          end(was);
+        }
+      };
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointercancel", up);
+    }
+
+    /**
+     * Szuflada przy krawędzi (szuflada rozmów, panel uczestników – 2026-12-21): panel idzie za palcem od pasa
+     * przy krawędzi (otwieranie) i po otwartej warstwie (zamykanie), puszczenie domyka sprężyną z szybkością
+     * palca – szybki krótki ruch też wystarcza; animację można złapać w połowie. Rozpoznanie gestu –
+     * `@use-gesture/vanilla` (`HejkaGesture.DragGesture`), sprężyna – Motion (`HejkaMotion.animate`), oba
+     * w `vendor/` (MIT). Bez nich, przy wyłączonych animacjach albo przesunięciach – bez ruchu za palcem.
+     *
+     * Położenie trafia do zmiennych CSS warstwy: `--drawer-x` (px; 0 – otwarta, ±szerokość – zamknięta)
+     * i `--drawer-p` (0…1, np. przyciemnienie tła). `layer()` – warstwa (cel gestu zamykania), `width()` –
+     * szerokość panelu, `show()` / `hide()` – stan widoczności (bez animacji), `enabled()` – czy wolno otworzyć
+     * gestem, `band` – szerokość pasa przy krawędzi (poza strefą systemowego Wstecz). Zwraca `open()`, `close()`
+     * i `isOpen()` (stan docelowy – także w trakcie animacji).
+     */
+    function drawer({ side, layer, width, show, hide, enabled, band = 36, body = document.body }) {
+      const dir = side === "left" ? 1 : -1; // znak ruchu otwierającego
+      const st = { p: 0, target: 0, anim: null, shown: false };
+      const libs = () => window.HejkaMotion && window.HejkaGesture;
+      const apply = (p) => {
+        st.p = p;
+        const el = layer();
+        const w = width() || 300;
+        // Ponad pełne otwarcie – opór (najwyżej ~12 px).
+        const over = p > 1 ? Math.min(12, (p - 1) * w * 0.25) : 0;
+        el.style.setProperty("--drawer-x", `${(Math.min(p, 1) - 1) * w * dir + over * dir}px`);
+        el.style.setProperty("--drawer-p", String(Math.max(0, Math.min(1, p))));
+      };
+      const reveal = () => {
+        if (st.shown) return;
+        st.shown = true;
+        layer().classList.add("drawer-live");
+        show();
+        apply(st.p); // w tej samej klatce – bez mignięcia otwartego panelu
+      };
+      const settle = () => {
+        st.anim = null;
+        const el = layer();
+        el.classList.remove("drawer-moving");
+        if (st.target === 0) {
+          st.shown = false;
+          el.classList.remove("drawer-live");
+          el.style.removeProperty("--drawer-x");
+          el.style.removeProperty("--drawer-p");
+          hide();
+        }
+      };
+      /** Do `target` (0/1); `v` – szybkość w jednostkach postępu na sekundę (z palca). */
+      function go(target, v = 0) {
+        st.target = target;
+        st.anim?.stop();
+        if (target === 1) reveal();
+        if (!st.shown) return;
+        if (!libs() || reduced()) {
+          apply(target);
+          settle();
+          return;
+        }
+        layer().classList.add("drawer-moving");
+        st.anim = window.HejkaMotion.animate(st.p, target, {
+          type: "spring", stiffness: 420, damping: 40, mass: 1, velocity: v,
+          restDelta: 0.002, restSpeed: 0.02,
+          onUpdate: apply,
+          onComplete: settle,
+        });
+      }
+      /** Puszczenie: kierunek z szybkości (szybki ruch), inaczej – czy minięto połowę. */
+      function release(vx) {
+        const w = width() || 300;
+        const vOpen = vx * dir; // px/ms w stronę otwierania
+        const target = vOpen > 0.4 ? 1 : vOpen < -0.4 ? 0 : st.p > 0.5 ? 1 : 0; // 400 dp/s jak DrawerLayout
+        if (target === 1 && st.p < 1) vibrate(8);
+        go(target, (vOpen * 1000) / w);
+        swallow();
+      }
+
+      if (libs()) {
+        const { DragGesture } = window.HejkaGesture;
+        const inBand = (x) => (side === "left" ? x >= EDGE && x < EDGE + band : x <= innerWidth - EDGE && x > innerWidth - EDGE - band);
+        // Otwieranie od pasa przy krawędzi: znacznik dla przesunięć wierszy i widoków (te nie startują).
+        body.addEventListener("pointerdown", (ev) => {
+          if (swipesOn() && ev.isPrimary && inBand(ev.clientX) && !st.shown && (!enabled || enabled())) ev.hejkaEdge = true;
+        }, true);
+        let from = null; // postęp na początku gestu; null – ten gest nie dotyczy szuflady
+        const handler = ({ first, last, movement: [mx], velocity: [vx], direction: [dx], initial: [x0], event, cancel, tap }) => {
+          if (first) {
+            from = null;
+            if (!swipesOn() || tap || editable(event.target)) return cancel();
+            const opening = !st.shown && inBand(x0) && (!enabled || enabled());
+            const closing = st.shown && layer().contains(event.target);
+            if (!opening && !closing) return cancel();
+            st.anim?.stop();
+            cancelHold();
+            from = st.shown ? st.p : 0;
+            reveal();
+            layer().classList.add("drawer-moving");
+          }
+          if (from === null) return;
+          const w = width() || 300;
+          apply(Math.max(0, from + (mx * dir) / w));
+          if (last) {
+            const f = from;
+            from = null;
+            // Bez ruchu (np. dotknięcie po warstwie) – zostaje, jak było.
+            if (Math.abs(mx) < 4) { go(f >= 0.5 ? 1 : 0); return; }
+            release(vx * dx);
+          }
+        };
+        const config = { axis: "x", filterTaps: true, threshold: 10, pointer: { capture: false } };
+        new DragGesture(body, handler, config);
+      }
+
+      return {
+        open: () => go(1),
+        close: () => go(0),
+        isOpen: () => st.target === 1,
+      };
+    }
+
+    return { modern, swipesOn, reduced, vibrate, swipe, flick, edge, drag, pinch, drawer, cancelHold, swallow, EDGE };
+  })();
+
+  // ---------------------------------------------------------------- bajty plików do programu
+  /** Treść wywołania z zawartością pliku (`invoke(cmd, await fileBody(blob), …)`). Na komputerze surowe
+   *  bajty; na Androidzie IPC idzie jako JSON i `Uint8Array` stawał się obiektem „indeks → bajt”
+   *  (~10 bajtów na bajt pliku) – tam base64 z natywnego `FileReader` (program: `invoke_bytes`). */
+  const ANDROID = /Android/i.test(navigator.userAgent);
+  function fileBody(blob) {
+    if (!ANDROID) return blob.arrayBuffer().then((b) => new Uint8Array(b));
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => {
+        const url = String(r.result);
+        resolve({ b64: url.slice(url.indexOf(",") + 1) });
+      };
+      r.onerror = () => reject(r.error || new Error("read"));
+      r.readAsDataURL(blob);
+    });
+  }
+
+  // ---------------------------------------------------------------- paczki dodatków
+  /** Wybór pliku .hjk i otwarcie instalatora (bajty pliku w treści wywołania). */
+  function pickPackage() {
+    // Android nie zna typu pliku .hjk – tam wybór dowolnego pliku (paczkę i tak sprawdza rdzeń).
+    const android = /Android/i.test(navigator.userAgent);
+    const input = h("input", { type: "file", accept: android ? null : ".hjk", hidden: true });
+    input.addEventListener("change", async () => {
+      const file = input.files && input.files[0];
+      input.remove();
+      if (!file) return;
+      if (file.size > 32 * 1024 * 1024) return notice("Paczka jest za duża (najwięcej 32 MiB)");
+      try {
+        await window.__TAURI__.core.invoke("addon_open_bytes", await fileBody(file),
+          { headers: { "x-file-name": encodeURIComponent(file.name) } });
+      } catch (e) {
+        notice(e);
+      }
+    });
+    document.body.append(input);
+    input.click();
+  }
+
+  // ---------------------------------------------------------------- awatary
+  // Przypisanie „adres → skrót” z programu i obrazki (adresy data:) w pamięci okna; zmiana –
+  // zdarzenie „avatars-changed”, po którym okna odświeżają swoje awatary (onAvatars).
+  const avatars = { map: null, images: new Map(), loading: null, subs: new Set() };
+
+  function loadAvatars() {
+    if (!avatars.loading) {
+      avatars.loading = invoke("avatars_map")
+        .then((m) => { avatars.map = m || {}; })
+        .catch(() => { avatars.map = {}; });
+    }
+    return avatars.loading;
+  }
+
+  /** Awatar adresu `jid` jako element z obrazkiem w tle; bez awatara – klasa „empty” (znak skórki). */
+  function avatarNode(jid, cls) {
+    const el = h("span", { class: `${cls || ""} avatar-img empty`.trim(), "aria-hidden": "true" });
+    fillAvatar(el, jid);
+    return el;
+  }
+
+  async function fillAvatar(el, jid) {
+    el.dataset.avatarJid = jid || "";
+    await loadAvatars();
+    if (el.dataset.avatarJid !== (jid || "")) return; // w międzyczasie inny adres
+    const hash = avatars.map[jid] || null;
+    if (!hash) {
+      el.classList.add("empty");
+      el.style.backgroundImage = "";
+      return;
+    }
+    let url = avatars.images.get(hash);
+    if (!url) {
+      url = await invoke("avatar_image", { hash }).catch(() => null);
+      if (url) avatars.images.set(hash, url);
+    }
+    el.classList.toggle("empty", !url);
+    el.style.backgroundImage = url ? `url("${url}")` : "";
+  }
+
+  function onAvatars(f) { avatars.subs.add(f); }
+
+  listen("avatars-changed", () => {
+    avatars.loading = null;
+    // Elementy z awatarem (data-avatar-jid) odświeżane same; onAvatars – dla okien, które chcą więcej.
+    loadAvatars().then(() => {
+      document.querySelectorAll("[data-avatar-jid]").forEach((el) => fillAvatar(el, el.dataset.avatarJid));
+      avatars.subs.forEach((f) => f());
+    });
+  });
+
+  // ------------------------------------------------------------------ sieci z wtyczek (np. GG)
+  // Kontakt sieci z wtyczki ma adres `identyfikator@domena`, gdzie domena sieci nie ma kropki
+  // (np. `777@gg`). Kropka stanu takiego kontaktu dostaje atrybut data-net, a arkusz sieci –
+  // ikonę stanu tej sieci z paczki wtyczki (rdzeń sprawdził obrazki; tu jeszcze raz nazwa i adres,
+  // bo trafiają do tekstu arkusza). Arkusz sieci jest ostatni – wygrywa z ikonami skórki.
+  const NET_DOMAIN = /^[a-z0-9-]{1,32}$/;
+  const NET_STATE = /^[a-z_]{1,24}$/;
+  let protocols = [];
+  let netSheet = null;
+  /** Domena sieci z wtyczki dla adresu (bez kropki) albo "" – adres Jabber. */
+  function netOf(jid) {
+    const bare = String(jid || "").split("/")[0];
+    const at = bare.lastIndexOf("@");
+    const domain = at >= 0 ? bare.slice(at + 1) : "";
+    return NET_DOMAIN.test(domain) ? domain : "";
+  }
+  /** Opis sieci z wtyczki (z `protocol_list`) dla adresu albo null. */
+  function protocolOf(jid) {
+    const d = netOf(jid);
+    return (d && protocols.find((p) => p.domain === d)) || null;
+  }
+  /** Login konta sieci z wtyczki: część przed ostatnim „@”, „\\40” → „@” (login jak e-mail). */
+  function accountLogin(jid) {
+    const bare = String(jid || "").split("/")[0];
+    const at = bare.lastIndexOf("@");
+    return (at >= 0 ? bare.slice(0, at) : bare).replace(/\\40/g, "@");
+  }
+  /**
+   * Nazwa konta do pokazania na listach: konto sieci z wtyczki – „<sieć> <login>” (np. „Discord ola@example.org”
+   * zamiast `ola\\40example.org@discord`), Jabber – adres.
+   */
+  function accountName(jid) {
+    const p = protocolOf(jid);
+    return p ? `${p.name} ${accountLogin(jid)}` : accountShort(jid);
+  }
+  /** Adres konta do pokazania bez opisu sieci: login z „@” (`ola\\40example.org@discord` → `ola@example.org`), inaczej adres. */
+  function accountShort(jid) {
+    const s = String(jid || "");
+    return s.split("/")[0].includes("\\40") ? accountLogin(s) : s;
+  }
+  /** Sieć z wtyczki konferencji `…@rooms.<domena>` (API 3) albo null. */
+  function roomProtocolOf(jid) {
+    const bare = String(jid || "").split("/")[0];
+    const at = bare.lastIndexOf("@");
+    const domain = at >= 0 ? bare.slice(at + 1) : "";
+    return domain.startsWith("rooms.") ? protocolOf(`x@${domain.slice(6)}`) : null;
+  }
+  /** Sieć z wtyczki ma funkcję (`protocol.features`, API 3), np. „rooms”. */
+  const hasFeature = (p, f) => Boolean(p && (p.features || []).includes(f));
+  /** Kropka stanu kontaktu `jid` – z ikoną sieci, gdy to kontakt sieci z wtyczki. */
+  function stateDot(status, jid, attrs = {}) {
+    const net = netOf(jid);
+    return h("span", { ...attrs, class: "status-dot", dataset: net ? { status, net } : { status } });
+  }
+  async function loadProtocols() {
+    try {
+      protocols = await invoke("protocol_list");
+    } catch {
+      protocols = [];
+    }
+    const rules = [];
+    for (const p of protocols) {
+      if (!NET_DOMAIN.test(p.domain)) continue;
+      for (const [state, url] of Object.entries(p.icons || {})) {
+        if (!NET_STATE.test(state) || !ICON_URL.test(url)) continue;
+        rules.push(`.status-dot[data-net="${p.domain}"][data-status="${state}"] { background: url("${url}") `
+          + "center / contain no-repeat; border: 0; border-radius: 0; box-shadow: none; }");
+      }
+    }
+    if (!netSheet) {
+      netSheet = new CSSStyleSheet();
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, netSheet];
+    }
+    netSheet.replaceSync(rules.join("\n"));
+    return protocols;
+  }
+  const protocolsReady = loadProtocols();
+
+  /** Otwiera w przeglądarce stronę sieci z opisu wtyczki (`register`, `password`, `account`). */
+  function protocolLink(p, kind) {
+    invoke("protocol_link_open", { id: p.id, kind }).catch(notice);
+  }
+
+  /** Odnośniki do stron sieci w oknach konta (tylko strony, które wtyczka podała). */
+  function protocolLinkFields(p, kinds) {
+    const labels = { register: `Załóż nowe konto ${p.name}…`, password: "Nie pamiętam hasła…",
+      account: "Moje konto na stronie sieci…" };
+    return kinds.filter((k) => (p.links || []).includes(k))
+      .map((k) => ({ type: "link", kind: k, label: labels[k], onclick: () => (k === "register" ? registerAccount(p) : protocolLink(p, k)) }));
+  }
+
+  /** Rejestracja w sieci z wtyczki (wzór: okno rejestracji wtyczki sieci GG). Konto zakłada się na
+   *  stronie sieci (dane i potwierdzenie telefonem – nie da się tego zrobić w programie); potem
+   *  numer i hasło trafiają do Hejki. Zwraca identyfikator dodanego konta albo null. */
+  async function registerAccount(p) {
+    let id = null;
+    // „Numer GG” → „numer GG” (tylko pierwsza litera – skróty w etykiecie zostają).
+    const what = p.login.label.charAt(0).toLowerCase() + p.login.label.slice(1);
+    const v = await ask({
+      title: `Rejestracja w sieci ${p.name}`,
+      text: [
+        `1. Otwórz stronę rejestracji ${p.name} – zakładasz tam konto i potwierdzasz je zgodnie ze wskazówkami sieci.`,
+        `2. Wpisz poniżej otrzymany ${what} i hasło – Hejka doda konto.`,
+      ],
+      fields: [
+        { type: "link", label: `Otwórz stronę rejestracji ${p.name}`, onclick: () => protocolLink(p, "register") },
+        { name: "jid", label: `Nowy ${what}`, max: p.login.max },
+        { name: "password", label: "Hasło", type: "password", max: 1024 },
+        { name: "auto_connect", label: "Łącz przy starcie", type: "checkbox", value: true },
+      ],
+      ok: "Dodaj konto",
+      validate: async (f) => {
+        if (!f.password) return "Podaj hasło";
+        try {
+          id = await invoke("account_add", { account: { jid: f.jid, protocol: p.id, auto_connect: f.auto_connect },
+            password: f.password });
+          if (f.auto_connect) invoke("account_connect", { id, online: true }).catch(notice);
+          return null;
+        } catch (e) {
+          return e;
+        }
+      },
+    });
+    return v ? id : null;
+  }
+  listen("plugins-changed", loadProtocols);
+  listen("addons-changed", loadProtocols);
+
+  return { setNoticeSink, noticeBar, openEvent, moreButton, moreFire, onBack, touch, sheet, closeSheet, refreshIcons, setFrameIcon, invoke, listen, $, h, pickPackage, fileBody, STATES, stateName, CHAT_STATES, notice, ask, askForm, focusField, confirm, popup, closePopups, back, time,
+    smartDate, emoticons, withEmoticons, emoticonNode, skinReady, fragment, hasTemplate, onTemplates, defineSkeleton,
+    avatarNode, fillAvatar, onAvatars, netOf, protocolOf, accountLogin, accountName, accountShort, roomProtocolOf, hasFeature, stateDot, loadProtocols, protocolsReady,
+    protocolLink, protocolLinkFields, registerAccount,
+    protocols: () => protocols };
+})();
+// Systemowe Wstecz w widoku (Android): okno główne woła Wstecz ramki (views.js), żeby najpierw zamknąć jej arkusz,
+// podmenu albo okno pytania.
+HejkaView.onBack(() => Hejka.back());

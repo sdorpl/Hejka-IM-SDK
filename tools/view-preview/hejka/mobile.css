@@ -1,0 +1,307 @@
+/* Układ telefonu (etap 12d R0, mobile.js): komponenty K0 pasek widoku, K1 poziomy, K2 lista, K3 akcja główna,
+   K5 arkusz pytania, K10 krótki komunikat. Tylko nowy interfejs telefonu (`html.touch-modern`); poza nim korzeń
+   `.m-root` jest ukryty, a okno ma dotychczasowy układ. Zmienne skórki `--hk-m-*` (skin-contract.json) mają
+   wartości domyślne w regułach – skórka może je nadpisać. */
+
+.m-root { display: none; }
+html.touch-modern .m-root { display: flex; flex-direction: column; flex: 1; min-height: 0; height: 100%; }
+/* Okno z układem mobilnym: pod `touch-modern` znika układ komputerowy, zostają warstwy (arkusze, pytania,
+   menu, komunikaty). */
+html.touch-modern body.m-built { padding: 0; gap: 0; }
+html.touch-modern body.m-built > :not(.m-root, .m-layer, .sheet-layer, .undo-bar, dialog, .popup, .tooltip, #notices, script) {
+  display: none !important; }
+
+/* K0 – pasek widoku: „‹”, tytuł (albo pole szukania), do dwóch akcji ikonowych i „⋮”. */
+.m-bar { flex: none; display: flex; align-items: center; gap: 2px; min-height: 56px; padding: 0 4px 0 2px;
+  background: var(--hk-m-bar-bg, linear-gradient(var(--hk-menubar-top), var(--hk-menubar-bot)));
+  border-bottom: 1px solid var(--hk-card-border); }
+.m-bar-back, .m-bar-action { flex: none; display: inline-flex; align-items: center; justify-content: center;
+  min-width: var(--hk-m-touch, 48px); min-height: var(--hk-m-touch, 48px); margin: 0; padding: 0; border: 0;
+  border-radius: 50%; background: none; color: var(--hk-accent); font-size: 22px; line-height: 1; }
+.m-bar-back { font-size: 30px; }
+.m-bar-action[data-icon]::before { width: 22px; height: 22px; margin: 0; }
+.m-bar-title { flex: 1; min-width: 0; margin: 0 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: 18px; font-weight: bold; color: var(--hk-accent); }
+.m-bar-search { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; font-size: 16px; color: var(--hk-fg);
+  background: var(--hk-bg-deep); border: 1px solid var(--hk-card-border); border-radius: 20px; user-select: text; }
+.m-bar-tools { flex: none; display: flex; }
+html.touch-modern[data-hk-low] .m-bar { min-height: 44px; }
+
+/* K1 – poziomy widoku: jeden widoczny, przewijany; przejście jak przy przesunięciu widoków. */
+.m-levels { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
+.m-level { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto;
+  overscroll-behavior: contain; }
+
+/* K2 – lista: wiersze 56–72 px (ikona albo awatar, tytuł, podtytuł, przełącznik, „⋮”, „›”). */
+.m-list { flex: none; margin: 0; padding: 4px 0; list-style: none; }
+.m-row { display: flex; align-items: center; gap: 14px; box-sizing: border-box;
+  min-height: var(--hk-m-row-height, 56px); max-height: 72px; padding: 6px 4px 6px 16px; cursor: default;
+  border-bottom: 1px solid var(--hk-line); }
+.m-row.touch-press, .m-row:active { background: var(--hk-row-hover); }
+.m-row:focus-visible { outline: 2px solid var(--hk-accent-muted); outline-offset: -2px; }
+.m-row-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+  border-radius: 50%; background: var(--hk-avatar-bg); color: var(--hk-avatar-fg); }
+.m-row-icon[data-icon]::before { width: 22px; height: 22px; margin: 0; }
+.m-row-avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; }
+.m-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.m-row-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 16px; color: var(--hk-fg); }
+.m-row-sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; color: var(--hk-muted); }
+.m-row-end { flex: none; display: flex; align-items: center; }
+.m-row-more { min-width: var(--hk-m-touch, 48px); min-height: var(--hk-m-touch, 48px); margin: 0; padding: 0; border: 0;
+  border-radius: 50%; background: none; color: var(--hk-muted); font-size: 22px; }
+.m-row-chevron { padding: 0 12px 0 4px; font-size: 22px; color: var(--hk-dim); }
+.m-switch { width: 44px; height: 26px; margin: 0 12px 0 4px; accent-color: var(--hk-accent); }
+.m-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 48px 24px;
+  text-align: center; font-size: 15px; color: var(--hk-dim); }
+.m-empty p { margin: 0; }
+.m-empty-action { min-height: var(--hk-m-touch, 48px); padding: 0 20px; font-size: 15px; border-radius: 10px; }
+
+/* K3 – akcja główna: przycisk pełnej szerokości przyklejony do dołu poziomu albo pływający „+”. */
+.m-primary-box { flex: none; position: sticky; bottom: 0; margin-top: auto;
+  padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--hk-bg); }
+html.touch-modern .m-primary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+  min-height: var(--hk-m-touch, 48px); margin: 0; font-size: 16px; font-weight: bold; border-radius: 12px;
+  color: var(--hk-m-primary-fg, var(--hk-bg-deep)); background: var(--hk-m-primary-bg, var(--hk-accent));
+  border-color: var(--hk-m-primary-bg, var(--hk-accent)); }
+html.touch-modern .m-primary[data-icon]::before { width: 20px; height: 20px; margin: 0; }
+.m-fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 20;
+  width: 56px; height: 56px; padding: 0; border: 0; border-radius: 16px; font-size: 28px;
+  color: var(--hk-m-primary-fg, var(--hk-bg-deep)); background: var(--hk-m-primary-bg, var(--hk-accent));
+  box-shadow: 0 4px 12px var(--hk-shadow); }
+
+/* K5 – arkusz pytania (`Hejka.sheet`, formularz z `Hejka.askForm`). */
+.m-ask form { display: flex; flex-direction: column; padding: 0 16px calc(8px + env(safe-area-inset-bottom)); }
+.m-ask h1 { margin: 0 0 12px; font-size: 18px; color: var(--hk-accent); }
+.m-ask .text { margin: 0 0 10px; font-size: 15px; color: var(--hk-muted); overflow-wrap: anywhere; }
+.m-ask label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; font-size: 14px; color: var(--hk-muted); }
+.m-ask label.check { flex-direction: row; align-items: center; gap: 10px; min-height: var(--hk-m-touch, 48px);
+  margin-bottom: 4px; color: var(--hk-fg); }
+.m-ask label.check input { width: 22px; height: 22px; margin: 0; accent-color: var(--hk-accent); }
+.m-ask :is(input:not([type=checkbox]), textarea, select) { min-height: var(--hk-m-touch, 48px); padding: 8px 12px;
+  font: inherit; font-size: 16px; color: var(--hk-fg); background: var(--hk-bg-deep);
+  border: 1px solid var(--hk-card-border); border-radius: 10px; user-select: text; }
+.m-ask textarea { min-height: 96px; resize: none; }
+.m-ask :is(input, textarea, select):focus { outline: 2px solid var(--hk-accent-muted); outline-offset: -1px; }
+.m-ask .error { margin: 0 0 6px; }
+.m-ask .error:empty { min-height: 0; }
+/* OK po prawej (ostatni), Anuluj obok – dwa przyciski 48 px na całą szerokość. */
+.m-ask .buttons { display: flex; flex-direction: row-reverse; gap: 8px; margin-top: 8px; }
+.m-ask .buttons .button { flex: 1 1 0; min-width: 0; min-height: var(--hk-m-touch, 48px); margin: 0; font-size: 15px;
+  border-radius: 10px; }
+.m-ask .buttons .button[type=submit] { font-weight: bold; color: var(--hk-m-primary-fg, var(--hk-bg-deep));
+  background: var(--hk-m-primary-bg, var(--hk-accent)); border-color: var(--hk-m-primary-bg, var(--hk-accent)); }
+.m-ask .link-button { min-height: 44px; align-self: flex-start; }
+.ask-choices { display: flex; flex-direction: column; margin-bottom: 12px; }
+.ask-choices-label { margin-bottom: 4px; font-size: 14px; color: var(--hk-muted); }
+.ask-choice { min-height: var(--hk-m-touch, 48px); padding: 6px 12px; overflow: hidden; white-space: nowrap;
+  text-overflow: ellipsis; text-align: left; font: inherit; font-size: 15px; color: var(--hk-fg); background: none;
+  border: 0; border-bottom: 1px solid var(--hk-line); }
+.ask-choice:active { background: var(--hk-row-hover); }
+/* Okno pytania na komputerze (wybory w `Hejka.ask`): zwykłe pozycje listy. */
+dialog .ask-choices { max-height: 140px; overflow-y: auto; }
+dialog .ask-choice { min-height: 0; padding: 2px 6px; font-size: inherit; }
+
+/* K10 – krótki komunikat (pasek „Cofnij”) w oknie z układem mobilnym: bez dolnego paska widoków pod spodem,
+   pod arkuszami (arkusz otwarty po komunikacie go przykrywa). */
+body.m-built > .m-snack { z-index: 45; bottom: calc(12px + env(safe-area-inset-bottom)); }
+/* Nad akcją główną (K3) bieżącego poziomu – komunikat jej nie zasłania. */
+body.m-built:has(.m-level:not([hidden]) .m-primary-box) > .m-snack { bottom: calc(80px + env(safe-area-inset-bottom)); }
+
+/* ------------------------------------------------------------ etap 12d R1 */
+/* K2 – wiersz wyłączony (np. forma doręczenia, której konto nie przyjmuje). */
+.m-row-disabled { opacity: 0.45; }
+.m-row-disabled:active { background: none; }
+/* Nagłówek sekcji listy. */
+.m-section { margin: 0; padding: 14px 16px 4px; font-size: 13px; font-weight: bold; text-transform: uppercase;
+  letter-spacing: 0.04em; color: var(--hk-m-section-fg, var(--hk-accent)); }
+.m-section[hidden], .m-list[hidden] { display: none; }
+
+/* Warstwa na cały ekran (formularz K4, wybór kontaktu K6): nad widokami okna głównego, pod arkuszami. */
+.m-layer { position: fixed; inset: 0; z-index: 44; display: flex; flex-direction: column; background: var(--hk-bg);
+  padding-top: env(safe-area-inset-top); }
+.m-layer-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding-bottom: env(safe-area-inset-bottom); }
+/* Akcja paska z napisem (np. „Dodaj”, „Zapisz”) zamiast ikony. */
+.m-bar-action.m-bar-text { min-width: 0; padding: 0 14px; border-radius: 20px; font-size: 15px; font-weight: bold; }
+
+/* K4 – formularz na cały ekran: etykieta nad polem, pola 48 px na całą szerokość. Wspólne dla formularza
+   z `Hejka.m.form` (askForm), kreatora konta i okna wtyczki. */
+.m-form form { display: flex; flex-direction: column; padding: 12px 16px; }
+.m-form form > h1, .m-form .buttons { display: none; }
+.m-form .text { margin: 0 0 12px; font-size: 15px; color: var(--hk-muted); overflow-wrap: anywhere; }
+.m-form .error { margin: 0 0 8px; }
+.m-form .error:empty { display: none; }
+:is(.m-form, .m-wizard, .m-root .plugin-content) :is(label, label.field) { display: flex; flex-direction: column; gap: 4px;
+  margin: 0 0 14px; font-size: 14px; color: var(--hk-muted); }
+:is(.m-form, .m-wizard, .m-root .plugin-content) label.check { flex-direction: row; align-items: center; gap: 10px;
+  min-height: var(--hk-m-touch, 48px); margin-bottom: 6px; color: var(--hk-fg); }
+:is(.m-form, .m-wizard, .m-root .plugin-content) label.check input { flex: none; width: 22px; height: 22px; margin: 0;
+  accent-color: var(--hk-accent); }
+html.touch-modern :is(.m-form, .m-wizard, .m-root .plugin-content) :is(input:not([type=checkbox], [type=radio], [type=range], [type=hidden]), textarea, select) {
+  box-sizing: border-box; width: 100%; min-height: var(--hk-m-touch, 48px); padding: 8px 12px; font: inherit; font-size: 16px;
+  color: var(--hk-fg); background: var(--hk-bg-deep); border: 1px solid var(--hk-card-border); border-radius: 10px;
+  user-select: text; }
+html.touch-modern :is(.m-form, .m-wizard, .m-root .plugin-content) textarea { min-height: 96px; resize: none; }
+html.touch-modern :is(.m-form, .m-wizard, .m-root .plugin-content) :is(input, textarea, select):focus {
+  outline: 2px solid var(--hk-accent-muted); outline-offset: -1px; }
+.m-form .ask-choices { margin-bottom: 14px; border: 1px solid var(--hk-line); border-radius: 10px; overflow: hidden; }
+.m-form .ask-choices-label { padding: 8px 12px 4px; }
+
+/* K6 – wybór kontaktu: pole „Szukaj albo wpisz adres”, konta jako żetony, wpisany adres, sekcje listy. */
+.m-pick-head { position: sticky; top: 0; z-index: 1; display: flex; flex-direction: column; gap: 8px;
+  padding: 10px 16px 8px; background: var(--hk-bg); border-bottom: 1px solid var(--hk-line); }
+.m-pick-note { margin: 0; font-size: 14px; color: var(--hk-muted); overflow-wrap: anywhere; }
+.m-pick-field { box-sizing: border-box; width: 100%; min-height: var(--hk-m-touch, 48px); padding: 0 14px; font: inherit;
+  font-size: 16px; color: var(--hk-fg); background: var(--hk-bg-deep); border: 1px solid var(--hk-card-border);
+  border-radius: 24px; user-select: text; }
+.m-pick-field:focus { outline: 2px solid var(--hk-accent-muted); outline-offset: -1px; }
+.m-pick-error { margin: 0; }
+.m-pick-error:empty { display: none; }
+.m-pick-typed[hidden] { display: none; }
+.m-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.m-chip { flex: none; min-height: 36px; padding: 0 14px; font: inherit; font-size: 14px; white-space: nowrap;
+  color: var(--hk-fg); background: none; border: 1px solid var(--hk-card-border); border-radius: 18px; }
+.m-chip[aria-checked="true"] { color: var(--hk-m-primary-fg, var(--hk-bg-deep)); background: var(--hk-m-primary-bg, var(--hk-accent));
+  border-color: var(--hk-m-primary-bg, var(--hk-accent)); }
+
+/* K8 – kreator krokowy (kreator konta, rejestracja na serwerze): okno na cały ekran, pasek z „‹” i tytułem
+   kroku, pasek postępu, treść przewijana, „Dalej” u dołu na całą szerokość. */
+html.touch-modern dialog.m-wizard { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0;
+  padding: env(safe-area-inset-top) 0 0; border: 0; border-radius: 0; box-shadow: none; animation: none; }
+html.touch-modern dialog.m-wizard::before { display: none; }
+html.touch-modern dialog.m-wizard > form { display: flex; flex-direction: column; min-height: 100%; }
+html.touch-modern dialog.m-wizard .m-bar { position: sticky; top: 0; z-index: 2; }
+html.touch-modern dialog.m-wizard .m-bar-title { font-size: 18px; }
+.m-progress { flex: none; height: 4px; background: var(--hk-line); }
+.m-progress-fill { display: block; height: 100%; width: 0; background: var(--hk-m-primary-bg, var(--hk-accent));
+  transition: width 0.2s ease-out; }
+html.touch-modern dialog.m-wizard form > :not(.m-bar, .m-progress, .buttons) { margin-left: 16px; margin-right: 16px; }
+html.touch-modern dialog.m-wizard form > .text, dialog.m-wizard form > .form { margin-top: 12px; font-size: 15px; }
+html.touch-modern dialog.m-wizard .m-wiz-nav { display: none !important; }
+html.touch-modern dialog.m-wizard .buttons { position: sticky; bottom: 0; margin: auto 0 0; padding: 8px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--hk-card); }
+html.touch-modern dialog.m-wizard .buttons :is(.button[type=submit], .button.default) { font-weight: bold; font-size: 16px;
+  min-height: var(--hk-m-touch, 48px); border-radius: 12px; color: var(--hk-m-primary-fg, var(--hk-bg-deep));
+  background: var(--hk-m-primary-bg, var(--hk-accent)); border-color: var(--hk-m-primary-bg, var(--hk-accent)); }
+html.touch-modern dialog.m-wizard .choice { min-height: 72px; }
+html.touch-modern dialog.m-wizard .server-list { max-height: none; }
+html.touch-modern dialog.m-wizard .pass { display: flex; gap: 6px; }
+html.touch-modern dialog.m-wizard .pass input { flex: 1; min-width: 0; }
+html.touch-modern dialog.m-wizard .eye { width: var(--hk-m-touch, 48px); border-radius: 10px; }
+html.touch-modern dialog.m-wizard details.advanced > summary { min-height: var(--hk-m-touch, 48px); display: flex;
+  align-items: center; color: var(--hk-accent); }
+
+/* Forma doręczenia (delivery.js): podgląd na górze, plik z „◀ ▶”, formy jako wiersze. */
+.m-root #delivery-warn { margin: 8px 16px 0; }
+.m-root #delivery-preview { flex: none; display: flex; justify-content: center; max-height: 40vh; padding: 12px 16px 0; }
+.m-root #delivery-preview img { max-width: 100%; max-height: 40vh; object-fit: contain; border-radius: 10px; }
+.m-root #delivery-preview img:not([src]) { display: none; }
+.m-root #delivery-file { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 8px 6px 16px; border-top: 0; }
+.m-root #delivery-file .delivery-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.m-root #delivery-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 16px; color: var(--hk-fg); }
+.m-root #delivery-info { font-size: 13px; color: var(--hk-muted); }
+.m-root #delivery-file .button { min-width: var(--hk-m-touch, 48px); min-height: var(--hk-m-touch, 48px); margin: 0; border-radius: 50%; }
+.m-root #delivery-file .button[hidden] { display: none; }
+
+/* Okno wtyczki (plugin-dialog.js): źródło, treść jako formularz, przyciski u dołu – domyślny jak akcja główna. */
+.m-root #source { margin: 8px 16px 0; font-size: 13px; }
+.m-root .plugin-content { padding: 8px 16px; }
+.m-root .plugin-content .plugin-text { font-size: 15px; }
+.m-root .plugin-content .plugin-image { max-width: 100%; }
+.m-root .plugin-content #fields { margin: 0; padding: 0; border: 0; background: none; }
+.m-root .plugin-content { overflow: visible; }
+.m-root .plugin-content .symbols .symbol { min-height: var(--hk-m-touch, 48px); }
+.m-root .m-actions { position: sticky; bottom: 0; margin-top: auto; display: flex; flex-direction: column-reverse; gap: 8px;
+  padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--hk-bg); border: 0; }
+html.touch-modern .m-root .m-actions .button { width: 100%; min-height: var(--hk-m-touch, 48px); margin: 0; font-size: 15px;
+  border-radius: 12px; }
+html.touch-modern .m-root .m-actions .button:is([data-button=ok], [data-button=yes], [data-button=accept]) {
+  font-weight: bold; color: var(--hk-m-primary-fg, var(--hk-bg-deep)); background: var(--hk-m-primary-bg, var(--hk-accent));
+  border-color: var(--hk-m-primary-bg, var(--hk-accent)); }
+/* Krok bez „Dalej” (wybór rodzaju konta) – bez pustego pasa u dołu. */
+html.touch-modern dialog.m-wizard .buttons:not(:has(> :not([hidden], .m-wiz-nav))) { display: none; }
+
+/* ------------------------------------------------------------ etap 12d R2 */
+/* K2 – wiersz z błędem (dodatek z błędem, transfer przerwany, źródło z błędem): podtytuł w kolorze błędu. */
+.m-row-error .m-row-sub { color: var(--hk-error); }
+/* K2 – pasek postępu pod podtytułem (transfery). */
+.m-row-progress { width: 100%; height: 4px; margin-top: 4px; accent-color: var(--hk-accent); }
+.m-row:has(.m-row-progress) { max-height: none; }
+
+/* K7 – lista przestawiana: uchwyt „≡” (przeciąganie palcem), wiersz przeciągany nad pozostałymi. */
+.m-handle { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px;
+  min-height: var(--hk-m-touch, 48px); margin-left: -12px; font-size: 22px; color: var(--hk-dim); cursor: grab; }
+.m-reorder-row { position: relative; background: var(--hk-bg); transition: transform 0.12s ease-out; }
+.m-reorder-row.m-dragging { z-index: 2; transition: none; background: var(--hk-row-hover);
+  box-shadow: 0 4px 12px var(--hk-shadow); }
+@media (prefers-reduced-motion: reduce) { .m-reorder-row { transition: none; } }
+
+/* Dodatki – strona dodatku na poziomie widoku (ten sam `#details` co na komputerze, bez ramki i limitu). */
+html.touch-modern .m-level > #details { flex: none; max-height: none; overflow: visible; margin: 0; padding: 12px 16px 24px;
+  background: none; border: 0; white-space: normal; display: flex; flex-direction: column; gap: 10px; font-size: 15px; }
+html.touch-modern .m-level > #details .title { font-size: 18px; color: var(--hk-accent); }
+html.touch-modern .m-level > #details .facts dd { word-break: break-word; }
+html.touch-modern .m-level > #details .desc { white-space: pre-wrap; }
+html.touch-modern .m-level > #details .row { min-height: var(--hk-m-touch, 48px); }
+html.touch-modern .m-level > #details .row.field { flex-direction: column; align-items: stretch; }
+html.touch-modern .m-level > #details .row.field input { width: auto; min-height: var(--hk-m-touch, 48px); font-size: 16px; }
+html.touch-modern .m-level > #details .button.action { align-self: stretch; min-height: var(--hk-m-touch, 48px); text-align: center; }
+html.touch-modern .m-level > #details details.more summary { min-height: var(--hk-m-touch, 48px); display: flex; align-items: center; }
+html.touch-modern .m-level > #details label.check { min-height: var(--hk-m-touch, 48px); }
+html.touch-modern .m-level > #details label.check input { width: 22px; height: 22px; }
+
+/* Instalator dodatku – opis paczki na cały ekran, uprawnienia czytelnym pismem, przełącznik włączenia. */
+.m-install { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 8px; font-size: 15px; }
+.m-install > :not(.m-list, .m-section) { margin-left: 16px; margin-right: 16px; }
+/* R5: dotychczasowa treść okna narzędziowego pod paskiem widoku – w kolumnie, przyciski stopki zawijane. */
+.m-adopt { display: flex; flex-direction: column; gap: 8px; padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
+  min-height: 100%; box-sizing: border-box; }
+.m-adopt .split { flex-direction: column; }
+.m-adopt .split > .panel { width: auto !important; }
+.m-adopt footer, .m-adopt .toolbar, .m-adopt nav, .m-adopt header { flex-wrap: wrap; gap: 6px; }
+.m-adopt footer .button, .m-adopt .toolbar .button { min-height: 44px; }
+.m-adopt .view-close, .m-adopt #close, .m-adopt #cancel { display: none; }
+.m-install #head h1 { font-size: 20px; }
+.m-install #description { flex: none; min-height: 0; max-height: none; overflow: visible; }
+.m-install .warn { font-size: 13px; }
+.m-install .m-install-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: var(--hk-m-touch, 48px); font-size: 16px; color: var(--hk-fg); }
+.m-install .m-install-toggle input { order: 2; }
+.m-install .m-row { max-height: none; }
+.m-install .m-row-sub { white-space: normal; overflow-wrap: anywhere; }
+
+/* Sortowanie (okno główne) – warstwa z dwiema listami przestawianymi. */
+.m-sort .m-layer-body { display: flex; flex-direction: column; }
+/* K2 – wiersz z dłuższym tekstem zawijanym (np. błąd źródła powiadomień). */
+.m-row-wrap { max-height: none; }
+.m-row-wrap .m-row-title { white-space: normal; overflow-wrap: anywhere; }
+.m-install #facts { margin: 0 16px; }
+.m-install #facts dd { word-break: break-word; }
+/* Widok wtyczki (od 0.9.20): poziom 0 – lista działów w grupach (wiersze K2), poziom 1 – dział; pasek zapisu
+   nad paskiem systemu. */
+.view-m-level { padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); }
+.view-m-group { margin: 0; padding: 14px 4px 4px; font-size: 13px; font-weight: bold; text-transform: uppercase;
+  letter-spacing: 0.04em; color: var(--hk-m-section-fg, var(--hk-accent)); }
+.view-m-row { display: flex; align-items: center; gap: 14px; min-height: var(--hk-m-row-height, 56px); padding: 6px 4px;
+  border-bottom: 1px solid var(--hk-line); cursor: default; }
+.view-m-row:active { background: var(--hk-row-hover); }
+.view-m-row:focus-visible { outline: 2px solid var(--hk-accent-muted); outline-offset: -2px; }
+.view-m-row.danger .view-m-title { color: var(--hk-error); }
+.view-m-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+  border-radius: 50%; background: var(--hk-avatar-bg); color: var(--hk-avatar-fg); font-size: 18px; }
+.view-m-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 16px; }
+.view-m-level .view-savebar { bottom: calc(8px + env(safe-area-inset-bottom)); }
+.view-m-level .view-buttons .button.primary { flex: 1 1 100%; min-height: 48px; }
+.view-m-level .view-tabs { margin: -8px -12px 8px; }
+.m-root .plugin-view label.field.field-check { display: grid; min-height: 48px; }
+/* Zakładki podstrony widoku wtyczki – „chipy” przyklejone pod paskiem K0. */
+.view-m-level .view-subtabs { position: sticky; top: 0; z-index: 4; gap: 6px; margin: -8px -12px 10px; padding: 8px 12px;
+  background: var(--hk-card); }
+.view-m-level .view-subtabs button { min-height: 40px; padding: 0 14px; border: 1px solid var(--hk-card-border); border-radius: 20px; }
+.view-m-level .view-subtabs button.active { border-color: var(--hk-accent); background: var(--hk-accent-muted); }
+.m-root .plugin-view label.view-perm { flex-direction: row; align-items: center; gap: 12px; }
+/* „Chipy” podstrony i listy działów jak w Powiadomieniach (skórka standardowa). */
+.view-m-level .view-subtabs { background: var(--hk-bg); }
+.view-m-level .view-subtabs button { border-bottom: 1px solid var(--hk-card-border); border-radius: 20px; }
+.view-m-level .view-subtabs button.active { background: var(--hk-accent); border-color: var(--hk-accent); color: var(--hk-bg-deep); font-weight: bold; }
+.view-m-group { color: var(--hk-m-section-fg, var(--hk-muted)); }

@@ -1,0 +1,101 @@
+{
+ "view": "ustawienia",
+ "title": "Ustawienia dodatku",
+ "layout": "form",
+ "header": {
+  "title": "Przykładowa sieć",
+  "subtitle": "Wersja 1.0",
+  "image": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+ },
+ "blocks": [
+  {
+   "kind": "fields",
+   "inline": true,
+   "fields": [
+    {
+     "name": "q",
+     "label": "Serwer",
+     "width": "l",
+     "placeholder": "irc.example.org"
+    },
+    {
+     "name": "port",
+     "label": "Port",
+     "width": "s",
+     "number": {
+      "min": 1,
+      "max": 65535
+     },
+     "value": 6697
+    }
+   ]
+  },
+  {
+   "kind": "row",
+   "blocks": [
+    {
+     "kind": "card",
+     "title": "Powiadomienia",
+     "button": {
+      "id": "test",
+      "label": "Test"
+     },
+     "blocks": [
+      {
+       "kind": "fields",
+       "commit": "bar",
+       "fields": [
+        {
+         "name": "snd",
+         "label": "Dźwięk",
+         "check": true,
+         "value": "1"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "card",
+     "title": "Pamięć",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "12 MiB awatarów"
+      },
+      {
+       "kind": "buttons",
+       "buttons": [
+        {
+         "id": "clear",
+         "label": "Wyczyść",
+         "busy": "wait"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "divider"
+  },
+  {
+   "kind": "collapse",
+   "title": "Zaawansowane",
+   "blocks": [
+    {
+     "kind": "fields",
+     "commit": "bar",
+     "fields": [
+      {
+       "name": "ua",
+       "label": "Nazwa klienta",
+       "value": "Hejka"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

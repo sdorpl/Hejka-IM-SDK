@@ -1,0 +1,82 @@
+[
+ {
+  "view": "zapisane",
+  "title": "Zapisane wiadomości",
+  "layout": "master-detail",
+  "blocks": [
+   {
+    "kind": "list",
+    "id": "l",
+    "filter": "Szukaj",
+    "items": [
+     {
+      "id": "a",
+      "label": "Ala: zebranie o 10",
+      "description": "#ogólny, wczoraj",
+      "open": true,
+      "selected": false
+     },
+     {
+      "id": "b",
+      "label": "Kuba: link do nagrania",
+      "description": "#powtórki, 3 dni temu",
+      "open": true,
+      "selected": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "view": "zapisane",
+  "title": "Ala: zebranie o 10",
+  "layout": "master-detail",
+  "blocks": [
+   {
+    "kind": "list",
+    "id": "l",
+    "filter": "Szukaj",
+    "items": [
+     {
+      "id": "a",
+      "label": "Ala: zebranie o 10",
+      "description": "#ogólny, wczoraj",
+      "open": true,
+      "selected": true
+     },
+     {
+      "id": "b",
+      "label": "Kuba: link do nagrania",
+      "description": "#powtórki, 3 dni temu",
+      "open": true,
+      "selected": false
+     }
+    ]
+   }
+  ],
+  "detail": {
+   "title": "Ala",
+   "blocks": [
+    {
+     "kind": "text",
+     "text": "Pełna treść zapisanej wiadomości."
+    },
+    {
+     "kind": "buttons",
+     "buttons": [
+      {
+       "id": "go",
+       "label": "Pokaż w rozmowie",
+       "primary": true
+      },
+      {
+       "id": "del",
+       "label": "Usuń",
+       "danger": true
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

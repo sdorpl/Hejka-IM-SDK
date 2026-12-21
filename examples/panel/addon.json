@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "kind": "plugin",
+  "id": "panel",
+  "name": "Panel klubu",
+  "version": "1.0.0",
+  "author": "Hejka IM",
+  "license": "GPL-3.0",
+  "description": "Przykład „Panel administracji”: działy, role z podstroną uprawnień i pasek zapisu (program od 0.9.20). Klub istnieje tylko w danych wtyczki.",
+  "opens": { "panel": { "view": "panel", "window": { "mode": "own", "width": 820, "height": 560 } } },
+  "plugin": {
+    "api": 3,
+    "script": "plugin.js",
+    "permissions": ["storage", "ui.windows"],
+    "commands": [{ "id": "panel", "label": "Panel klubu…", "place": "program", "icon": "settings" }]
+  }
+}

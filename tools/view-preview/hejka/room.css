@@ -1,0 +1,62 @@
+/* Okna pokoi rozmów: dołączanie, tworzenie (ramka „Pokój rozmów”, pola, opcje, OK/Anuluj)
+   i konfiguracja (zakładki Ustawienia i Powiązania, „Zniszcz pokój”, OK/Anuluj). */
+
+body.room-window { display: flex; flex-direction: column; padding: 8px; gap: 6px; }
+.room-window fieldset { margin: 0; padding: 6px 8px 8px; border: 1px solid var(--hk-card-border); display: flex; flex-direction: column; gap: 4px; }
+.room-window legend { padding: 0 4px; color: var(--hk-muted); }
+.room-window label.field { display: flex; flex-direction: column; gap: 2px; }
+.room-window input[type=text], .room-window input[type=password], .room-window select, .room-window textarea {
+  font: inherit; color: var(--hk-fg); background: var(--hk-card); border: 1px solid var(--hk-card-border); padding: 2px 4px;
+}
+.room-window .check { display: flex; gap: 6px; align-items: center; }
+.room-window .row { display: flex; gap: 4px; }
+.room-window .row input { flex: 1; min-width: 0; }
+.room-window .grow { flex: 1; }
+.room-window footer { display: flex; justify-content: flex-end; gap: 6px; }
+.room-window footer .left { margin-right: auto; }
+
+/* Konfiguracja */
+#pages { display: flex; gap: 2px; }
+#pages button { padding: 3px 10px; border: 1px solid var(--hk-card-border); border-bottom: 0; background: var(--hk-bg); color: var(--hk-muted); }
+#pages button.active { background: var(--hk-card); color: var(--hk-fg); }
+.page { flex: 1; min-height: 0; overflow-y: auto; border: 1px solid var(--hk-card-border); background: var(--hk-card); padding: 6px 8px; }
+.page[hidden] { display: none; }
+#form { display: flex; flex-direction: column; gap: 6px; }
+#form .instructions, #form .fixed { color: var(--hk-muted); white-space: pre-wrap; }
+#form .desc { color: var(--hk-dim); font-size: 11px; }
+#form .required::after { content: " *"; color: var(--hk-error); }
+#form .wait { color: var(--hk-dim); }
+#affiliations { display: flex; gap: 8px; height: 100%; }
+#aff-list { flex: 1; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
+#aff-list li { padding: 1px 4px; }
+#aff-list li.head { color: var(--hk-muted); font-weight: bold; margin-top: 4px; }
+#aff-list li.picked { background: var(--hk-bg); }
+#affiliations .side { display: flex; flex-direction: column; gap: 6px; }
+
+/* Telefon (360 px): pola i przyciski ≥ 44 px, stopka zawijana i rozciągnięta, zakładki i wiersze listy do dotknięcia,
+   powiązania pokoju – lista nad przyciskami. Wspólne dla okien z `room-window` (pokoje, usługi, Ad-Hoc, certyfikat,
+   ulubione, import/eksport, rejestracja, wyszukiwanie, zadania). */
+html.mobile body.room-window { padding: 8px 10px; gap: 8px; }
+html.mobile .room-window input[type=text], html.mobile .room-window input[type=password], html.mobile .room-window input:not([type]),
+html.mobile .room-window input[type=search], html.mobile .room-window select { min-height: 44px; padding: 4px 8px; font-size: 15px; }
+html.mobile .room-window textarea { min-height: 88px; font-size: 15px; }
+html.mobile .room-window .check { min-height: 44px; }
+html.mobile .room-window .check input { width: 22px; height: 22px; }
+html.mobile .room-window .row { flex-wrap: wrap; }
+html.mobile .room-window footer { flex-wrap: wrap; }
+html.mobile .room-window footer .button, html.mobile .room-window footer button { flex: 1 1 auto; min-height: 44px; min-width: 96px; }
+html.mobile .room-window footer .left { margin-right: 0; }
+html.mobile .room-window .button { min-height: 44px; }
+html.mobile #pages, html.mobile .tabs { overflow-x: auto; scrollbar-width: none; }
+html.mobile #pages button, html.mobile .tabs button { flex: none; min-height: 44px; padding: 0 14px; }
+html.mobile .room-window .list li { min-height: 44px; display: flex; align-items: center; gap: 6px; padding-top: 4px; padding-bottom: 4px; }
+html.mobile .room-window .list li > .row-more { margin-left: auto; }
+html.mobile .room-window .list.options li { display: block; padding: 8px 10px; }
+html.mobile table.results td { padding: 12px 8px; }
+html.mobile #affiliations { flex-direction: column; height: auto; }
+html.mobile #affiliations .side { flex-direction: row; flex-wrap: wrap; }
+html.mobile #aff-list li { min-height: 40px; display: flex; align-items: center; }
+html.mobile .toolbar .button { min-height: 44px; min-width: 44px; }
+html.mobile .addr { flex-wrap: wrap; }
+html.mobile dl.props { grid-template-columns: minmax(0, 1fr); }
+html.mobile dl.props dd { margin-bottom: 4px; }

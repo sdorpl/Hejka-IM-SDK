@@ -1,0 +1,512 @@
+[
+ {
+  "view": "server",
+  "title": "Telewizja BTB – ustawienia serwera",
+  "blocks": [
+   {
+    "kind": "section",
+    "title": "Przegląd",
+    "group": "Ustawienia",
+    "icon": "⚙"
+   },
+   {
+    "kind": "fields",
+    "commit": "bar",
+    "fields": [
+     {
+      "name": "name",
+      "label": "Nazwa serwera",
+      "value": "Telewizja BTB",
+      "max": 100
+     },
+     {
+      "name": "desc",
+      "label": "Opis",
+      "value": "Serwer widzów kanału BTB",
+      "multiline": true
+     },
+     {
+      "name": "boost",
+      "label": "Pasek postępu wzmocnień",
+      "check": true,
+      "value": "1",
+      "description": "Pokazuje postęp wzmocnień serwera na liście kanałów."
+     }
+    ]
+   },
+   {
+    "kind": "text",
+    "style": "heading",
+    "text": "Powiadomienia"
+   },
+   {
+    "kind": "fields",
+    "fields": [
+     {
+      "name": "notify",
+      "label": "Domyślne powiadomienia",
+      "value": "mentions",
+      "send": true,
+      "options": [
+       {
+        "value": "all",
+        "label": "Wszystkie wiadomości"
+       },
+       {
+        "value": "mentions",
+        "label": "Tylko @wzmianki"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "section",
+    "title": "Role",
+    "group": "Ustawienia",
+    "icon": "🛡",
+    "badge": "5"
+   },
+   {
+    "kind": "text",
+    "text": "Role porządkują członków i nadają im uprawnienia."
+   },
+   {
+    "kind": "buttons",
+    "buttons": [
+     {
+      "id": "role-new",
+      "label": "Utwórz rolę",
+      "primary": true
+     }
+    ]
+   },
+   {
+    "kind": "list",
+    "id": "roles",
+    "filter": "Szukaj ról",
+    "reorder": true,
+    "empty": "Brak ról",
+    "items": [
+     {
+      "id": "admin",
+      "label": "Administrator",
+      "color": "#e91e63",
+      "badge": "2",
+      "open": true,
+      "menu": [
+       "Edytuj",
+       "Kopiuj identyfikator",
+       "Usuń"
+      ]
+     },
+     {
+      "id": "red",
+      "label": "Redakcja",
+      "color": "#3498db",
+      "badge": "7",
+      "open": true,
+      "selected": true,
+      "menu": [
+       "Edytuj",
+       "Usuń"
+      ]
+     },
+     {
+      "id": "mod",
+      "label": "Moderatorzy",
+      "color": "#2ecc71",
+      "badge": "4",
+      "open": true
+     },
+     {
+      "id": "vip",
+      "label": "Widzowie VIP",
+      "color": "#f1c40f",
+      "badge": "31",
+      "open": true
+     }
+    ]
+   },
+   {
+    "kind": "section",
+    "title": "Kanały",
+    "group": "Ustawienia",
+    "icon": "#"
+   },
+   {
+    "kind": "list",
+    "id": "channels",
+    "reorder": true,
+    "items": [
+     {
+      "id": "c-text",
+      "label": "Kanały tekstowe",
+      "header": true
+     },
+     {
+      "id": "ogolny",
+      "label": "ogólny",
+      "icon": "#",
+      "indent": 1,
+      "open": true
+     },
+     {
+      "id": "ogloszenia",
+      "label": "ogłoszenia",
+      "icon": "📢",
+      "indent": 1,
+      "open": true
+     },
+     {
+      "id": "c-voice",
+      "label": "Kanały głosowe",
+      "header": true
+     },
+     {
+      "id": "studio",
+      "label": "Studio",
+      "icon": "🔊",
+      "indent": 1,
+      "open": true
+     }
+    ]
+   },
+   {
+    "kind": "section",
+    "title": "AutoMod",
+    "group": "Moderacja",
+    "icon": "🤖",
+    "badge": "3"
+   },
+   {
+    "kind": "list",
+    "id": "rules",
+    "items": [
+     {
+      "id": "spam",
+      "label": "Blokuj spam",
+      "description": "Podejrzane odnośniki i powtórzenia",
+      "toggle": "1",
+      "open": true
+     },
+     {
+      "id": "words",
+      "label": "Zakazane słowa",
+      "description": "12 słów",
+      "toggle": "",
+      "open": true
+     },
+     {
+      "id": "mentions",
+      "label": "Masowe wzmianki",
+      "description": "Więcej niż 5 @ w wiadomości",
+      "toggle": "1",
+      "open": true
+     }
+    ]
+   },
+   {
+    "kind": "section",
+    "title": "Członkowie",
+    "group": "Zarządzanie użytkownikami",
+    "icon": "👥",
+    "badge": "1240"
+   },
+   {
+    "kind": "list",
+    "id": "members",
+    "filter": "Szukaj członków",
+    "items": [
+     {
+      "id": "m1",
+      "label": "Ola",
+      "description": "Redakcja, Moderatorzy",
+      "menu": [
+       "Role…",
+       "Pseudonim…",
+       "Wycisz czasowo…",
+       "Wyrzuć…",
+       "Zbanuj…"
+      ]
+     },
+     {
+      "id": "m2",
+      "label": "Kuba",
+      "description": "Widzowie VIP",
+      "menu": [
+       "Role…",
+       "Pseudonim…",
+       "Wycisz czasowo…",
+       "Wyrzuć…",
+       "Zbanuj…"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "section",
+    "title": "Usuń serwer",
+    "icon": "🗑",
+    "danger": true
+   },
+   {
+    "kind": "text",
+    "text": "Usunięcia serwera nie da się cofnąć."
+   },
+   {
+    "kind": "buttons",
+    "buttons": [
+     {
+      "id": "delete",
+      "label": "Usuń serwer",
+      "danger": true
+     }
+    ]
+   }
+  ],
+  "layout": "settings",
+  "header": {
+   "title": "Telewizja BTB",
+   "subtitle": "213 online · 1284 członków",
+   "image": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+  }
+ },
+ {
+  "view": "server",
+  "title": "Redakcja",
+  "back": "Role",
+  "tabs": [
+   {
+    "title": "Wygląd",
+    "blocks": [
+     {
+      "kind": "fields",
+      "commit": "bar",
+      "fields": [
+       {
+        "name": "name",
+        "label": "Nazwa roli",
+        "value": "Redakcja",
+        "max": 100
+       },
+       {
+        "name": "hoist",
+        "label": "Wyświetlaj członków roli osobno od członków online",
+        "check": true,
+        "value": "1"
+       },
+       {
+        "name": "mention",
+        "label": "Pozwól wszystkim wzmiankować tę rolę",
+        "check": true,
+        "value": ""
+       }
+      ]
+     },
+     {
+      "kind": "buttons",
+      "buttons": [
+       {
+        "id": "role-del",
+        "label": "Usuń rolę",
+        "danger": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "title": "Uprawnienia",
+    "blocks": [
+     {
+      "kind": "text",
+      "style": "dim",
+      "text": "Zmiany zapisują się od razu."
+     },
+     {
+      "kind": "perms",
+      "id": "perms",
+      "filter": "Szukaj uprawnień",
+      "groups": [
+       {
+        "title": "Ogólne uprawnienia serwera",
+        "items": [
+         {
+          "id": "view",
+          "label": "Wyświetlanie kanałów",
+          "description": "Członkowie z tą rolą widzą kanały (poza prywatnymi).",
+          "value": "1"
+         },
+         {
+          "id": "channels",
+          "label": "Zarządzanie kanałami",
+          "description": "Tworzenie, edycja i usuwanie kanałów.",
+          "value": ""
+         },
+         {
+          "id": "roles",
+          "label": "Zarządzanie rolami",
+          "description": "Tworzenie i edycja ról niższych od najwyższej roli tej osoby.",
+          "value": ""
+         },
+         {
+          "id": "audit",
+          "label": "Wyświetlanie dziennika zdarzeń",
+          "description": "",
+          "value": ""
+         }
+        ]
+       },
+       {
+        "title": "Członkostwo",
+        "items": [
+         {
+          "id": "invite",
+          "label": "Tworzenie zaproszeń",
+          "description": "",
+          "value": "1"
+         },
+         {
+          "id": "nick",
+          "label": "Zmiana własnego pseudonimu",
+          "description": "",
+          "value": "1"
+         },
+         {
+          "id": "kick",
+          "label": "Wyrzucanie członków",
+          "description": "",
+          "value": ""
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "title": "Członkowie (2)",
+    "blocks": [
+     {
+      "kind": "list",
+      "id": "role-members",
+      "items": [
+       {
+        "id": "m1",
+        "label": "Ola",
+        "menu": [
+         "Usuń z roli"
+        ]
+       },
+       {
+        "id": "m2",
+        "label": "Kuba",
+        "menu": [
+         "Usuń z roli"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "view": "server",
+  "title": "ogólny",
+  "back": "Kanały",
+  "tabs": [
+   {
+    "title": "Ogólne",
+    "blocks": [
+     {
+      "kind": "fields",
+      "commit": "bar",
+      "fields": [
+       {
+        "name": "name",
+        "label": "Nazwa kanału",
+        "value": "ogólny"
+       },
+       {
+        "name": "topic",
+        "label": "Temat",
+        "value": "",
+        "multiline": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "title": "Uprawnienia",
+    "blocks": [
+     {
+      "kind": "list",
+      "id": "who",
+      "items": [
+       {
+        "id": "all",
+        "label": "@everyone",
+        "selected": true
+       },
+       {
+        "id": "mod",
+        "label": "Moderacja",
+        "color": "#f1c40f"
+       }
+      ]
+     },
+     {
+      "kind": "perms",
+      "id": "over",
+      "mode": "tri",
+      "groups": [
+       {
+        "title": "Kanały tekstowe",
+        "items": [
+         {
+          "id": "send",
+          "label": "Wysyłanie wiadomości",
+          "description": "",
+          "value": "allow"
+         },
+         {
+          "id": "links",
+          "label": "Osadzanie linków",
+          "description": "",
+          "value": "inherit"
+         },
+         {
+          "id": "files",
+          "label": "Załączanie plików",
+          "description": "",
+          "value": "inherit"
+         },
+         {
+          "id": "manage",
+          "label": "Zarządzanie wiadomościami",
+          "description": "Usuwanie i przypinanie cudzych wiadomości.",
+          "value": "deny"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "title": "Zaproszenia",
+    "blocks": [
+     {
+      "kind": "list",
+      "id": "inv",
+      "empty": "Brak zaproszeń",
+      "items": []
+     }
+    ]
+   }
+  ]
+ }
+]
