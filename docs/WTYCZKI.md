@@ -1081,11 +1081,12 @@ wtyczki.
 | Akcja | Pola | Działanie |
 |---|---|---|
 | `view-open` | `view` (identyfikator: litery, cyfry, `_`, `-`, do 32), `title` (do 80), `blocks` (do 24; od 0.9.15 do 64) | otwiera widok albo podmienia treść widoku o tym `view` |
+| `view-patch` (od 0.9.20) | `view`, `blocks` – bloki z `id` | podmienia w otwartym widoku tylko bloki o tych `id` (także w zakładkach); reszta, przewinięcie i wpisany tekst zostają. Nieznane `id` – odmowa całej zmiany; zamknięty widok – pomijana |
 | `view-close` | `view` | zamyka widok |
 
 | Zdarzenie | Pola | Kiedy |
 |---|---|---|
-| `view-event` | `view`, `action` (przycisk) albo `block` i `item` (element listy, wiersz tabeli), od 0.9.15 albo `field` (pole z `send` zmienione w oknie), od 0.9.20 albo `action: "save"` (pasek zapisu), `block` + `item` + `value` (przełącznik w wierszu), `block` + `item` + `action` (numer pozycji menu „⋮”), `block` + `order` (nowa kolejność), `action: "back"` („‹” podstrony), `tab` (numer wybranej zakładki); `values` (pola widoku) | działanie użytkownika |
+| `view-event` | `view`, `action` (przycisk) albo `block` i `item` (element listy, wiersz tabeli), od 0.9.15 albo `field` (pole z `send` zmienione w oknie), od 0.9.20 albo `action: "save"` (pasek zapisu), `block` + `item` + `value` (przełącznik w wierszu), `block` + `item` + `action` (numer pozycji menu „⋮”), `block` + `order` (nowa kolejność), `action: "back"` („‹” podstrony), `tab` (numer wybranej zakładki), `file`/`remove` przy `field` albo `action` (plik użytkownika); `values` (pola widoku) | działanie użytkownika |
 | `view-closed` | `view` | użytkownik zamknął widok (zakładkę albo okno) |
 
 Bloki (`kind`):
@@ -1145,6 +1146,16 @@ programowi, który je zna – sprawdź `host.version`):
 - `table`: `rowMenu` (1–8 napisów) – wspólne menu „⋮” wierszy z `id`, zdarzenie jak menu elementu listy; `image`
   w wierszu-obiekcie – obrazek w pierwszej kolumnie (liczy się do obrazków widoku);
 - blok `notice` – ostrzeżenie: `tone` (`info`, `warn`, `error`), `text`, `buttons` (do 2, jak w `buttons`);
+- pole obrazka: `image` (`"round"`, `"banner"`, `"square"` – kształt podglądu), `value` – obecny obrazek w base64 albo
+  brak, `max_bytes` (do 4 MiB). „Wybierz plik…” wysyła od razu `view-event` z `field` i `file: { "name", "type",
+  "data" }` (base64; PNG, JPEG, GIF, WebP – typ po zawartości), „Usuń” – `field` i `remove: true`; pola nie ma
+  w `values`;
+- przycisk z `file: "image"` albo `"audio"` (OGG, MP3) i `max_bytes` – najpierw wybór pliku, potem `view-event`
+  z `action` i `file`;
+- `busy: "wait"` przy bloku – koło zamiast treści (np. do przyjścia listy), przy przycisku – po kliknięciu czeka
+  zablokowany, aż przyślesz `view-open` albo `view-patch` tego widoku (najwyżej 30 s);
+- każdy blok może mieć `id` (niepowtarzalne w widoku) – potrzebne do `view-patch`;
+- piąty widok nie jest odrzucany: zamyka się najstarszy, a wtyczka dostaje jego `view-closed`;
 - blok `person` – karta osoby: `name`, `image` (bez niego – sylwetka), `details` (do 12 par `["etykieta", "wartość"]`).
 
 ```json
