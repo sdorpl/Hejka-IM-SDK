@@ -686,6 +686,8 @@ pub enum Action {
     Field(String),
     /// Zakładka podstrony (od 0).
     Tab(usize),
+    /// Otwarty dział strony głównej (od 0, po blokach `section`).
+    Section(usize),
 }
 
 /// Zdarzenie `view-event`.
@@ -731,6 +733,8 @@ impl Event {
             Action::Field(field)
         } else if let Some(tab) = data["tab"].as_u64() {
             Action::Tab(usize::try_from(tab).ok()?)
+        } else if let Some(section) = data["section"].as_u64() {
+            Action::Section(usize::try_from(section).ok()?)
         } else {
             match text("action")?.as_str() {
                 "save" => Action::Save,
@@ -847,6 +851,7 @@ mod tests {
             Some(Action::Item { block, item })
         );
         assert_eq!(ev(json!({ "tab": 1 })), Some(Action::Tab(1)));
+        assert_eq!(ev(json!({ "section": 2 })), Some(Action::Section(2)));
         assert_eq!(ev(json!({})), None);
     }
 }

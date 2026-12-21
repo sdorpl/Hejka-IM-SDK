@@ -1101,7 +1101,7 @@ wtyczki.
 
 | Zdarzenie | Pola | Kiedy |
 |---|---|---|
-| `view-event` | `view`, `action` (przycisk) albo `block` i `item` (element listy, wiersz tabeli), od 0.9.15 albo `field` (pole z `send` zmienione w oknie), od 0.9.20 albo `action: "save"` (pasek zapisu), `block` + `item` + `value` (przełącznik w wierszu), `block` + `item` + `action` (numer pozycji menu „⋮”), `block` + `order` (nowa kolejność), `action: "back"` („‹” podstrony), `tab` (numer wybranej zakładki), `file`/`remove` przy `field` albo `action` (plik użytkownika); `values` (pola widoku) | działanie użytkownika |
+| `view-event` | `view`, `action` (przycisk) albo `block` i `item` (element listy, wiersz tabeli), od 0.9.15 albo `field` (pole z `send` zmienione w oknie), od 0.9.20 albo `action: "save"` (pasek zapisu), `block` + `item` + `value` (przełącznik w wierszu), `block` + `item` + `action` (numer pozycji menu „⋮”), `block` + `order` (nowa kolejność), `action: "back"` („‹” podstrony), `tab` (numer wybranej zakładki), `section` (numer otwartego działu), `file`/`remove` przy `field` albo `action` (plik użytkownika); `values` (pola widoku) | działanie użytkownika |
 | `view-closed` | `view` | użytkownik zamknął widok (zakładkę albo okno) |
 
 Bloki (`kind`):
@@ -1128,6 +1128,8 @@ Od 0.9.15 (starszy program odrzuca cały widok z blokiem `section` – sprawdź 
 Od 0.9.20 („Widoki dodatków 2”; nowe pola są opcjonalne – starszy program je pomija, nowe bloki wysyłaj tylko
 programowi, który je zna – sprawdź `host.version`):
 
+- otwarcie działu wysyła `section` – numer od 0, liczony po blokach `section` widoku; można wtedy dociągnąć jego
+  dane. Pierwszy dział jest otwarty od początku, więc jego zdarzenia nie ma, dopóki użytkownik nie przejdzie do innego;
 - `section`: `group` (nagłówek grupy działów w nawigacji, do 40 znaków), `icon` (jeden znak albo emoji), `badge`
   (licznik do 8 znaków, np. `"5"`, `"18/50"`), `danger: true` (dział na czerwono, np. „Usuń serwer”). Na telefonie
   (nowy interfejs) widok zaczyna się listą działów w grupach, dział otwiera się jako poziom z „‹”;

@@ -60,7 +60,7 @@ const ui = (() => {
   const block = (kind, own, extra) => Object.assign({ kind }, own, extra);
   const field = (name, label, value, own, extra) => Object.assign({ name, label, value: String(value) }, own, extra);
 
-  /** Zdarzenie → nazwa działania: „save”, „back”, „button:id”, „field:nazwa”, „tab”, „item:blok”, „value:blok”,
+  /** Zdarzenie → nazwa działania: „save”, „back”, „button:id”, „field:nazwa”, „tab”, „section”, „item:blok”, „value:blok”,
    *  „menu:blok”, „order:blok”. */
   function eventName(ev) {
     if (ev.block !== undefined) {
@@ -69,6 +69,7 @@ const ui = (() => {
     }
     if (ev.field !== undefined) return `field:${ev.field}`;
     if (ev.tab !== undefined) return "tab";
+    if (ev.section !== undefined) return "section";
     return ev.action === "save" || ev.action === "back" ? ev.action : `button:${ev.action}`;
   }
 

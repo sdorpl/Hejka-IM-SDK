@@ -7,6 +7,7 @@
 // działów, poziom 1 – dział), pasek niezapisanych zmian (`commit: "bar"` → `action: "save"`), bogatsze listy
 // (kolor, ikona, licznik, wcięcie, nagłówki, przełącznik w wierszu, menu „⋮”, filtr, przeciąganie), przycisk
 // główny (`primary`), podstrony (`back` → `action: "back"`, `tabs` → `tab` z numerem; telefon: następny poziom),
+// zmiana działu (`section` z numerem),
 // uprawnienia (`perms`: przełącznik albo trzy stany), pola koloru, liczby, przedziału, wybór kartami i symbolami,
 // menu i obrazki wierszy tabeli, ostrzeżenie (`notice`), karta osoby (`person`), plik użytkownika (pole `image`,
 // przycisk z `file`), szkielety okna (`layout`: `settings`, `form`, `master-detail`, `wizard`) i bloki układu
@@ -52,7 +53,7 @@ function stateOf(v) {
   if (!state.has(k)) {
     const filter = {};
     state.set(k, { typed: {}, server: {}, section: 0, msection: null, filter, mainFilter: filter, local: {},
-      page: "", tab: 0, nav: [], mainScroll: 0, scrollTo: null, backSent: 0, rev: 0, waiting: new Set(),
+      page: "", tab: 0, nav: [], mainScroll: 0, scrollTo: null, told: null, backSent: 0, rev: 0, waiting: new Set(),
       header: null, open: {}, missing: new Set(), detail: false, detailRev: 0, hooks: new Map() });
   }
   const s = state.get(k);
@@ -113,12 +114,25 @@ function dirty(v) {
 async function send(v, extra) {
   try {
     await invoke("plugin_view_event", { account: v.account, addon: v.addon, view: v.view.view, block: null, item: null, action: null,
-      field: null, value: null, menu: null, order: null, tab: null, file: null, remove: null, values: values(v), ...extra });
+      field: null, value: null, menu: null, order: null, tab: null, section: null, file: null, remove: null,
+      values: values(v), ...extra });
     return true;
   } catch (e) {
     notice(e);
     return false;
   }
+}
+
+/** Inny dział na ekranie (`i`) – wtyczka dostaje `section` z numerem, np. żeby dociągnąć jego dane. Pierwszy dział
+ *  jest otwarty od początku, więc bez zdarzenia. Porównanie po nazwie: numer zmienia się, gdy działów przybywa. */
+function tellSection(v, sections, i) {
+  if (isSub(v) || i === null || !sections[i]) return;
+  const s = stateOf(v);
+  const { title } = sections[i];
+  if (s.told === null) s.told = sections[0].title;
+  if (s.told === title) return;
+  s.told = title;
+  send(v, { section: i });
 }
 
 /** Najdłuższe czekanie na odpowiedź wtyczki – potem przycisk znowu działa. */
@@ -811,6 +825,7 @@ function render() {
   const s = stateOf(v);
   if (s.scrollTo !== null) $("#view").scrollTop = s.scrollTo;
   s.scrollTo = null;
+  tellSection(v, split(v.view.blocks).sections, s.section);
 }
 
 // ------------------------------------------------------------ telefon (`touch-modern`)
@@ -903,6 +918,7 @@ function mobileLayout() {
         lv1.setTitle(sections[s.msection].title);
         Lit.render(Lit.html`${sections[s.msection].blocks.map((b) => block(v, b))}${saveBar(v)}`, level1);
       }
+      tellSection(v, sections, s.msection);
     },
     reset() {
       popping = true;
