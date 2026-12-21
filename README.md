@@ -38,6 +38,7 @@ wiadomość przychodząca, lista kontaktów…). Moduł eksportuje `hejka_alloc`
 | `examples/skroty` | JS, API 2 | filtry wiadomości – rozwijanie skrótów |
 | `examples/makra` | JS, API 3 | makra tekstowe z przycisków rozmowy i skrótów `/m1`… |
 | `examples/konta`, `niewyslane`, `gwiazdki`, `otwieranie`, `zgloszenia`, `utwor`, `pukanie`, `zaczep-*`, `nowosci` | JS, API 3 | konta, szkice, ikony i podmenu, otwieranie okien, własne odnośniki, słuchany utwór, rozszerzenia XMPP, wiadomości między wtyczkami, źródła powiadomień |
+| `examples/notatnik` | JS, API 3 (od 0.9.20) | własne okna: lista ze szczegółami, formularz, pytanie, `opens` |
 | `examples/hello-plugin` | WASM, Rust | najmniejszy szkielet wtyczki protokołowej |
 | `examples/przekaznik` | WASM, Rust | pełna mała sieć: gniazdo TCP, wiersze JSON, wszystkie akcje sterowane przez serwer |
 

@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "kind": "plugin",
+  "id": "notatnik",
+  "name": "Notatnik",
+  "version": "1.0.0",
+  "author": "Hejka IM",
+  "license": "GPL-3.0",
+  "description": "Krótkie notatki w osobnym oknie. Przykład widoków wtyczki JS: lista ze szczegółami, formularz i pytanie (program od 0.9.20).",
+  "opens": { "notatki": { "view": "notatki", "window": { "mode": "own", "width": 720, "height": 480 } }, "opcje": "opcje" },
+  "plugin": {
+    "api": 3,
+    "script": "plugin.js",
+    "permissions": ["storage", "ui.windows"],
+    "commands": [
+      { "id": "notatki", "label": "Notatki…", "place": "program", "icon": "edit" },
+      { "id": "opcje", "label": "Opcje notatnika…", "place": "settings" }
+    ]
+  }
+}

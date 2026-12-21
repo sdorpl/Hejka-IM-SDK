@@ -30,6 +30,8 @@ Przykłady:
   polecenie jednej rozgłasza „przyklad/ping”, druga odpowiada „przyklad/pong”.
 - `examples/nowosci/` (API 3) – źródło powiadomień: wpisy z ikoną źródła w widoku „Powiadomienia”,
   odświeżanie (`news-fetch`), klik otwiera stronę wpisu.
+- `examples/notatnik/` (API 3, od programu 0.9.20) – własne okna wtyczki JS (`ui.windows`): lista ze szczegółami
+  w osobnym oknie, formularz opcji z paskiem zapisu, pytanie przed usunięciem i `opens`.
 - wtyczka „Gofile” (repozytorium `Hejka-IM-Gofile`, API 3, od programu 0.9.10) – własna forma doręczenia plików:
   plik wysłany z okna rozmowy trafia na gofile.io, a rozmówca dostaje odnośnik (`plugin.upload`, niżej
   „Forma doręczenia plików”).
@@ -135,6 +137,7 @@ Innych pól w części `plugin` być nie może (paczka zostanie odrzucona).
 | `messages.read` (API 3 – więcej) | także zdarzenie `attention` |
 | `messages.send` (API 3 – więcej) | także akcja `attention-send` |
 | `files.upload` (API 3, od 0.9.10) | forma doręczenia `plugin.upload`: zdarzenia `file-upload`, `file-upload-cancel`; akcje `file-upload-send`, `file-upload-done`, `file-upload-error` |
+| `ui.windows` (API 3, od 0.9.20) | własne okna: akcje `dialog`, `dialog-close`, `view-open`, `view-patch`, `view-close`; zdarzenia `dialog-reply`, `view-event`, `view-closed`. Tylko wtyczki JS (wtyczki sieci mają okna bez uprawnienia); starszy program odrzuci opis z tym uprawnieniem |
 | `messages.read` + `tabs.read` (API 3) | pole `draft` w zdarzeniu `tab-closed` |
 | `tabs.write` (API 3 – więcej) | także akcja `tab-badge` |
 | `chat.info` (API 3) | akcja `chat-info` – wiersz informacji w oknie rozmowy |
@@ -196,6 +199,13 @@ hejka.news.item(źródło, { title, text?, time?, url? })  // = call("news-item"
 hejka.upload.send(wysyłka, adres, { method?, field?, form?, headers?, max? })  // = call("file-upload-send", …) → { status, type, body }
 hejka.upload.done(wysyłka, odnośnik, tekst?)  // = call("file-upload-done", { upload, url, text })
 hejka.upload.error(wysyłka, powód)    // = call("file-upload-error", { upload, text })
+
+// od programu 0.9.20 (ui.windows) – treść jak w „Okno wtyczki” i „Widoki wtyczki”
+hejka.dialog(numer, { title, text, buttons, fields, … })  // = call("dialog", { request, … }); odpowiedź: zdarzenie „dialog-reply”
+hejka.closeDialog(numer)
+hejka.views.open(widok, { title, blocks, layout, window, … })  // = call("view-open", { view, … })
+hejka.views.patch(widok, bloki)       // = call("view-patch", { view, blocks })
+hejka.views.close(widok)
 ```
 
 Kontakt (`contacts-list`, `contact-get`): `{ account, jid, name, groups, status, description, subscription,
@@ -240,6 +250,7 @@ wczytana w tym połączeniu (jak zdarzenie `contacts-ready`). Kolejność – ja
 | `news-fetch` (API 3) | `{ sources }` – użytkownik wybrał „Odśwież wpisy wtyczek” w menu widoku „Powiadomienia”; `sources` – włączone źródła tej wtyczki | `news` |
 | `file-upload` (API 3, od 0.9.10) | `{ upload, account, jid, room, name, size, type }` – użytkownik wybrał formę doręczenia tej wtyczki dla pliku (`upload` – numer wysyłki, `room` – pokój, `type` – rodzaj pliku według treści i nazwy); niżej „Forma doręczenia plików” | `files.upload` |
 | `file-upload-cancel` (API 3, od 0.9.10) | `{ upload }` – użytkownik przerwał wysyłkę w oknie „Transfery plików” | `files.upload` |
+| `dialog-reply`, `view-event`, `view-closed` (API 3, od 0.9.20) | jak w wtyczkach sieci – „Okno wtyczki (API 3)” i „Widoki wtyczki”. Okno i widoki skryptu nie należą do żadnego konta | `ui.windows` |
 | `attention` (API 3) | `{ account, jid }` – kontakt prosi o uwagę (XEP-0224); tylko prośby, które program przyjął: opcja „Pozwalaj innym na proszenie o moją uwagę” (Ustawienia → Rozmowa) włączona, kontakt z listy, najwyżej jedna na 10 s od kontaktu | `messages.read` |
 
 Stany: `available` (Połączony), `chatty` (Wolny), `away` (Oddalony), `extended_away` (Nieobecny), `busy` (Zajęty),
@@ -290,6 +301,7 @@ Stany: `available` (Połączony), `chatty` (Wolny), `away` (Oddalony), `extended
 | `file-upload-send` (API 3, od 0.9.10) | `upload`, `url` (`https://`, host z listy `http`), `method?` (`POST` – domyślnie – albo `PUT`), `field?` (nazwa pola pliku, domyślnie `file`), `form?` (do 16 pól tekstowych `{ nazwa: wartość }` przed plikiem), `headers?` (do 8: `Authorization`, `Accept`, `Accept-Language`, `X-*`), `max?` (jak w `http-get`) | `files.upload` | program wysyła plik formularzem `multipart/form-data` (porcjami, z postępem w oknie transferów; plik do 100 MiB) – **treść pliku nie trafia do wtyczki**. Wynik – odpowiedź serwera `{ status, type, body }` z każdym kodem (ocenia wtyczka); błąd połączenia albo przerwanie – błąd akcji i koniec wysyłki. Raz na wysyłkę, do 60 s po `file-upload` |
 | `file-upload-done` (API 3, od 0.9.10) | `upload`, `url` (`https://`, do 2048 znaków), `text?` (do 500 znaków) | `files.upload` | koniec wysyłki: program wysyła rozmówcy (rozmowa albo pokój) wiadomość „`text`” + odnośnik w drugim wierszu, bez `text` – „nazwa, rozmiar: odnośnik”, jak wiadomość z okna (wiersz w rozmowie, archiwum). Tylko po udanym `file-upload-send`, do 60 s |
 | `file-upload-error` (API 3, od 0.9.10) | `upload`, `text` (do 300 znaków) | `files.upload` | wysyłka nieudana – komunikat „nazwa wtyczki: powód” i „Ponów” w oknie rozmowy |
+| `dialog`, `dialog-close`, `view-open`, `view-patch`, `view-close` (API 3, od 0.9.20) | jak w wtyczkach sieci – „Okno wtyczki (API 3)” i „Widoki wtyczki” | `ui.windows` | okno z pytaniem (jedno naraz) i do 4 widoków; akcja do 4 MiB. Zatrzymanie, wyłączenie albo ponowny start wtyczki zamyka jej okna |
 | `filter-register` (API 2) | `phase`: `send`, `display` albo (API 3) `status` | `messages.filter` (`status` – `status.write`) | zgłoszenie filtra etapu (woła je `hejka.filter` przy pierwszym filtrze etapu); ważne do zatrzymania wtyczki |
 
 Akcje są ograniczone do 20 naraz i 5 na sekundę – częstsze kończą się błędem „Za dużo akcji naraz”. Akcja ponad
@@ -1074,7 +1086,7 @@ i odpowiada akcją `suggestions` z tym samym `request`:
 Liczy się tylko odpowiedź na ostatnią prośbę – kolejna litera wysyła nowe `suggest`, a spóźnioną odpowiedź
 program pomija. Pusta lista zamyka podpowiedzi.
 
-**Widoki wtyczki** – gdy `dialog` nie wystarcza: kilka widoków naraz (do 4 na konto), bez czekania na odpowiedź.
+**Widoki wtyczki** (wtyczki JS – od 0.9.20) – gdy `dialog` nie wystarcza: kilka widoków naraz (do 4 na konto albo skrypt), bez czekania na odpowiedź.
 Program pokazuje je w oknie z zakładkami (na telefonie – widok) i składa sam z bloków – bez HTML ani skryptów
 wtyczki.
 
@@ -1171,6 +1183,16 @@ programowi, który je zna – sprawdź `host.version`):
   `required: true` – okno nie wyśle „Zapisz” ani „Dalej” z pustym polem (i tak sprawdź wartość u siebie);
 - każdy blok może mieć `id` (niepowtarzalne w widoku) – potrzebne do `view-patch`;
 - piąty widok nie jest odrzucany: zamyka się najstarszy, a wtyczka dostaje jego `view-closed`;
+- **osobne okno** – `window: { "mode": "own", "width", "height", "icon" }` w `view-open`: widok dostaje na komputerze
+  własne okno zamiast zakładki. Rozmiar (320–1600 × 240–1200, poza granicami – przycięty) to podpowiedź dla pierwszego
+  otwarcia, potem program pamięta rozmiar i położenie; `icon` – nazwa obrazka PNG z `plugin.icons`. Okno ustala się
+  przy otwarciu widoku – późniejsza zmiana `window` go nie przeniesie. Na Androidzie – jak bez `window`;
+- **okno od razu po kliknięciu** – sekcja `opens` w `addon.json`, **obok** `plugin` (starszy program ją pomija):
+  `"opens": { "<polecenie>": "<widok>" }` albo `{ "view": "<widok>", "window": { … } }`. Program pokazuje widok
+  z kołem czekania i nazwą polecenia, a wtyczka dostaje zwykłe `command` i wypełnia go przez `view-open` (albo
+  zamyka przez `view-close`). Jeśli widok ma `window`, podaj to samo w `opens`. Otwarty już widok wychodzi na wierzch.
+  Polecenia menu Program z `opens` mają też przycisk „Otwórz: …” na stronie dodatku. Wtyczka JS potrzebuje
+  `ui.windows`;
 - blok `person` – karta osoby: `name`, `image` (bez niego – sylwetka), `details` (do 12 par `["etykieta", "wartość"]`).
 
 ```json
