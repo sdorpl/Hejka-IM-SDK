@@ -1641,7 +1641,7 @@ const Hejka = (() => {
         s = null;
         if (!swipesOn() || !ev.isPrimary || ev.button !== 0 || inEdge(ev.clientX) || ev.hejkaEdge || editable(ev.target)) return;
         if (skip && ev.target instanceof Element && ev.target.closest(skip)) return;
-        s = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, locked: false, pace: pace() };
+        s = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, x0: ev.clientX, t0: ev.timeStamp, locked: false, pace: pace() };
         s.pace.add(ev.timeStamp, ev.clientX);
       });
       box.addEventListener("pointermove", (ev) => {
@@ -1680,7 +1680,11 @@ const Hejka = (() => {
         }
         const v = -st.pace.speed(ev.timeStamp, ev.clientX) * st.dir; // px/ms w stronę gestu
         const far = Math.max(Math.abs(st.dx), (st.x - ev.clientX) * st.dir); // przy pointercancel – ostatni ruch
-        const go = ev.type === "pointerup" && v > -0.2 && (v > 0.2 || far > st.page.width / 3);
+        // Średnia z całego gestu: gdy pierwsze pokazanie widoku przytnie ruch, sama końcówka wychodzi za wolna.
+        // `v > 0.03` – palec przytrzymany w miejscu nie przełącza.
+        const mean = (st.x0 - ev.clientX) * st.dir / Math.max(1, ev.timeStamp - st.t0);
+        const go = ev.type === "pointerup" && v > -0.2
+          && (v > 0.2 || (v > 0.03 && mean > 0.25) || far > st.page.width / 3);
         if (go) vibrate(8);
         st.page.end(go, Math.abs(v));
       };
