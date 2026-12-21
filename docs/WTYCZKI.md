@@ -1085,7 +1085,7 @@ wtyczki.
 
 | Zdarzenie | Pola | Kiedy |
 |---|---|---|
-| `view-event` | `view`, `action` (przycisk) albo `block` i `item` (element listy, wiersz tabeli), od 0.9.15 albo `field` (pole z `send` zmienione w oknie), `values` (pola widoku) | działanie użytkownika |
+| `view-event` | `view`, `action` (przycisk) albo `block` i `item` (element listy, wiersz tabeli), od 0.9.15 albo `field` (pole z `send` zmienione w oknie), od 0.9.20 albo `action: "save"` (pasek zapisu), `block` + `item` + `value` (przełącznik w wierszu), `block` + `item` + `action` (numer pozycji menu „⋮”), `block` + `order` (nowa kolejność); `values` (pola widoku) | działanie użytkownika |
 | `view-closed` | `view` | użytkownik zamknął widok (zakładkę albo okno) |
 
 Bloki (`kind`):
@@ -1108,6 +1108,32 @@ Od 0.9.15 (starszy program odrzuca cały widok z blokiem `section` – sprawdź 
   `check: true` – przełącznik, wartość `"1"` albo `""`; `send: true` – zmiana od razu wysyła `view-event`
   z `field` (pole tekstowe – po opuszczeniu pola); `description` (do 300) – opis pod polem. Razem w widoku
   najwyżej 32 pola. Program nie przepuści wartości spoza `options`/`check`.
+
+Od 0.9.20 („Widoki dodatków 2”; nowe pola są opcjonalne – starszy program je pomija, nowe bloki wysyłaj tylko
+programowi, który je zna – sprawdź `host.version`):
+
+- `section`: `group` (nagłówek grupy działów w nawigacji, do 40 znaków), `icon` (jeden znak albo emoji), `badge`
+  (licznik do 8 znaków, np. `"5"`, `"18/50"`), `danger: true` (dział na czerwono, np. „Usuń serwer”). Na telefonie
+  (nowy interfejs) widok zaczyna się listą działów w grupach, dział otwiera się jako poziom z „‹”;
+- `fields`: `commit: "bar"` – zmiany pól bez `send` zbiera okno i pokazuje pasek „Masz niezapisane zmiany (N) –
+  Cofnij / Zapisz zmiany” (zmienione pole ma żółtą kreskę z lewej). „Zapisz” wysyła `view-event`
+  z `action: "save"` i `values` **tylko zmienionych** pól; „Cofnij” działa w oknie. Zamknięcie widoku
+  z niezapisanymi zmianami pyta użytkownika. Pasek znika, gdy wtyczka przyśle widok z nowymi wartościami;
+- element `list`: `color` (`#rrggbb` – kropka), `icon` (jeden znak), `badge` (do 8 znaków), `indent` (0–3),
+  `header: true` (nagłówek kategorii – bez wyboru), `toggle` (`"1"` albo `""` – przełącznik w wierszu; zmiana od
+  razu: `view-event` z `block`, `item`, `value`), `selected: true` (wyróżniony), `menu` (1–8 napisów do 40 znaków –
+  menu „⋮”, na telefonie arkusz; wybór: `view-event` z `block`, `item` i `action` = **numer** pozycji od 0),
+  `open: true` (strzałka „›” – element otwiera szczegóły);
+- blok `list`: `filter` (podpowiedź pola szukania – filtruje okno, bez wtyczki), `reorder: true` (przeciąganie za
+  uchwyt „⠿”, Alt+↑/↓; po upuszczeniu `view-event` z `block` i `order` – identyfikatory **wszystkich** elementów
+  bloku w nowej kolejności; program sprawdza, że to permutacja), `empty` (tekst pustej listy);
+- przycisk: `primary: true` – przycisk główny (kolor akcentu, na telefonie na całą szerokość).
+
+```json
+{ "kind": "list", "id": "roles", "filter": "Szukaj ról", "reorder": true, "items": [
+  { "id": "red", "label": "Redakcja", "color": "#3498db", "badge": "7", "open": true, "menu": ["Edytuj", "Usuń"] },
+  { "id": "spam", "label": "Blokuj spam", "toggle": "1" } ] }
+```
 
 Obrazki: PNG, JPEG, GIF albo WebP do 256 KiB, w widoku najwyżej 16 (razem 2 MiB). Program przyjmuje z okna tylko
 przyciski i elementy z treści otwartego widoku. Koniec sesji konta zamyka jej widoki. Działanie w widoku liczy się
