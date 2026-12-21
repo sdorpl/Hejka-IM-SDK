@@ -1,0 +1,7 @@
+/* Wygląd domyślny okien wtyczki: tylko części i stany z ui-contract.json oraz własne klasy px-… szablonów. */
+[data-hk-part="panel.role"] { background: var(--px-panel-role-bg); }
+.px-role { display: flex; align-items: center; gap: var(--px-panel-role-gap); }
+.px-role-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--px-panel-role-color); }
+.px-role-name { flex: 1; }
+.px-role-perms { color: var(--hk-muted); }
+[data-hk-state~="full"] .px-role-perms { color: var(--hk-accent); }

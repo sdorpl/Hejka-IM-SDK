@@ -1056,6 +1056,65 @@ const Hejka = (() => {
     return finish(document.createElement("div"));
   }
 
+  /**
+   * Hook okna wtyczki (od 0.9.20): szablon skórki albo wtyczki (`trees` – po kolei, pierwszy dobry) jako węzeł,
+   * który Lit wstawia w miejsce wiersza albo bloku. Ten sam węzeł zostaje do zmiany szablonu albo wartości, więc
+   * animacje i fokus przeżywają odświeżenie widoku; miejsca (`slots`: nazwa → szablon Lit) rysują się co raz.
+   * `null` – żadnego szablonu.
+   */
+  function hook(cache, key, trees, { values = {}, slots = {}, actions = {} } = {}) {
+    const list = trees.filter(Boolean);
+    const sig = JSON.stringify(values);
+    let k = cache.get(key);
+    if (!k || k.sig !== sig || k.trees.length !== list.length || k.trees.some((t, i) => t !== list[i])) {
+      k = null;
+      for (const tree of list) {
+        const next = { sig, trees: list, slots: {}, actions, el: null };
+        const boxes = Object.fromEntries(Object.keys(slots).map((name) => [name, h("span", { class: "hk-slot", "data-slot": name })]));
+        const run = {};
+        for (const name of ["select", "menu", "toggle", "open"]) run[name] = (ev) => next.actions[name] && next.actions[name](ev);
+        try {
+          [next.el] = buildTree(tree, { values, slots: boxes, actions: run });
+        } catch (e) {
+          console.warn(`hook ${key}:`, e);
+          continue;
+        }
+        for (const el of [next.el, ...next.el.querySelectorAll("[data-hk-action]")]) {
+          if (!el.hasAttribute("data-hk-action")) continue;
+          el.setAttribute("role", "button");
+          el.tabIndex = 0;
+          el.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter" && ev.target === el) { ev.preventDefault(); ev.stopPropagation(); el.click(); }
+          });
+        }
+        for (const [name, box] of Object.entries(boxes)) if (next.el.contains(box)) next.slots[name] = box;
+        k = next;
+        break;
+      }
+      if (!k) return null;
+      if (cache.size > 1000) cache.clear();
+      cache.set(key, k);
+    }
+    k.actions = actions;
+    for (const [name, box] of Object.entries(k.slots)) Lit.render(slots[name] ?? Lit.nothing, box);
+    return k.el;
+  }
+
+  // Arkusze okien wtyczek (rdzeń nałożył zasięg wtyczki): domyślny przed arkuszem skórki, skórki – po nim.
+  let pluginSheets = null;
+  function setPluginStyles(css, skinCss) {
+    if (!pluginSheets) {
+      pluginSheets = [new CSSStyleSheet(), new CSSStyleSheet()];
+      const own = [...document.adoptedStyleSheets];
+      const at = own.indexOf(skinSheet);
+      own.splice(at < 0 ? 0 : at, 0, pluginSheets[0]);
+      document.adoptedStyleSheets = [...own, pluginSheets[1]];
+    }
+    [css, skinCss].forEach((text, i) => {
+      try { pluginSheets[i].replaceSync(text); } catch { pluginSheets[i].replaceSync(""); }
+    });
+  }
+
   /** Czy skórka (nie program) ma szablon – np. kolejne wiadomości scalane tylko wtedy. */
   const hasTemplate = (name) => Boolean(tpl.skin[name] || tpl.builtin[name]);
 
@@ -2014,7 +2073,7 @@ const Hejka = (() => {
   listen("addons-changed", loadProtocols);
 
   return { setNoticeSink, noticeBar, openEvent, moreButton, moreFire, onBack, touch, sheet, closeSheet, refreshIcons, setFrameIcon, invoke, listen, $, h, pickPackage, fileBody, STATES, stateName, CHAT_STATES, notice, ask, askForm, focusField, confirm, popup, closePopups, back, time,
-    smartDate, emoticons, withEmoticons, emoticonNode, skinReady, fragment, hasTemplate, onTemplates, defineSkeleton,
+    smartDate, emoticons, withEmoticons, emoticonNode, skinReady, fragment, hook, setPluginStyles, hasTemplate, onTemplates, defineSkeleton,
     avatarNode, fillAvatar, onAvatars, netOf, protocolOf, accountLogin, accountName, accountShort, roomProtocolOf, hasFeature, stateDot, loadProtocols, protocolsReady,
     protocolLink, protocolLinkFields, registerAccount,
     protocols: () => protocols };

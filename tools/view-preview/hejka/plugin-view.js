@@ -11,6 +11,8 @@
 // menu i obrazki wierszy tabeli, ostrzeżenie (`notice`), karta osoby (`person`), plik użytkownika (pole `image`,
 // przycisk z `file`), szkielety okna (`layout`: `settings`, `form`, `master-detail`, `wizard`) i bloki układu
 // (`row`, `card`, `collapse`, `divider`), czekanie na wtyczkę (`busy`; `rev` widoku rośnie z każdą jej odpowiedzią).
+// Kontrakt okien (`ui-contract.json`): `part`, `state`, `vars` na elementach (`data-hk-part`, `data-hk-state`, zmienne
+// `--px-…`), hooki (szablon ze skórki albo wtyczki zamiast wbudowanego wiersza lub bloku, także czekania `busy`).
 // Dane sprawdził rdzeń; Lit wstawia je jako tekst. Działania idą do wtyczki („view-event”), zamknięcie
 // zakładki – „view-closed”.
 "use strict";
@@ -51,7 +53,7 @@ function stateOf(v) {
     const filter = {};
     state.set(k, { typed: {}, server: {}, section: 0, msection: null, filter, mainFilter: filter, local: {},
       page: "", tab: 0, nav: [], mainScroll: 0, scrollTo: null, backSent: 0, rev: 0, waiting: new Set(),
-      header: null, open: {}, missing: new Set(), detail: false, detailRev: 0 });
+      header: null, open: {}, missing: new Set(), detail: false, detailRev: 0, hooks: new Map() });
   }
   const s = state.get(k);
   if (s.rev !== v.view.rev) { // wtyczka odpowiedziała
@@ -154,6 +156,40 @@ function pickFile(kind, max, done) {
 const imageSrc = (img) => `data:${img.type};base64,${img.data}`;
 /** Kolor z danych (rdzeń sprawdził `#rrggbb`) – przez CSSOM, bo CSP nie dopuszcza atrybutu `style`. */
 const colorVar = (name, color) => Lit.ref((el) => { if (el) el.style.setProperty(name, color || ""); });
+/** Zmienne wtyczki (`vars`, sprawdzone w rdzeniu) na elemencie. */
+const varsRef = (vars) => Lit.ref((el) => {
+  if (!el) return;
+  for (const n of el.hkVars || []) if (!vars || !(n in vars)) el.style.removeProperty(n);
+  el.hkVars = Object.keys(vars || {});
+  for (const n of el.hkVars) el.style.setProperty(n, vars[n]);
+});
+
+/** Wygląd okien wtyczek (`plugin_view_style`): identyfikator dodatku → `{css, skin_css, templates, default_templates}`. */
+const styles = new Map();
+async function loadStyles(again) {
+  const ids = [...new Set(list.map((v) => v.source).filter(Boolean))];
+  if (!again && ids.every((id) => styles.has(id))) return;
+  await Promise.all(ids.map(async (id) => {
+    if (!again && styles.has(id)) return;
+    try { styles.set(id, await invoke("plugin_view_style", { id })); } catch (e) { styles.set(id, {}); console.warn("wygląd okien wtyczki", id, e); }
+  }));
+  const all = [...styles.values()];
+  Hejka.setPluginStyles(all.map((x) => x.css || "").join("\n"), all.map((x) => x.skin_css || "").join("\n"));
+}
+/** Węzeł hooka `name` albo `null` (nie ma szablonu – wygląd programu). */
+function hookNode(v, name, key, values, slots, actions) {
+  const st = styles.get(v.source) || {};
+  const trees = [(st.templates || {})[name], (st.default_templates || {})[name]];
+  return Hejka.hook(stateOf(v).hooks, `${name}/${key}`, trees, { values, slots, actions });
+}
+/** Okno wtyczki dla arkuszy: czyje i który widok. */
+function markPlugin(v, ...els) {
+  for (const el of els) {
+    if (v.source) el.dataset.hkPlugin = v.source; else delete el.dataset.hkPlugin;
+    el.dataset.hkView = v.view.view;
+  }
+}
+
 const isMobile = () => document.documentElement.classList.contains("mobile");
 
 /** Obrazek z pliku: podgląd, „Wybierz plik…”, „Usuń”. */
@@ -291,16 +327,17 @@ function rangeField(f, value, set, cls, desc) {
     })}></div>${slider(true)}${slider(false)}</div>${desc}</div>`;
 }
 
+function openMenu(v, blockId, it, entries, at) {
+  const r = at.getBoundingClientRect();
+  Hejka.popup(entries.map((label, i) => ({ label, action: () => send(v, { block: blockId, item: it.id, menu: i }) })),
+    r.right, r.bottom, { head: { name: it.label } });
+}
+
 /** Menu „⋮” elementu: na komputerze rozwijane, na telefonie arkusz (`Hejka.popup`). */
 function menuButton(v, blockId, it, entries) {
   const { html } = Lit;
   return html`<button type="button" class="view-more" aria-label=${`Więcej: ${it.label}`} title="Więcej"
-    @click=${(ev) => {
-      ev.stopPropagation();
-      const r = ev.currentTarget.getBoundingClientRect();
-      Hejka.popup(entries.map((label, i) => ({ label, action: () => send(v, { block: blockId, item: it.id, menu: i }) })),
-        r.right, r.bottom, { head: { name: it.label } });
-    }}>⋮</button>`;
+    @click=${(ev) => { ev.stopPropagation(); openMenu(v, blockId, it, entries, ev.currentTarget); }}>⋮</button>`;
 }
 
 function filterBox(b, s) {
@@ -376,7 +413,20 @@ function listBlock(v, b) {
   const row = (it) => {
     const i = items.indexOf(it);
     const tg = it.toggle === null || it.toggle === undefined ? null : localValue(s, `toggle:${b.id}:${it.id}`, it.toggle);
-    return html`<li class=${classMap({ "view-item": true, "view-item-header": !!it.header,
+    const sw = () => html`<input type="checkbox" class="view-switch" role="switch" aria-label=${it.label}
+        .checked=${tg === "1"} @click=${(e) => e.stopPropagation()} @change=${(e) => toggle(it, e.target.checked)}>`;
+    const own = it.hook && hookNode(v, it.hook, `${b.id}/${it.id}`, it.values, {
+      image: it.image ? html`<img src=${imageSrc(it.image)} alt=${it.label}>` : null,
+      toggle: tg !== null ? sw() : null,
+      menu: it.menu ? menuButton(v, b.id, it, it.menu) : null,
+      handle: b.reorder && !q ? dragHandle(v, b, items, i) : null,
+    }, {
+      select: () => pick(it), open: () => pick(it),
+      toggle: () => { if (tg !== null) { toggle(it, tg !== "1"); render(); } },
+      menu: (ev) => { if (it.menu) openMenu(v, b.id, it, it.menu, ev.currentTarget); },
+    });
+    return html`<li data-hk-part=${it.part || nothing} data-hk-state=${it.state || nothing} ${varsRef(it.vars)}
+      class=${classMap({ "view-item": true, "view-hooked": !!own, "view-item-header": !!it.header,
         "view-item-selected": !!it.selected, [`view-indent-${it.indent}`]: !!it.indent })}
       tabindex=${it.header ? -1 : 0} aria-current=${it.selected ? "true" : nothing}
       @click=${() => pick(it)}
@@ -387,17 +437,16 @@ function listBlock(v, b) {
           moveItem(v, b, items, i, i + (ev.key === "ArrowUp" ? -1 : 1));
         }
       }}>
-      ${b.reorder && !q ? dragHandle(v, b, items, i) : nothing}
+      ${own || html`${b.reorder && !q ? dragHandle(v, b, items, i) : nothing}
       ${it.color ? html`<span class="view-dot" ${colorVar("--view-color", it.color)}></span>` : nothing}
       ${it.icon ? html`<span class="view-item-icon" aria-hidden="true">${it.icon}</span>` : nothing}
       ${it.image ? html`<img src=${imageSrc(it.image)} alt=${it.label}>` : nothing}
       <div class="view-item-text"><span class="view-item-label">${it.label}</span>
         ${it.description ? html`<span class="dim view-item-desc">${it.description}</span>` : nothing}</div>
       ${it.badge ? html`<span class="view-count">${it.badge}</span>` : nothing}
-      ${tg !== null ? html`<input type="checkbox" class="view-switch" role="switch" aria-label=${it.label}
-        .checked=${tg === "1"} @click=${(e) => e.stopPropagation()} @change=${(e) => toggle(it, e.target.checked)}>` : nothing}
+      ${tg !== null ? sw() : nothing}
       ${it.menu ? menuButton(v, b.id, it, it.menu) : nothing}
-      ${it.open ? html`<span class="view-chev" aria-hidden="true">›</span>` : nothing}
+      ${it.open ? html`<span class="view-chev" aria-hidden="true">›</span>` : nothing}`}
     </li>`;
   };
   return html`${b.filter ? filterBox(b, s) : nothing}
@@ -441,18 +490,55 @@ function permsBlock(v, b) {
 
 function button(v, btn) {
   const { html, nothing, classMap } = Lit;
-  const wait = stateOf(v).waiting.has(btn.id);
-  const act = (extra) => (btn.busy ? sendWaiting(v, btn.id, extra) : send(v, extra));
-  const click = () => (btn.file ? pickFile(btn.file, btn.max_bytes, (file) => act({ action: btn.id, file }))
-    : act({ action: btn.id }));
+  const { wait, click } = buttonAct(v, btn);
   return html`<button type="button" class=${classMap({ button: true, danger: !!btn.danger, primary: !!btn.primary })}
+    data-hk-part=${btn.part || nothing} data-hk-state=${btn.state || nothing} ${varsRef(btn.vars)}
     ?disabled=${wait} aria-busy=${String(wait)} @click=${click}>${wait
       ? html`<span class="busy-wait view-wait" aria-hidden="true"></span>` : nothing}${btn.label}</button>`;
 }
 
+/** Działanie przycisku: wybór pliku, czekanie na wtyczkę (`busy`). */
+function buttonAct(v, btn) {
+  const { html, nothing, classMap } = Lit;
+  const wait = stateOf(v).waiting.has(btn.id);
+  const act = (extra) => (btn.busy ? sendWaiting(v, btn.id, extra) : send(v, extra));
+  const click = () => (btn.file ? pickFile(btn.file, btn.max_bytes, (file) => act({ action: btn.id, file }))
+    : act({ action: btn.id }));
+  return { wait, click };
+}
+
+/** Blok: czekanie, hook z szablonu albo wbudowany; część i stan z kontraktu – na osobnym elemencie wokół. */
 function block(v, b) {
   const { html, nothing } = Lit;
-  if (b.busy) return html`<div class="view-busy" role="status" aria-label="Czekaj"><span class="busy-wait view-wait"></span></div>`;
+  const body = b.busy ? busyBlock(v, b) : hookBlock(v, b) || plainBlock(v, b);
+  if (!b.part && !b.state && !b.vars) return body;
+  return html`<div class="view-part" data-hk-part=${b.part || nothing} data-hk-state=${b.state || nothing} ${varsRef(b.vars)}>${body}</div>`;
+}
+
+/** Czekanie na wtyczkę: koło programu albo hook z własną animacją (tylko tu działa `infinite`). */
+function busyBlock(v, b) {
+  const { html } = Lit;
+  const own = b.busy !== "wait" && hookNode(v, b.busy, b.id, b.values);
+  if (own) return html`<div class="view-busy-own" role="status" data-hk-busy="">${own}</div>`;
+  return html`<div class="view-busy" role="status" aria-label="Czekaj" data-hk-busy=""><span class="busy-wait view-wait"></span></div>`;
+}
+
+function hookBlock(v, b) {
+  if (!b.hook) return null;
+  const { html } = Lit;
+  const { open } = stateOf(v);
+  const key = b.id || b.title;
+  return hookNode(v, b.hook, b.id, b.values, {
+    content: plainBlock(v, b),
+    image: b.image ? html`<img src=${imageSrc(b.image)} alt="">` : null,
+  }, {
+    open: () => { if (b.button) { const a = buttonAct(v, b.button); if (!a.wait) a.click(); } },
+    toggle: () => { if (b.kind === "collapse") { open[key] = !(open[key] ?? b.open); render(); } },
+  });
+}
+
+function plainBlock(v, b) {
+  const { html, nothing } = Lit;
   switch (b.kind) {
     case "text":
       return b.style === "heading" ? html`<h2 class="plugin-text">${b.text}</h2>`
@@ -463,6 +549,7 @@ function block(v, b) {
       return html`<div class="panel"><div class="box"><table class="results">
         <thead><tr>${b.columns.map((c) => html`<th>${c}</th>`)}${b.rowMenu ? html`<th class="view-row-menu"></th>` : nothing}</tr></thead>
         <tbody>${b.rows.map((r) => html`<tr class=${r.id ? "pickable" : ""}
+          data-hk-part=${r.part || nothing} data-hk-state=${r.state || nothing} ${varsRef(r.vars)}
           @click=${() => { if (r.id) { openDetail(v, b); send(v, { block: b.id, item: r.id }); } }}>
           ${r.cells.map((c, i) => html`<td>${i === 0 && r.image
             ? html`<img class="view-cell-image" src=${imageSrc(r.image)} alt="">` : nothing}${c}</td>`)}
@@ -718,6 +805,7 @@ function render() {
   tabs.hidden = list.length < 2;
   Lit.render(tabsRow(), tabs);
   $("#source").textContent = sourceOf(v);
+  markPlugin(v, $("#view"));
   $("#view").dataset.layout = v.view.layout || (isSub(v) ? $("#view").dataset.layout || "" : "sections");
   Lit.render(content(v), $("#view"));
   const s = stateOf(v);
@@ -786,6 +874,7 @@ function mobileLayout() {
   }
   phone = {
     render(v) {
+      markPlugin(v, level0, level1, levelSub);
       const { sections } = split(v.view.blocks);
       const s = stateOf(v);
       const detail = v.view.layout === "master-detail" && s.detail;
@@ -844,6 +933,7 @@ async function load(ev) {
     return notice(e);
   }
   if (!list.length) return appWindow.close();
+  await loadStyles(false);
   // Stan zamkniętych widoków nie jest potrzebny.
   for (const k of [...state.keys()]) if (!list.some((x) => keyOf(x) === k)) state.delete(k);
   const p = ev && ev.payload;
@@ -865,5 +955,7 @@ document.addEventListener("keydown", (ev) => {
   }
 });
 listen("plugin-views", (payload) => load({ payload }));
+// Zmiana skórki (także podgląd kolorystyki) i dodatków – okna wtyczek na żywo.
+for (const ev of ["skin-changed", "addons-changed"]) listen(ev, () => loadStyles(true).then(render));
 Hejka.m.whenActive(mobileLayout);
 load();

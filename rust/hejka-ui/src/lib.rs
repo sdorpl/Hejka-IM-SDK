@@ -70,6 +70,55 @@ macro_rules! into_value {
 }
 into_value!(Block, Field, Item, Button);
 
+/// Wygląd z kontraktu okien (`ui-contract.json`, sekcja `ui` opisu dodatku) – nazwy sprawdza [`Contract::check`].
+macro_rules! look {
+    ($($t:ty),*) => { $(impl $t {
+        /// Część z kontraktu, np. `"row"`.
+        #[must_use]
+        pub fn part(mut self, name: &str) -> Self {
+            self.0.insert("part".into(), json!(name));
+            self
+        }
+
+        /// Stany z kontraktu rozdzielone odstępem; pusty – bez stanu.
+        #[must_use]
+        pub fn state(mut self, names: &str) -> Self {
+            if !names.is_empty() {
+                self.0.insert("state".into(), json!(names));
+            }
+            self
+        }
+
+        /// Wartość zmiennej z `runtime: true`.
+        #[must_use]
+        pub fn var(mut self, name: &str, value: &str) -> Self {
+            if let Value::Object(m) = self.0.entry("vars").or_insert_with(|| json!({})) {
+                m.insert(name.into(), json!(value));
+            }
+            self
+        }
+    })* };
+}
+look!(Block, Item, Button);
+
+/// Hook z kontraktu okien: szablon ze skórki albo wtyczki i jego znaczniki.
+macro_rules! hook {
+    ($($t:ty),*) => { $(impl $t {
+        /// Hook z kontraktu i wartości znaczników (zawsze tekst); blok musi mieć `id`.
+        #[must_use]
+        pub fn hook(mut self, name: &str, markers: &[(&str, &str)]) -> Self {
+            self.0.insert("hook".into(), json!(name));
+            self.0.insert("markers".into(), pairs(markers));
+            self
+        }
+    })* };
+}
+hook!(Block, Item);
+
+fn pairs(l: &[(&str, &str)]) -> Value {
+    Value::Object(l.iter().map(|(k, v)| ((*k).into(), json!(v))).collect())
+}
+
 /// Przycisk.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Button(Map<String, Value>);
@@ -332,6 +381,14 @@ impl Block {
         image(base64: &str) => "image": base64;
     }
 
+    /// Czekanie rysowane przez hook z kontraktu okien – tylko w nim działają animacje bez końca; blok musi mieć `id`.
+    #[must_use]
+    pub fn busy_hook(mut self, name: &str, markers: &[(&str, &str)]) -> Self {
+        self.0.insert("busy".into(), json!(name));
+        self.0.insert("markers".into(), pairs(markers));
+        self
+    }
+
     /// Karta: przycisk w nagłówku.
     #[must_use]
     pub fn button(mut self, button: Button) -> Self {
@@ -527,6 +584,79 @@ fn count(blocks: &Value, c: &mut Count) -> Result<(), Error> {
     Ok(())
 }
 
+/// Kontrakt okien wtyczki – do testów: czy widoki używają tylko nazw z `ui-contract.json`.
+///
+/// ```
+/// use hejka_ui::{Block, Contract, View};
+/// let c = Contract::parse(r#"{"version":1,"parts":{"head":"Nagłówek"}}"#)?;
+/// let v = View::new("v", "").block(Block::text("x").part("head")).args()?;
+/// assert!(c.check(&v).is_ok());
+/// # Ok::<(), hejka_ui::Error>(())
+/// ```
+#[derive(Debug, Clone, PartialEq)]
+pub struct Contract(Value);
+
+impl Contract {
+    /// Treść pliku, zwykle `include_str!("../addon/ui-contract.json")`. Pełną walidację robi `hejka-view-check --ui`.
+    pub fn parse(json: &str) -> Result<Self, Error> {
+        match serde_json::from_str::<Value>(json) {
+            Ok(v) if v["version"].as_u64().is_some_and(|n| n > 0) => Ok(Self(v)),
+            Ok(_) => Err(Error("kontrakt okien: „version” – od 1".into())),
+            Err(e) => Err(Error(format!("kontrakt okien: {e}"))),
+        }
+    }
+
+    fn known(&self, group: &str, name: &str) -> Result<&Value, Error> {
+        self.0[group]
+            .get(name)
+            .ok_or_else(|| Error(format!("„{name}” spoza kontraktu ({group})")))
+    }
+
+    /// Nazwy w argumentach albo gotowej akcji `view-open` i `view-patch`.
+    pub fn check(&self, v: &Value) -> Result<(), Error> {
+        match v {
+            Value::Array(l) => l.iter().try_for_each(|x| self.check(x)),
+            Value::Object(m) => {
+                let text = |k: &str| m.get(k).and_then(Value::as_str);
+                if let Some(p) = text("part") {
+                    self.known("parts", p)?;
+                }
+                for st in text("state").unwrap_or_default().split_whitespace() {
+                    self.known("states", st)?;
+                }
+                for n in m
+                    .get("vars")
+                    .and_then(Value::as_object)
+                    .into_iter()
+                    .flat_map(Map::keys)
+                {
+                    if self.known("variables", n)?["runtime"] != true {
+                        return Err(Error(format!("zmienna „{n}” bez „runtime”")));
+                    }
+                }
+                let hook = text("hook").or_else(|| text("busy").filter(|b| *b != "wait"));
+                if let Some(h) = hook {
+                    let h = self.known("hooks", h)?;
+                    for n in m
+                        .get("markers")
+                        .and_then(Value::as_object)
+                        .into_iter()
+                        .flat_map(Map::keys)
+                    {
+                        if h["markers"].get(n).is_none() {
+                            return Err(Error(format!("znacznik „{n}” spoza hooka")));
+                        }
+                    }
+                }
+                m.iter()
+                    .filter(|(k, _)| !matches!(k.as_str(), "vars" | "markers"))
+                    .try_for_each(|(_, x)| self.check(x))
+            }
+            _ => Ok(()),
+        }
+    }
+}
+
 /// Co zrobił użytkownik w widoku.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
@@ -649,6 +779,32 @@ mod tests {
             patch("v", [Block::text("x").id("t")]).unwrap()["name"],
             "view-patch"
         );
+    }
+
+    #[test]
+    fn contract_names() {
+        let c = Contract::parse(include_str!("../../../examples/panel/ui-contract.json")).unwrap();
+        let view = |i: Item| {
+            let list = Block::list("l", [i]);
+            View::new("v", "").block(list).open().unwrap()
+        };
+        let row = || Item::new("a", "A");
+        let good = row()
+            .part("role")
+            .state("full")
+            .var("role-color", "#102030")
+            .hook("role-row", &[("name", "A"), ("perms", "1 z 3")]);
+        assert_eq!(c.check(&view(good)), Ok(()));
+        for bad in [
+            row().part("rola"),
+            row().state("full inny"),
+            row().var("role-bg", "#102030"),
+            row().hook("inny", &[]),
+            row().hook("role-row", &[("nazwa", "A")]),
+        ] {
+            assert!(c.check(&view(bad)).is_err());
+        }
+        assert!(Contract::parse("{}").is_err());
     }
 
     #[test]

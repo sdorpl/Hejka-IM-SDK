@@ -12,7 +12,7 @@
        hejka-view-check --json moj-widok.json > tools/view-preview/view.json
        python3 -m http.server -d tools/view-preview 8020   # potem http://localhost:8020/?file=view.json -->
 <body>
-  <header><h1>Podgląd widoku wtyczki</h1><p id="file"></p></header>
+  <header><h1>Podgląd widoku wtyczki</h1><p id="file"></p><label hidden><input type="checkbox" id="skin" checked> Ze skórką</label></header>
   <main>
     <figure><figcaption>Komputer</figcaption><iframe id="desk" title="Okno komputera"></iframe></figure>
     <figure><figcaption>Telefon (<code>touch-modern</code>)</figcaption><iframe id="phone" title="Ekran telefonu"></iframe></figure>

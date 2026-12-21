@@ -355,6 +355,16 @@ html.mobile .view-card-option { min-height: 56px; }
 .view-wait { display: inline-block; box-sizing: border-box; width: 16px; height: 16px; margin: 0 6px 0 0; border-width: 2px; vertical-align: -3px; }
 .view-busy { display: flex; justify-content: center; padding: 16px; }
 .view-busy .view-wait, .view-image .view-wait { width: 32px; height: 32px; margin: 0; border-width: 4px; }
+/* Kontrakt okien wtyczki (od 0.9.20): treść nie wychodzi poza widok (przewijany albo przycięty; `position: fixed`
+   w arkuszu wtyczki odrzuca rdzeń), miejsca hooków nie zmieniają układu szablonu, ograniczenie ruchu wyłącza animacje wtyczek. */
+[data-hk-plugin] { position: relative; }
+.m-root [data-hk-plugin] { overflow: clip; }
+.hk-slot { display: contents; }
+.view-hooked { display: block; }
+.view-busy-own { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  [data-hk-plugin] :not(.busy-wait), [data-hk-plugin] ::before, [data-hk-plugin] ::after {
+    animation: none !important; transition: none !important; } }
 /* Szkielety okna wtyczki (`data-layout`) i bloki układu. */
 .view-header { display: flex; align-items: center; gap: 10px; padding: 4px 6px 10px; }
 .view-header img { flex: none; width: 40px; height: 40px; border-radius: 10px; object-fit: cover; }

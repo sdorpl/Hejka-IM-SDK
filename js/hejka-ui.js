@@ -101,6 +101,23 @@ const ui = (() => {
     color: (name, label, value, extra) => field(name, label, value, { color: true }, extra),
     number: (name, label, value, min, max, step = 1, extra) => field(name, label, value, { number: { min, max, step } }, extra),
     range: (name, label, [from, to], min, max, extra) => field(name, label, `${from},${to}`, { range: true, min, max }, extra),
+    /** Kontrakt okien (`ui-contract.json`) – dodatkowe pola bloku, elementu, wiersza albo przycisku: `part`, `state`,
+     *  `vars`, `hook`, `markers`; puste są pomijane. Nazwy sprawdza `ui.contract`. */
+    look: (l) => Object.fromEntries(Object.entries(l).filter(([, v]) => v !== "" && v !== null && v !== undefined)),
+    /** Nazwy z kontraktu okien: `const C = ui.contract({ parts: ["role"], hooks: { row: ["name"] } })` daje `C.look`,
+     *  które rzuca wyjątek przy nazwie spoza kontraktu (literówka wychodzi w teście, nie u użytkownika). */
+    contract: (c) => Object.freeze({
+      look: (l) => {
+        const known = (list, name, what) => (Array.isArray(list) ? list : Object.keys(list || {})).includes(name)
+          || bad(`${what} „${name}” spoza kontraktu`);
+        if (l.part) known(c.parts, l.part, "część");
+        for (const st of String(l.state || "").split(" ").filter(Boolean)) known(c.states, st, "stan");
+        for (const n of Object.keys(l.vars || {})) known(c.variables, n, "zmienna");
+        if (l.hook) known(c.hooks, l.hook, "hook");
+        for (const m of Object.keys(l.markers || {})) known((c.hooks || {})[l.hook]?.markers || (c.hooks || {})[l.hook], m, "znacznik");
+        return ui.look(l);
+      },
+    }),
     /** Treść widoku do `hejka.views.open` – sprawdzona. */
     view: (title, blocks, extra) => check(Object.assign({ title, blocks }, extra)),
     /** Obsługa `view-event` widoku `view`; działanie bez funkcji trafia do `other` (jeśli jest). */

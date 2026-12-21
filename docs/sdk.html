@@ -977,15 +977,29 @@ hejka.filter(&quot;display&quot;, (m) =&gt; …)  // wiadomość przychodząca, 
 <p><strong>Zawsze sprawdzaj wartości u siebie</strong> – <code>required</code> i granice pól pilnuje okno i program, ale reguły twojej usługi (zajęta nazwa, uprawnienia) znasz tylko ty; błąd pokaż blokiem <code>notice</code> nad polami.</p>
 <p><strong>Budowniczowie</strong> zamiast ręcznego JSON-a – liczą bloki, pola i identyfikatory, zanim widok trafi do programu:</p>
 <ul><li>JS – <code>js/hejka-ui.js</code>: <code>ui.view(&quot;Opcje&quot;, [ui.fields([ui.text(&quot;nick&quot;, &quot;Pseudonim&quot;, &quot;Ola&quot;)])])</code>, a <code>ui.on(widok, { save, back, &quot;button:usun&quot;, &quot;item:lista&quot;, &quot;menu:lista&quot;, … })</code> rozdziela <code>view-event</code>. Wtyczka JS to jeden plik, więc skrypt wstawia się przed nią przy pakowaniu: plik <code>.prepend</code> w katalogu dodatku ze ścieżką do <code>hejka-ui.js</code> (względem tego katalogu) – robi to <code>tools/pack-addon.py</code>;</li><li>Rust – skrzynka <code>rust/hejka-ui</code>: <code>View</code>, <code>Block</code>, <code>Field</code>, <code>Item</code>, <code>patch</code>, <code>close</code> i <code>Event::parse</code>.</li></ul>
+<p><strong>Własny wygląd i skórki – kontrakt okien.</strong> Okno bez kontraktu wygląda jak reszta programu i to zwykle wystarcza. Gdy wtyczka ma własne elementy albo chcesz pozwolić skórkom je zmieniać, dodaj sekcję <code>ui</code> <strong>obok</strong> <code>plugin</code> (API 3; starszy program ją pomija). Pola widoku z tego rozdziału działają od programu 0.9.20 – sprawdź <code>host.version</code>:</p>
+<div class="code-wrap"><div class="code-head"><span>json</span><button type="button" class="copy-btn">Kopiuj</button></div><pre><code>&quot;ui&quot;: { &quot;contract&quot;: &quot;ui-contract.json&quot;, &quot;css&quot;: &quot;ui/default.css&quot;, &quot;templates&quot;: { &quot;role-row&quot;: &quot;ui/role-row.html&quot; } }</code></pre></div>
+<div class="code-wrap"><div class="code-head"><span>json</span><button type="button" class="copy-btn">Kopiuj</button></div><pre><code>{ &quot;version&quot;: 1,
+  &quot;variables&quot;: { &quot;role-gap&quot;: { &quot;type&quot;: &quot;length&quot;, &quot;default&quot;: &quot;8px&quot;, &quot;description&quot;: &quot;Odstęp w wierszu roli&quot; },
+                 &quot;role-color&quot;: { &quot;type&quot;: &quot;color&quot;, &quot;default&quot;: &quot;var(--hk-accent)&quot;, &quot;runtime&quot;: true } },
+  &quot;parts&quot;: { &quot;role&quot;: &quot;Wiersz roli&quot; }, &quot;states&quot;: { &quot;full&quot;: &quot;Wszystkie uprawnienia&quot; },
+  &quot;hooks&quot;: { &quot;role-row&quot;: { &quot;markers&quot;: { &quot;name&quot;: &quot;Nazwa roli&quot; }, &quot;slots&quot;: { &quot;menu&quot;: &quot;Menu „⋮”&quot; },
+                           &quot;actions&quot;: { &quot;select&quot;: &quot;Otwiera rolę&quot; }, &quot;required&quot;: [&quot;name&quot;] } } }</code></pre></div>
+<ul><li>Nazwy są krótkie (małe litery, cyfry, <code>-</code>), pełne składa program: <code>--px-&lt;wtyczka&gt;-role-gap</code>, <code>data-hk-part=&quot;&lt;wtyczka&gt;.role&quot;</code>. Do 64 zmiennych, 64 części, 32 stanów i 32 hooków. Zmienne: <code>color</code>, <code>length</code>, <code>number</code>, <code>font</code>, <code>image</code> (plik z paczki albo <code>none</code>).</li><li><strong>W widoku</strong>: <code>part</code>, <code>state</code> (do 4, rozdzielone odstępem) i <code>vars</code> (tylko zmienne z <code>runtime</code>) – w bloku, elemencie listy, wierszu tabeli i przycisku; <code>hook</code> i <code>markers</code> (tekst) – w bloku z <code>id</code> i elemencie listy. Znaczniki o nazwach pól elementu (<code>label</code>, <code>badge</code>…) program wypełnia sam. Nazwa spoza kontraktu – widok odrzucony.</li><li><strong>Hook</strong> to miejsce na szablon: ze skórki, potem z <code>ui.templates</code>, a gdy nie ma żadnego – zwykły wygląd programu. Miejsca <code>&lt;hk-slot name=&quot;…&quot;&gt;</code> na części programu: <code>content</code> (cały blok), <code>image</code>, <code>toggle</code>, <code>menu</code>, <code>handle</code>; akcje <code>data-hk-action</code>: <code>select</code>, <code>menu</code>, <code>toggle</code>, <code>open</code>. HTML jak w szablonach skórek (<code>docs/DODATKI.md</code> programu), własne klasy zaczynaj od <code>px-</code>.</li><li><strong>Czekanie</strong> <code>busy: &quot;&lt;hook&gt;&quot;</code> zamiast <code>&quot;wait&quot;</code> – własna animacja; tylko w <code>[data-hk-busy]</code> wolno <code>infinite</code>.</li><li><strong>CSS</strong>: każdy selektor ma część (<code>[data-hk-part]</code>), widok (<code>[data-hk-view]</code>) albo klasę <code>px-…</code> – sam stan nie wystarczy; <code>url()</code> tylko do plików paczki; bez <code>!important</code>, identyfikatorów, <code>all</code>, <code>contain</code> i <code>position: fixed</code>; <code>@keyframes</code> o nazwie <code>&lt;wtyczka&gt;-…</code>, animacje do 10 s i 20 powtórzeń. Błąd – paczka odrzucona z wierszem.</li><li><strong>Co wystawiać</strong>: kolory i odstępy własnych elementów – zawsze (domyślnie <code>var(--hk-…)</code>, wtedy okno pasuje do każdej skórki); hooki – dla powtarzalnych wierszy i nagłówków, nie dla całych okien. <code>required</code> tylko dla tego, bez czego okna nie da się używać.</li><li><strong>Wersja kontraktu</strong>: dodanie zmiennej, części, stanu, hooka albo znacznika jej nie zmienia. Podnieś ją, gdy coś usuwasz, zmieniasz nazwę albo znaczenie – skórki dla starej wersji dalej działają tam, gdzie nazwy się zgadzają.</li><li>Nazwy w kodzie: JS – <code>ui.contract({ parts, states, variables, hooks }).look({ part, state, vars, hook, markers })</code>; Rust – <code>.part()</code>, <code>.state()</code>, <code>.var()</code>, <code>.hook()</code>, <code>.busy_hook()</code> i test <code>Contract::parse(include_str!(…))?.check(&amp;widok)</code>.</li></ul>
+<p>Przykład: <code>examples/panel</code>.</p>
 <p><strong>Sprawdzanie i podgląd</strong> bez instalowania dodatku:</p>
 <div class="code-wrap"><div class="code-head"><span>bash</span><button type="button" class="copy-btn">Kopiuj</button></div><pre><code># walidator programu – te same komunikaty błędów, które trafiłyby do dziennika wtyczki
-cargo install --git https://github.com/sdorpl/Hejka-IM hejka-wasm --bin hejka-view-check
+cargo install --git https://github.com/sdorpl/Hejka-IM hejka-view-check
 hejka-view-check widok.json                 # argumenty view-open albo ich lista
+hejka-view-check --ui moj-dodatek widok.json   # także kontrakt okien i nazwy, których używa widok
 
 # prawdziwe okno programu na komputerze i telefonie obok siebie, z dziennikiem zdarzeń
 hejka-view-check --json widok.json &gt; tools/view-preview/view.json
 python3 -m http.server -b 127.0.0.1 -d tools/view-preview 8020   # http://localhost:8020/?file=view.json
 tools/view-preview/shot.sh widok.json zrzut.png phone            # zrzut przez Chrome
+UI=moj-dodatek SKIN=skorka tools/view-preview/shot.sh widok.json zrzut.png   # z kontraktem okien i w skórce
+hejka-view-check --style --ui moj-dodatek --skin skorka &gt; tools/view-preview/style.json
+#   → http://localhost:8020/?file=view.json&amp;style=style.json&amp;plugin=&lt;identyfikator&gt; (przełącznik „Ze skórką”)
 
 node tools/check-views.mjs                  # widoki wszystkich przykładów SDK</code></pre></div>
 </section>
@@ -1602,16 +1616,17 @@ hejka.on(&quot;command&quot;, async (c) =&gt; {
     hejka.log(`${c.command}: ${e.message}`);
   }
 });</code></pre></div></details>
-<details class="example"><summary><strong>Panel klubu</strong> <span class="badge">API 3</span> <code>examples/panel/</code></summary><p>Przykład „Panel administracji”: działy, role z podstroną uprawnień i pasek zapisu (program od 0.9.20). Klub istnieje tylko w danych wtyczki.</p><div class="code-wrap"><div class="code-head"><span>examples/panel/addon.json</span><button type="button" class="copy-btn">Kopiuj</button></div><pre><code>{
+<details class="example"><summary><strong>Panel klubu</strong> <span class="badge">API 3</span> <code>examples/panel/</code></summary><p>Przykład „Panel administracji”: działy, role z podstroną uprawnień i pasek zapisu, własne okna z kontraktem dla skórek (program od 0.9.20). Klub istnieje tylko w danych wtyczki.</p><div class="code-wrap"><div class="code-head"><span>examples/panel/addon.json</span><button type="button" class="copy-btn">Kopiuj</button></div><pre><code>{
   &quot;format&quot;: 1,
   &quot;kind&quot;: &quot;plugin&quot;,
   &quot;id&quot;: &quot;panel&quot;,
   &quot;name&quot;: &quot;Panel klubu&quot;,
-  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;version&quot;: &quot;1.1.0&quot;,
   &quot;author&quot;: &quot;Hejka IM&quot;,
   &quot;license&quot;: &quot;GPL-3.0&quot;,
-  &quot;description&quot;: &quot;Przykład „Panel administracji”: działy, role z podstroną uprawnień i pasek zapisu (program od 0.9.20). Klub istnieje tylko w danych wtyczki.&quot;,
+  &quot;description&quot;: &quot;Przykład „Panel administracji”: działy, role z podstroną uprawnień i pasek zapisu, własne okna z kontraktem dla skórek (program od 0.9.20). Klub istnieje tylko w danych wtyczki.&quot;,
   &quot;opens&quot;: { &quot;panel&quot;: { &quot;view&quot;: &quot;panel&quot;, &quot;window&quot;: { &quot;mode&quot;: &quot;own&quot;, &quot;width&quot;: 820, &quot;height&quot;: 560 } } },
+  &quot;ui&quot;: { &quot;contract&quot;: &quot;ui-contract.json&quot;, &quot;css&quot;: &quot;ui/default.css&quot;, &quot;templates&quot;: { &quot;role-row&quot;: &quot;ui/role-row.html&quot; } },
   &quot;plugin&quot;: {
     &quot;api&quot;: 3,
     &quot;script&quot;: &quot;plugin.js&quot;,
@@ -1626,6 +1641,8 @@ hejka.on(&quot;command&quot;, async (c) =&gt; {
 &quot;use strict&quot;;
 
 const WINDOW = { mode: &quot;own&quot;, width: 820, height: 560 };
+// Nazwy z ui-contract.json – `LOOK.look` rzuca wyjątek przy literówce.
+const LOOK = ui.contract({ parts: [&quot;role&quot;], states: [&quot;full&quot;], variables: [&quot;role-color&quot;], hooks: { &quot;role-row&quot;: [&quot;name&quot;, &quot;perms&quot;] } });
 const PERMS = { pisanie: &quot;Pisanie wiadomości&quot;, pliki: &quot;Wysyłanie plików&quot;, zaproszenia: &quot;Zapraszanie osób&quot; };
 
 let club = {
@@ -1657,10 +1674,21 @@ function mainPage() {
     ], { commit: &quot;bar&quot; }),
     ui.fields([ui.check(&quot;open&quot;, &quot;Klub otwarty&quot;, club.open, { send: true, description: &quot;Każdy może dołączyć bez zaproszenia.&quot; })]),
     ui.section(&quot;Role&quot;, { group: &quot;Ludzie&quot;, icon: &quot;🛡&quot;, badge: String(club.roles.length) }),
-    ui.list(&quot;roles&quot;, club.roles.map((r) =&gt; ui.item(r.id, r.name, { color: r.color, open: true, menu: [&quot;Edytuj&quot;, &quot;Usuń&quot;] })),
+    ui.list(&quot;roles&quot;, club.roles.map(roleItem),
       { reorder: true, filter: &quot;Szukaj ról&quot;, empty: &quot;Klub nie ma ról.&quot; }),
     ui.buttons([ui.button(&quot;add&quot;, &quot;Dodaj rolę&quot;, { primary: true })]),
   ], { layout: &quot;settings&quot;, header: { title: club.name, subtitle: `${club.roles.length} role` }, window: WINDOW });
+}
+
+// Wiersz roli z hookiem „role-row” z kontraktu (ui-contract.json): wygląd z ui/role-row.html albo ze skórki.
+function roleItem(r) {
+  const allowed = Object.keys(PERMS).filter((id) =&gt; r.perms[id] === &quot;allow&quot;).length;
+  const all = Object.keys(PERMS).length;
+  return ui.item(r.id, r.name, {
+    open: true, menu: [&quot;Edytuj&quot;, &quot;Usuń&quot;],
+    ...LOOK.look({ part: &quot;role&quot;, state: allowed === all ? &quot;full&quot; : &quot;&quot;, vars: { &quot;role-color&quot;: r.color },
+      hook: &quot;role-row&quot;, markers: { name: r.name, perms: `${allowed} z ${all}` } }),
+  });
 }
 
 function rolePage(r) {

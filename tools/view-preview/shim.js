@@ -11,6 +11,9 @@
     try { localStorage.setItem("hk-appearance", JSON.stringify({ touch: { modern: true } })); } catch { /* bez zapisu */ }
   }
   const listeners = {};
+  // Wygląd okien wtyczki (`hejka-view-check --style --ui … --skin …`): `?style=plik.json`; `?skin=0` – bez skórki.
+  const styled = q.get("style") ? fetch(q.get("style")).then((r) => r.json()) : Promise.resolve(null);
+  let skinned = q.get("skin") !== "0";
   let views = [];
   let pages = [];
   let rev = 1;
@@ -30,8 +33,8 @@
   const post = (msg) => { if (parent !== window) parent.postMessage({ frame: phone ? "phone" : "desk", ...msg }, "*"); };
   const ready = fetch(q.get("file") || "view.json").then((r) => r.json()).then((data) => {
     const list = Array.isArray(data) ? data : [data];
-    pages = list.map((v) => (v.view && typeof v.view === "object" ? { account: 1, jid: "konto@siec", plugin: "Wtyczka", ...v }
-      : { account: 1, jid: "konto@siec", plugin: "Wtyczka", view: v }));
+    pages = list.map((v) => (v.view && typeof v.view === "object" ? { account: 1, jid: "konto@siec", plugin: "Wtyczka", source: q.get("plugin") || "", ...v }
+      : { account: 1, jid: "konto@siec", plugin: "Wtyczka", source: q.get("plugin") || "", view: v }));
     views = pages.filter((p, i) => pages.findIndex((x) => x.view.view === p.view.view) === i);
   }).catch((e) => post({ type: "error", text: String(e) }));
   const emit = (name, payload) => (listeners[name] || []).forEach((cb) => cb({ payload }));
@@ -51,6 +54,16 @@
         post({ type: "event", name: "view-closed", data: { view: args.view } });
         emit("plugin-views", null);
         return null;
+      case "plugin_view_style": {
+        const st = await styled;
+        return st ? { ...st, ...(skinned ? {} : { skin_css: "", templates: {} }) } : {};
+      }
+      case "skin_style": {
+        const st = await styled;
+        if (!st) throw new Error("podgląd: bez skórki");
+        return { variables: [], css: "", templates: {}, ...(skinned ? st.skin : null), icons: [], builtin_templates: {},
+          touch: phone ? { modern: true } : undefined };
+      }
       default:
         throw new Error(`podgląd: bez polecenia ${cmd}`);
     }
@@ -87,6 +100,10 @@
     if (e.data && e.data.type === "views") {
       views = e.data.views;
       emit("plugin-views", null);
+    }
+    if (e.data && e.data.type === "skin") { // przełącznik „Skórka” strony podglądu
+      skinned = e.data.on;
+      emit("skin-changed", null);
     }
   });
 })();

@@ -6,6 +6,8 @@
 "use strict";
 
 const WINDOW = { mode: "own", width: 820, height: 560 };
+// Nazwy z ui-contract.json – `LOOK.look` rzuca wyjątek przy literówce.
+const LOOK = ui.contract({ parts: ["role"], states: ["full"], variables: ["role-color"], hooks: { "role-row": ["name", "perms"] } });
 const PERMS = { pisanie: "Pisanie wiadomości", pliki: "Wysyłanie plików", zaproszenia: "Zapraszanie osób" };
 
 let club = {
@@ -37,10 +39,21 @@ function mainPage() {
     ], { commit: "bar" }),
     ui.fields([ui.check("open", "Klub otwarty", club.open, { send: true, description: "Każdy może dołączyć bez zaproszenia." })]),
     ui.section("Role", { group: "Ludzie", icon: "🛡", badge: String(club.roles.length) }),
-    ui.list("roles", club.roles.map((r) => ui.item(r.id, r.name, { color: r.color, open: true, menu: ["Edytuj", "Usuń"] })),
+    ui.list("roles", club.roles.map(roleItem),
       { reorder: true, filter: "Szukaj ról", empty: "Klub nie ma ról." }),
     ui.buttons([ui.button("add", "Dodaj rolę", { primary: true })]),
   ], { layout: "settings", header: { title: club.name, subtitle: `${club.roles.length} role` }, window: WINDOW });
+}
+
+// Wiersz roli z hookiem „role-row” z kontraktu (ui-contract.json): wygląd z ui/role-row.html albo ze skórki.
+function roleItem(r) {
+  const allowed = Object.keys(PERMS).filter((id) => r.perms[id] === "allow").length;
+  const all = Object.keys(PERMS).length;
+  return ui.item(r.id, r.name, {
+    open: true, menu: ["Edytuj", "Usuń"],
+    ...LOOK.look({ part: "role", state: allowed === all ? "full" : "", vars: { "role-color": r.color },
+      hook: "role-row", markers: { name: r.name, perms: `${allowed} z ${all}` } }),
+  });
 }
 
 function rolePage(r) {

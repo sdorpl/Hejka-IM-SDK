@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "variables": {
+    "role-bg": { "type": "color", "default": "transparent", "description": "Tło wiersza roli" },
+    "role-gap": { "type": "length", "default": "8px", "description": "Odstęp w wierszu roli" },
+    "role-color": { "type": "color", "default": "var(--hk-accent)", "description": "Kolor roli wybrany przez użytkownika", "runtime": true }
+  },
+  "parts": { "role": "Wiersz roli na liście ról" },
+  "states": { "full": "Rola ma wszystkie uprawnienia" },
+  "hooks": {
+    "role-row": {
+      "description": "Zawartość wiersza roli",
+      "markers": { "name": "Nazwa roli", "perms": "Dozwolone uprawnienia, np. „2 z 3”" },
+      "slots": { "handle": "Uchwyt przeciągania", "menu": "Menu „⋮”" },
+      "actions": { "select": "Otwiera rolę", "menu": "Otwiera menu roli" },
+      "required": ["name", "menu"]
+    }
+  }
+}

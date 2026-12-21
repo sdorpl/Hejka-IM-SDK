@@ -24,10 +24,10 @@ const EXAMPLES = {
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hejka-widoki-"));
 let failed = false;
-function run(name, data) {
+function run(name, data, ui = []) {
   const file = path.join(dir, `${name}.json`);
   fs.writeFileSync(file, data);
-  const r = spawnSync(check, [file], { encoding: "utf8" });
+  const r = spawnSync(check, [...ui, file], { encoding: "utf8" });
   if (r.error) throw new Error(`${check}: ${r.error.message}`);
   console.log(`${name}: ${r.status ? "BŁĄD" : "dobrze"}\n${r.stdout}${r.stderr}`);
   failed ||= r.status !== 0;
@@ -50,10 +50,13 @@ for (const [name, [view, events]] of Object.entries(EXAMPLES)) {
   vm.runInNewContext(`${lib}\n${fs.readFileSync(path.join(at, "plugin.js"), "utf8")}`, { hejka, console });
   await handlers.command({ command: view });
   for (const ev of events) await handlers["view-event"]({ view, values: {}, ...ev });
-  run(name, JSON.stringify(views));
+  // Dodatek z kontraktem okien (`ui`): sprawdza też kontrakt, wygląd domyślny i nazwy użyte w widokach.
+  const own = JSON.parse(fs.readFileSync(path.join(at, "addon.json"), "utf8")).ui ? ["--ui", at] : [];
+  run(name, JSON.stringify(views), own);
 }
 
 const rust = spawnSync("cargo", ["run", "-q", "--example", "widoki"], { cwd: path.join(root, "rust/hejka-ui"), encoding: "utf8" });
 if (rust.status) { console.log(`rust/hejka-ui: BŁĄD\n${rust.stderr || rust.error}`); failed = true; } else run("hejka-ui", rust.stdout);
-fs.rmSync(dir, { recursive: true });
+if (process.env.KEEP) console.log(`widoki w ${dir}`);
+else fs.rmSync(dir, { recursive: true });
 process.exit(failed ? 1 : 0);

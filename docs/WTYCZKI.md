@@ -1250,17 +1250,63 @@ się jeden blok. Na wolne dane wyślij najpierw blok z `busy`, potem jego treś�
   (względem tego katalogu) – robi to `tools/pack-addon.py`;
 - Rust – skrzynka `rust/hejka-ui`: `View`, `Block`, `Field`, `Item`, `patch`, `close` i `Event::parse`.
 
+**Własny wygląd i skórki – kontrakt okien.** Okno bez kontraktu wygląda jak reszta programu i to zwykle wystarcza. Gdy
+wtyczka ma własne elementy albo chcesz pozwolić skórkom je zmieniać, dodaj sekcję `ui` **obok** `plugin` (API 3; starszy
+program ją pomija). Pola widoku z tego rozdziału działają od programu 0.9.20 – sprawdź `host.version`:
+
+```json
+"ui": { "contract": "ui-contract.json", "css": "ui/default.css", "templates": { "role-row": "ui/role-row.html" } }
+```
+
+```json
+{ "version": 1,
+  "variables": { "role-gap": { "type": "length", "default": "8px", "description": "Odstęp w wierszu roli" },
+                 "role-color": { "type": "color", "default": "var(--hk-accent)", "runtime": true } },
+  "parts": { "role": "Wiersz roli" }, "states": { "full": "Wszystkie uprawnienia" },
+  "hooks": { "role-row": { "markers": { "name": "Nazwa roli" }, "slots": { "menu": "Menu „⋮”" },
+                           "actions": { "select": "Otwiera rolę" }, "required": ["name"] } } }
+```
+
+- Nazwy są krótkie (małe litery, cyfry, `-`), pełne składa program: `--px-<wtyczka>-role-gap`,
+  `data-hk-part="<wtyczka>.role"`. Do 64 zmiennych, 64 części, 32 stanów i 32 hooków. Zmienne: `color`, `length`,
+  `number`, `font`, `image` (plik z paczki albo `none`).
+- **W widoku**: `part`, `state` (do 4, rozdzielone odstępem) i `vars` (tylko zmienne z `runtime`) – w bloku, elemencie
+  listy, wierszu tabeli i przycisku; `hook` i `markers` (tekst) – w bloku z `id` i elemencie listy. Znaczniki o nazwach
+  pól elementu (`label`, `badge`…) program wypełnia sam. Nazwa spoza kontraktu – widok odrzucony.
+- **Hook** to miejsce na szablon: ze skórki, potem z `ui.templates`, a gdy nie ma żadnego – zwykły wygląd programu.
+  Miejsca `<hk-slot name="…">` na części programu: `content` (cały blok), `image`, `toggle`, `menu`, `handle`; akcje
+  `data-hk-action`: `select`, `menu`, `toggle`, `open`. HTML jak w szablonach skórek (`docs/DODATKI.md` programu), własne
+  klasy zaczynaj od `px-`.
+- **Czekanie** `busy: "<hook>"` zamiast `"wait"` – własna animacja; tylko w `[data-hk-busy]` wolno `infinite`.
+- **CSS**: każdy selektor ma część (`[data-hk-part]`), widok (`[data-hk-view]`) albo klasę `px-…` – sam stan nie
+  wystarczy; `url()` tylko do plików paczki; bez `!important`, identyfikatorów, `all`,
+  `contain` i `position: fixed`; `@keyframes` o nazwie `<wtyczka>-…`, animacje do 10 s i 20 powtórzeń. Błąd – paczka
+  odrzucona z wierszem.
+- **Co wystawiać**: kolory i odstępy własnych elementów – zawsze (domyślnie `var(--hk-…)`, wtedy okno pasuje do każdej
+  skórki); hooki – dla powtarzalnych wierszy i nagłówków, nie dla całych okien. `required` tylko dla tego, bez czego okna
+  nie da się używać.
+- **Wersja kontraktu**: dodanie zmiennej, części, stanu, hooka albo znacznika jej nie zmienia. Podnieś ją, gdy coś usuwasz,
+  zmieniasz nazwę albo znaczenie – skórki dla starej wersji dalej działają tam, gdzie nazwy się zgadzają.
+- Nazwy w kodzie: JS – `ui.contract({ parts, states, variables, hooks }).look({ part, state, vars, hook, markers })`; Rust –
+  `.part()`, `.state()`, `.var()`, `.hook()`, `.busy_hook()` i test `Contract::parse(include_str!(…))?.check(&widok)`.
+
+Przykład: `examples/panel`.
+
 **Sprawdzanie i podgląd** bez instalowania dodatku:
 
 ```bash
 # walidator programu – te same komunikaty błędów, które trafiłyby do dziennika wtyczki
-cargo install --git https://github.com/sdorpl/Hejka-IM hejka-wasm --bin hejka-view-check
+cargo install --git https://github.com/sdorpl/Hejka-IM hejka-view-check
 hejka-view-check widok.json                 # argumenty view-open albo ich lista
+hejka-view-check --ui moj-dodatek widok.json   # także kontrakt okien i nazwy, których używa widok
 
 # prawdziwe okno programu na komputerze i telefonie obok siebie, z dziennikiem zdarzeń
 hejka-view-check --json widok.json > tools/view-preview/view.json
 python3 -m http.server -b 127.0.0.1 -d tools/view-preview 8020   # http://localhost:8020/?file=view.json
 tools/view-preview/shot.sh widok.json zrzut.png phone            # zrzut przez Chrome
+UI=moj-dodatek SKIN=skorka tools/view-preview/shot.sh widok.json zrzut.png   # z kontraktem okien i w skórce
+hejka-view-check --style --ui moj-dodatek --skin skorka > tools/view-preview/style.json
+#   → http://localhost:8020/?file=view.json&style=style.json&plugin=<identyfikator> (przełącznik „Ze skórką”)
 
 node tools/check-views.mjs                  # widoki wszystkich przykładów SDK
 ```

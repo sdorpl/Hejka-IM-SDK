@@ -2,10 +2,17 @@
 "use strict";
 const q = new URLSearchParams(location.search);
 const file = q.get("file") || "view.json";
+// Kontrakt okien i skórka: `?style=style.json&plugin=<identyfikator>` (`hejka-view-check --style --ui … --skin …`).
+const look = q.get("style") ? `&style=${encodeURIComponent(q.get("style"))}&plugin=${encodeURIComponent(q.get("plugin") || "")}` : "";
 const extra = q.get("phone") ? `&${q.get("phone")}` : "";
 document.getElementById("file").textContent = `Plik: ${file}`;
-document.getElementById("desk").src = `frame.html?file=${encodeURIComponent(file)}`;
-document.getElementById("phone").src = `frame.html?mode=phone&file=${encodeURIComponent(file)}${extra}`;
+document.getElementById("desk").src = `frame.html?file=${encodeURIComponent(file)}${look}`;
+document.getElementById("phone").src = `frame.html?mode=phone&file=${encodeURIComponent(file)}${look}${extra}`;
+const skin = document.getElementById("skin");
+skin.closest("label").hidden = !look;
+skin.addEventListener("change", () => {
+  for (const id of ["desk", "phone"]) document.getElementById(id).contentWindow.postMessage({ type: "skin", on: skin.checked }, "*");
+});
 const log = document.getElementById("log");
 let first = true;
 addEventListener("message", (e) => {
