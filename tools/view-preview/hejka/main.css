@@ -185,6 +185,9 @@ button { font: inherit; color: inherit; }
 .avatar { display: inline-block; align-self: center; height: auto !important; min-height: 0 !important;
   aspect-ratio: 1 / 1 !important; }
 html[data-hk-avatar="circle"] .avatar { border-radius: 50% !important; }
+/* Kształt awatarów dla okien wtyczek: zmienna jest tylko przy kole, więc wtyczka podaje własne zaokrąglenie
+   kwadratu jako wartość zastępczą w var(). */
+html[data-hk-avatar="circle"] { --hk-avatar-radius: 50%; }
 
 /* Obrazek awatara (common.js avatarNode/fillAvatar) zamiast znaku zastępczego. */
 .avatar-img:not(.empty) { background-size: cover; background-position: center; background-repeat: no-repeat; }

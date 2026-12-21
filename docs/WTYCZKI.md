@@ -1285,7 +1285,8 @@ program ją pomija). Pola widoku z tego rozdziału działają od programu 0.9.20
   `contain` i `position: fixed`; `@keyframes` o nazwie `<wtyczka>-…`, animacje do 10 s i 20 powtórzeń. Błąd – paczka
   odrzucona z wierszem.
 - **Co wystawiać**: kolory i odstępy własnych elementów – zawsze (domyślnie `var(--hk-…)`, wtedy okno pasuje do każdej
-  skórki); hooki – dla powtarzalnych wierszy i nagłówków, nie dla całych okien. `required` tylko dla tego, bez czego okna
+  skórki); elementy w kształcie awatarów – `var(--hk-avatar-radius, 8px)`: program ustawia `50%`, gdy skórka ma okrągłe
+  awatary, a przy kwadratowych zmiennej nie ma i działa wartość po przecinku; hooki – dla powtarzalnych wierszy i nagłówków, nie dla całych okien. `required` tylko dla tego, bez czego okna
   nie da się używać.
 - **Wersja kontraktu**: dodanie zmiennej, części, stanu, hooka albo znacznika jej nie zmienia. Podnieś ją, gdy coś usuwasz,
   zmieniasz nazwę albo znaczenie – skórki dla starej wersji dalej działają tam, gdzie nazwy się zgadzają.
