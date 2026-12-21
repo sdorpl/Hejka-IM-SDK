@@ -1085,7 +1085,7 @@ wtyczki.
 
 | Zdarzenie | Pola | Kiedy |
 |---|---|---|
-| `view-event` | `view`, `action` (przycisk) albo `block` i `item` (element listy, wiersz tabeli), od 0.9.15 albo `field` (pole z `send` zmienione w oknie), od 0.9.20 albo `action: "save"` (pasek zapisu), `block` + `item` + `value` (przełącznik w wierszu), `block` + `item` + `action` (numer pozycji menu „⋮”), `block` + `order` (nowa kolejność); `values` (pola widoku) | działanie użytkownika |
+| `view-event` | `view`, `action` (przycisk) albo `block` i `item` (element listy, wiersz tabeli), od 0.9.15 albo `field` (pole z `send` zmienione w oknie), od 0.9.20 albo `action: "save"` (pasek zapisu), `block` + `item` + `value` (przełącznik w wierszu), `block` + `item` + `action` (numer pozycji menu „⋮”), `block` + `order` (nowa kolejność), `action: "back"` („‹” podstrony), `tab` (numer wybranej zakładki); `values` (pola widoku) | działanie użytkownika |
 | `view-closed` | `view` | użytkownik zamknął widok (zakładkę albo okno) |
 
 Bloki (`kind`):
@@ -1127,7 +1127,16 @@ programowi, który je zna – sprawdź `host.version`):
 - blok `list`: `filter` (podpowiedź pola szukania – filtruje okno, bez wtyczki), `reorder: true` (przeciąganie za
   uchwyt „⠿”, Alt+↑/↓; po upuszczeniu `view-event` z `block` i `order` – identyfikatory **wszystkich** elementów
   bloku w nowej kolejności; program sprawdza, że to permutacja), `empty` (tekst pustej listy);
-- przycisk: `primary: true` – przycisk główny (kolor akcentu, na telefonie na całą szerokość).
+- przycisk: `primary: true` – przycisk główny (kolor akcentu, na telefonie na całą szerokość);
+- `view-open`: `back` (do 40 znaków) i `tabs` (1–8 × `{ "title", "blocks" }`) – **podstrona**, np. jedna rola: wyślij
+  ją z tym samym `view`, `title` to nazwa podstrony, `back` – napis powrotu („‹ Role”). Bloki wszystkich zakładek
+  liczą się do 64 bloków widoku, identyfikatory są wspólne, w zakładkach nie ma `section`; `blocks` obok `tabs` jest
+  opcjonalne (stałe bloki nad zakładkami). „‹” wysyła `action: "back"` – odpowiedz widokiem strony głównej (okno samo
+  wraca do działu i przewinięcia). Zakładki przełącza okno; `tab` (od 0) przychodzi, żeby można było dociągnąć dane;
+- blok `perms` – uprawnienia: `id`, `mode` (`"toggle"` – wartość `"1"`/`""`, domyślny; `"tri"` – `"allow"`,
+  `"inherit"`, `"deny"`), `filter`, `groups` (do 20 × `{ "title", "items" }`), element: `id`, `label`, `description`,
+  `value` (wymagana). Zmiana od razu: `view-event` z `block`, `item`, `value`. Do 100 pozycji w widoku, poza limitem
+  pól.
 
 ```json
 { "kind": "list", "id": "roles", "filter": "Szukaj ról", "reorder": true, "items": [
