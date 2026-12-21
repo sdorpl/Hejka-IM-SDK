@@ -1136,7 +1136,16 @@ programowi, który je zna – sprawdź `host.version`):
 - blok `perms` – uprawnienia: `id`, `mode` (`"toggle"` – wartość `"1"`/`""`, domyślny; `"tri"` – `"allow"`,
   `"inherit"`, `"deny"`), `filter`, `groups` (do 20 × `{ "title", "items" }`), element: `id`, `label`, `description`,
   `value` (wymagana). Zmiana od razu: `view-event` z `block`, `item`, `value`. Do 100 pozycji w widoku, poza limitem
-  pól.
+  pól;
+- rodzaje pól (jeden naraz, `value` wymagana i sprawdzana): `color: true` – `"#rrggbb"`, opcjonalnie `palette` (do 20
+  kolorów); `number: { "min", "max", "step" }` – liczba całkowita (granice do ±1 000 000); `range: true` z `min`
+  i `max` – dwa suwaki, wartość `"od,do"`;
+- pole z `options`: `choice: "cards"` – karty z `description` możliwości (do 120 znaków) albo `style: "symbols"`
+  i `symbols` (tyle, ile `options`, do 6; symbol do 4 znaków) – duże przyciski;
+- `table`: `rowMenu` (1–8 napisów) – wspólne menu „⋮” wierszy z `id`, zdarzenie jak menu elementu listy; `image`
+  w wierszu-obiekcie – obrazek w pierwszej kolumnie (liczy się do obrazków widoku);
+- blok `notice` – ostrzeżenie: `tone` (`info`, `warn`, `error`), `text`, `buttons` (do 2, jak w `buttons`);
+- blok `person` – karta osoby: `name`, `image` (bez niego – sylwetka), `details` (do 12 par `["etykieta", "wartość"]`).
 
 ```json
 { "kind": "list", "id": "roles", "filter": "Szukaj ról", "reorder": true, "items": [
