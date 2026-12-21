@@ -1154,6 +1154,21 @@ programowi, który je zna – sprawdź `host.version`):
   z `action` i `file`;
 - `busy: "wait"` przy bloku – koło zamiast treści (np. do przyjścia listy), przy przycisku – po kliknięciu czeka
   zablokowany, aż przyślesz `view-open` albo `view-patch` tego widoku (najwyżej 30 s);
+- **szkielety okna** – `layout` w `view-open` (nieznany – `sections`); do każdego można dodać `header`
+  (`{ "title", "subtitle", "image" }`):
+  - `sections` – domyślny: działy z bloków `section`;
+  - `settings` – działy z nagłówkiem nad nimi (ustawienia serwera, konta), podstrony i pasek zapisu;
+  - `form` – jedna kolumna (ustawienia dodatku, profil);
+  - `master-detail` – `blocks` to lista po lewej, `detail: { "title", "blocks" }` – szczegóły wybranego elementu;
+    na wybór odpowiedz tym samym widokiem z nowym `detail`. Telefon: lista, potem szczegóły; „‹” obsługuje okno;
+  - `wizard` – `steps` (1–10 tytułów) i `step` (od 0); przyciski rysuje program i wysyła `action`: `"next"`,
+    `"back"` albo `"finish"` (ostatni krok) z `values` – odpowiedz widokiem następnego kroku.
+  `master-detail` i `wizard` nie łączą się z `section`, `tabs` i `back`;
+- **bloki układu** (do 2 poziomów zagnieżdżenia; bloki w środku liczą się do limitu): `row` – `blocks` (2–3 obok
+  siebie, na telefonie pod sobą), `card` – `title`, `button` (jeden przycisk w nagłówku), `blocks`; `collapse` –
+  `title`, `open`, `blocks`; `divider`;
+- `fields`: `inline: true` – pola obok siebie; pole: `width` (`"s"`, `"m"`, `"l"`), `placeholder` (pole tekstowe),
+  `required: true` – okno nie wyśle „Zapisz” ani „Dalej” z pustym polem (i tak sprawdź wartość u siebie);
 - każdy blok może mieć `id` (niepowtarzalne w widoku) – potrzebne do `view-patch`;
 - piąty widok nie jest odrzucany: zamyka się najstarszy, a wtyczka dostaje jego `view-closed`;
 - blok `person` – karta osoby: `name`, `image` (bez niego – sylwetka), `details` (do 12 par `["etykieta", "wartość"]`).
