@@ -189,8 +189,9 @@ html[data-hk-avatar="circle"] .avatar { border-radius: 50% !important; }
    kwadratu jako wartość zastępczą w var(). */
 html[data-hk-avatar="circle"] { --hk-avatar-radius: 50%; }
 
-/* Obrazek awatara (common.js avatarNode/fillAvatar) zamiast znaku zastępczego. */
-.avatar-img:not(.empty) { background-size: cover; background-position: center; background-repeat: no-repeat; }
+/* Obrazek awatara (common.js avatarNode/fillAvatar) zamiast znaku zastępczego. `!important`: skrót `background`
+   w skórce (#me .avatar) kasował skalowanie i karta konta pokazywała tylko róg obrazka. */
+.avatar-img:not(.empty) { background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; }
 .state-button { padding: 0; cursor: pointer; position: relative; }
 .state-button .status-dot { position: absolute; right: -4px; bottom: -4px; width: 16px; height: 16px; }
 .me-body { display: contents; }
