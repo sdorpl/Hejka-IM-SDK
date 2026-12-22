@@ -20,7 +20,9 @@ use std::collections::HashSet;
 use serde_json::{Map, Value, json};
 
 /// Limity programu (`crates/hejka-wasm/src/session/views.rs`).
-pub const MAX_BLOCKS: usize = 64;
+/// Od programu 0.9.21; program 0.9.15–0.9.20 przyjmuje do 64 bloków – większy widok tylko po sprawdzeniu
+/// `host.version`.
+pub const MAX_BLOCKS: usize = 128;
 pub const MAX_FIELDS: usize = 32;
 pub const MAX_ITEMS: usize = 200;
 pub const MAX_ROWS: usize = 500;

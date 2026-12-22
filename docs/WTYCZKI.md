@@ -1095,7 +1095,7 @@ wtyczki.
 
 | Akcja | Pola | Działanie |
 |---|---|---|
-| `view-open` | `view` (identyfikator: litery, cyfry, `_`, `-`, do 32), `title` (do 80), `blocks` (do 24; od 0.9.15 do 64) | otwiera widok albo podmienia treść widoku o tym `view` |
+| `view-open` | `view` (identyfikator: litery, cyfry, `_`, `-`, do 32), `title` (do 80), `blocks` (do 24; od 0.9.15 do 64, od 0.9.21 do 128 – starszy program odrzuci większy widok, sprawdź `host.version`) | otwiera widok albo podmienia treść widoku o tym `view` |
 | `view-patch` (od 0.9.20) | `view`, `blocks` – bloki z `id` | podmienia w otwartym widoku tylko bloki o tych `id` (także w zakładkach); reszta, przewinięcie i wpisany tekst zostają. Nieznane `id` – odmowa całej zmiany; zamknięty widok – pomijana |
 | `view-close` | `view` | zamyka widok |
 
@@ -1148,7 +1148,7 @@ programowi, który je zna – sprawdź `host.version`):
 - przycisk: `primary: true` – przycisk główny (kolor akcentu, na telefonie na całą szerokość);
 - `view-open`: `back` (do 40 znaków) i `tabs` (1–8 × `{ "title", "blocks" }`) – **podstrona**, np. jedna rola: wyślij
   ją z tym samym `view`, `title` to nazwa podstrony, `back` – napis powrotu („‹ Role”). Bloki wszystkich zakładek
-  liczą się do 64 bloków widoku, identyfikatory są wspólne, w zakładkach nie ma `section`; `blocks` obok `tabs` jest
+  liczą się do limitu bloków widoku, identyfikatory są wspólne, w zakładkach nie ma `section`; `blocks` obok `tabs` jest
   opcjonalne (stałe bloki nad zakładkami). „‹” wysyła `action: "back"` – odpowiedz widokiem strony głównej (okno samo
   wraca do działu i przewinięcia). Zakładki przełącza okno; `tab` (od 0) przychodzi, żeby można było dociągnąć dane;
 - blok `perms` – uprawnienia: `id`, `mode` (`"toggle"` – wartość `"1"`/`""`, domyślny; `"tri"` – `"allow"`,
