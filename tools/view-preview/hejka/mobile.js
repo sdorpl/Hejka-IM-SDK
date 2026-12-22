@@ -9,7 +9,9 @@
 "use strict";
 
 Hejka.m = (() => {
-  const { h } = Hejka;
+  const { node } = Hejka;
+  // `html` to w tym pliku element <html>, więc znacznik szablonu Lit nazywa się `tpl`.
+  const { html: tpl, nothing, live } = Lit;
   const html = document.documentElement;
   /** Nowy interfejs telefonu włączony (klasa ustawiana przez common.js, może dojść po wczytaniu skórki). */
   const active = () => html.classList.contains("touch-modern");
@@ -29,78 +31,78 @@ Hejka.m = (() => {
     return false;
   }
 
+  /** Akcja paska {label, icon, run, cls}; `text` – bez ikony przycisk z napisem w kolorze akcji (np. „Zapisz”). */
+  const barAction = (a, text = false) => tpl`<button type="button" class=${`m-bar-action${text && !a.icon ? " m-bar-text" : ""} ${a.cls || ""}`.trim()}
+    data-icon=${a.icon || nothing} aria-label=${a.label} title=${a.label} @click=${() => a.run()}>${a.icon ? nothing : a.label}</button>`;
+
   /** Zamyka okno (widok) – dno stosu poziomów. */
   const closeWindow = () => { currentWindow().close(); };
 
   // ------------------------------------------------------------ K0 + K1: widok z paskiem i poziomami
   /**
    * Korzeń układu mobilnego okna: pasek widoku (K0) i stos poziomów (K1). Jeden na okno.
-   * `view.push({ title, body, actions, menu, search, onShow, onLeave })` – nowy poziom: `body` – treść,
+   * `view.push({ title, body, actions, menu, search, onShow, onLeave, onGone })` – nowy poziom: `body` – treść,
    * `actions` – do 2 akcji ikonowych w pasku {icon, label, run}, `menu()` – pozycje „⋮” (jak `Hejka.popup`),
    * `search` – {placeholder, input(text)} – lupa w pasku i pole na żądanie.
+   * `onLeave` – poziom zasłonięty albo cofany, `onGone` – cofnięty i już poza oknem (po animacji).
    * Wstecz (systemowe, „‹”, Esc): zamyka wyszukiwanie, potem cofa poziom, na dnie – `onClose()` albo okno.
    */
   function view({ onClose } = {}) {
-    const back = h("button", { type: "button", class: "m-bar-back", "aria-label": "Wstecz", title: "Wstecz" }, "‹");
-    const title = h("h1", { class: "m-bar-title" });
-    const tools = h("div", { class: "m-bar-tools" });
-    const field = h("input", { type: "search", class: "m-bar-search", hidden: true, autocomplete: "off",
-      maxlength: 256, "aria-label": "Szukaj" });
-    const bar = h("header", { class: "m-bar" }, back, title, field, tools);
-    const levels = h("div", { class: "m-levels" });
-    const root = h("div", { class: "m-root" }, bar, levels);
+    const root = node(tpl`<div class="m-root"><header class="m-bar"></header><div class="m-levels"></div></div>`);
+    const [bar, levels] = root.children;
     const stack = [];
     const top = () => stack[stack.length - 1] || null;
+    let searching = false;
 
+    const goBack = () => {
+      if (Hejka.back()) return;
+      if (onClose) onClose(); else closeWindow();
+    };
+    const openMenu = (ev) => {
+      ev.stopPropagation(); // kliknięcie na dokumencie zamyka menu
+      const items = top().menu();
+      if (!items || !items.length) return;
+      const r = ev.currentTarget.getBoundingClientRect();
+      Hejka.popup(items, r.right, r.bottom);
+    };
+    const searchInput = (ev) => { const lv = top(); if (lv && lv.search) lv.search.input(ev.currentTarget.value); };
     function drawBar() {
-      const lv = top();
-      title.textContent = lv ? lv.title : "";
-      const buttons = [];
-      if (lv && lv.search && field.hidden) {
-        buttons.push(h("button", { type: "button", class: "m-bar-action", "data-icon": "search", "aria-label": "Szukaj",
-          title: "Szukaj", onclick: openSearch }));
-      }
-      for (const a of (lv && lv.actions ? lv.actions : []).slice(0, 2)) {
-        buttons.push(h("button", { type: "button", class: "m-bar-action", "data-icon": a.icon || null,
-          "aria-label": a.label, title: a.label, onclick: () => a.run() }, a.icon ? null : a.label));
-      }
-      if (lv && lv.menu) {
-        buttons.push(h("button", { type: "button", class: "m-bar-action m-bar-more", "aria-label": "Więcej poleceń",
-          title: "Więcej poleceń", onclick: (ev) => {
-            ev.stopPropagation(); // kliknięcie na dokumencie zamyka menu
-            const items = lv.menu();
-            if (!items || !items.length) return;
-            const r = ev.currentTarget.getBoundingClientRect();
-            Hejka.popup(items, r.right, r.bottom);
-          } }, "⋮"));
-      }
-      tools.replaceChildren(...buttons);
+      const lv = top() || {};
+      Lit.render(tpl`<button type="button" class="m-bar-back" aria-label="Wstecz" title="Wstecz" @click=${goBack}>‹</button>
+        <h1 class="m-bar-title" ?hidden=${searching}>${lv.title || ""}</h1>
+        <input type="search" class="m-bar-search" ?hidden=${!searching} autocomplete="off" maxlength="256" aria-label="Szukaj"
+          placeholder=${(lv.search && lv.search.placeholder) || "Szukaj"} @input=${searchInput}>
+        <div class="m-bar-tools">
+          ${lv.search && !searching ? barAction({ label: "Szukaj", icon: "search", run: openSearch }) : nothing}
+          ${(lv.actions || []).slice(0, 2).map((a) => barAction(a))}
+          ${lv.menu ? tpl`<button type="button" class="m-bar-action m-bar-more" aria-label="Więcej poleceń" title="Więcej poleceń"
+            @click=${openMenu}>⋮</button>` : nothing}
+        </div>`, bar);
     }
+    drawBar();
+    const field = bar.querySelector(".m-bar-search");
     function openSearch() {
       const lv = top();
       if (!lv || !lv.search) return;
-      field.placeholder = lv.search.placeholder || "Szukaj";
       field.value = "";
-      field.hidden = false;
-      title.hidden = true;
+      searching = true;
       drawBar();
       field.focus();
     }
     function closeSearch() {
-      if (field.hidden) return false;
-      field.hidden = true;
-      title.hidden = false;
+      if (!searching) return false;
+      searching = false;
       field.value = "";
       const lv = top();
       if (lv && lv.search) lv.search.input("");
       drawBar();
       return true;
     }
-    field.addEventListener("input", () => { const lv = top(); if (lv && lv.search) lv.search.input(field.value); });
 
     // `over` – poziom ruchomy nad nieruchomym (`m-over`, mobile.css): nowy wsuwa się z prawej nad poprzednim,
     // cofany wysuwa się i odsłania ten pod spodem.
     let finish = null; // koniec trwającego przejścia
+    const leave = (lv) => { lv.el.remove(); if (lv.onGone) lv.onGone(); };
     function show(lv, gone, prev) {
       if (finish) finish();
       for (const l of stack) l.el.hidden = l !== lv;
@@ -115,13 +117,13 @@ Hejka.m = (() => {
           if (finish !== done) return;
           finish = null;
           over.classList.remove("m-over", cls);
-          if (gone) gone.el.remove();
+          if (gone) leave(gone);
           if (prev && top() !== prev) prev.el.hidden = true;
         };
         finish = done;
         over.addEventListener("animationend", (ev) => { if (ev.target === over) done(); });
         setTimeout(done, 400);
-      } else if (gone) gone.el.remove();
+      } else if (gone) leave(gone);
       if (lv.onShow) lv.onShow();
     }
     const me = {
@@ -129,7 +131,7 @@ Hejka.m = (() => {
       /** Nowy poziom nad bieżącym (albo pierwszy). Zwraca poziom: {el, setTitle, refresh}. */
       push(opts) {
         closeSearch();
-        const el = h("section", { class: "m-level" }, opts.body || null);
+        const el = node(tpl`<section class="m-level">${opts.body || nothing}</section>`);
         const lv = { ...opts, el };
         lv.setTitle = (t) => { lv.title = String(t); if (top() === lv) drawBar(); };
         lv.refresh = () => { if (top() === lv) drawBar(); };
@@ -156,10 +158,6 @@ Hejka.m = (() => {
       /** Wstecz wewnątrz widoku; `false` – nie było czego cofnąć. */
       back: () => closeSearch() || me.pop(),
     };
-    back.addEventListener("click", () => {
-      if (Hejka.back()) return;
-      if (onClose) onClose(); else closeWindow();
-    });
     Hejka.onBack(() => active() && me.back());
     // Esc (komputer – test trybu telefonu, klawiatura fizyczna) jak Wstecz; przed obsługą Esc okna, która zamyka
     // całe okno, i przed zamykaniem menu w common.js (inaczej jedno naciśnięcie zamknęłoby arkusz i cofnęło poziom).
@@ -168,8 +166,7 @@ Hejka.m = (() => {
       if (document.querySelector("dialog[open]")) return; // okno pytania zamyka się samo
       ev.preventDefault();
       ev.stopImmediatePropagation();
-      if (Hejka.back()) return;
-      if (onClose) onClose(); else closeWindow();
+      goBack();
     }, true);
     mount(root);
     return me;
@@ -193,7 +190,7 @@ Hejka.m = (() => {
     const body = [...document.body.children].filter((el) => el.id !== "notices"
       && !["SCRIPT", "DIALOG", "TEMPLATE"].includes(el.tagName) && !el.classList.contains("m-root"));
     const v = view({ onClose });
-    v.push({ title, actions, body: h("div", { class: "m-adopt" }, body) });
+    v.push({ title, actions, body: tpl`<div class="m-adopt">${body}</div>` });
     return v;
   }
 
@@ -207,61 +204,52 @@ Hejka.m = (() => {
    * Zwraca {el, update(items)}.
    */
   function list({ row, empty, label = "" } = {}) {
-    const ul = h("ul", { class: "m-list", role: "list", "aria-label": label || null });
+    const ul = listNode("m-list", label);
     const showMenu = (r, x, y) => {
       const items = r.menu ? r.menu() : null;
       if (items && items.length) Hejka.popup(items, x, y, r.head ? { head: r.head } : {});
     };
-    function update(items) {
-      if (!items.length) {
-        ul.replaceChildren(h("li", { class: "m-empty" },
-          h("p", {}, empty && empty.text ? empty.text : "Brak pozycji"),
-          empty && empty.action ? h("button", { type: "button", class: "button m-empty-action",
-            onclick: () => empty.action.run() }, empty.action.label) : null));
-        return;
-      }
-      ul.replaceChildren(...items.map((item) => {
-        const r = row(item);
-        const lead = r.avatar ? Hejka.avatarNode(r.avatar, "avatar m-row-avatar")
-          : h("span", { class: "m-row-icon", "data-icon": r.icon || null, "aria-hidden": "true" });
-        const text = h("div", { class: "m-row-text" }, h("div", { class: "m-row-title" }, r.title),
-          r.sub ? h("div", { class: "m-row-sub" }, r.sub) : null, r.extra || null);
-        const end = h("div", { class: "m-row-end" });
-        if (r.toggle) {
-          const sw = h("input", { type: "checkbox", class: "m-switch", role: "switch", checked: !!r.toggle.checked,
-            disabled: !!r.toggle.disabled, "aria-label": r.title });
-          sw.addEventListener("click", (ev) => ev.stopPropagation());
-          sw.addEventListener("change", () => r.toggle.change(sw.checked));
-          end.append(sw);
-        }
-        if (r.menu) {
-          end.append(h("button", { type: "button", class: "m-row-more", "aria-label": "Więcej poleceń", title: "Więcej poleceń",
-            onclick: (ev) => {
-              ev.stopPropagation();
-              const b = ev.currentTarget.getBoundingClientRect();
-              showMenu(r, b.right, b.bottom);
-            } }, "⋮"));
-        }
-        if (r.open && !r.disabled) end.append(h("span", { class: "m-row-chevron", "aria-hidden": "true" }, "›"));
-        const li = h("li", { class: ["m-row", r.disabled ? "m-row-disabled" : "", r.cls || ""].join(" ").trim(), tabindex: r.disabled ? "-1" : "0",
-          role: "button", "aria-disabled": r.disabled ? "true" : null }, lead, text, end);
-        li.addEventListener("click", (ev) => {
-          if (r.disabled) return;
-          if (r.open) return r.open();
-          ev.stopPropagation(); // kliknięcie na dokumencie zamyka menu – to właśnie otwierane
-          showMenu(r, ev.clientX, ev.clientY);
-        });
-        li.addEventListener("keydown", (ev) => { if (ev.key === "Enter") li.click(); });
-        li.addEventListener("contextmenu", (ev) => {
-          if (!r.menu) return;
-          ev.preventDefault();
-          showMenu(r, ev.clientX, ev.clientY);
-        });
-        return li;
-      }));
-    }
-    return { el: ul, update };
+    const rowView = (item) => {
+      const r = row(item);
+      const click = (ev) => {
+        if (r.disabled) return;
+        if (r.open) { r.open(); return; }
+        ev.stopPropagation(); // kliknięcie na dokumencie zamyka menu – to właśnie otwierane
+        showMenu(r, ev.clientX, ev.clientY);
+      };
+      const context = (ev) => {
+        if (!r.menu) return;
+        ev.preventDefault();
+        showMenu(r, ev.clientX, ev.clientY);
+      };
+      return tpl`<li class=${["m-row", r.disabled ? "m-row-disabled" : "", r.cls || ""].filter(Boolean).join(" ")} role="button"
+        tabindex=${r.disabled ? "-1" : "0"} aria-disabled=${r.disabled ? "true" : nothing} @click=${click} @contextmenu=${context}
+        @keydown=${(ev) => { if (ev.key === "Enter") ev.currentTarget.click(); }}>
+        ${r.avatar ? Hejka.avatarNode(r.avatar, "avatar m-row-avatar") : rowIcon(r.icon)}
+        ${rowText(r)}
+        <div class="m-row-end">
+          ${r.toggle ? tpl`<input type="checkbox" class="m-switch" role="switch" aria-label=${r.title} .checked=${live(!!r.toggle.checked)}
+            ?disabled=${!!r.toggle.disabled} @click=${(ev) => ev.stopPropagation()} @change=${(ev) => r.toggle.change(ev.currentTarget.checked)}>` : nothing}
+          ${r.menu ? moreView("Więcej poleceń", (x, y) => showMenu(r, x, y)) : nothing}
+          ${r.open && !r.disabled ? tpl`<span class="m-row-chevron" aria-hidden="true">›</span>` : nothing}
+        </div></li>`;
+    };
+    return { el: ul, update: (items) => Lit.render(items.length ? items.map(rowView) : emptyView(empty), ul) };
   }
+
+  const listNode = (cls, label) => node(tpl`<ul class=${cls} role="list" aria-label=${label || nothing}></ul>`);
+  const rowIcon = (icon) => tpl`<span class="m-row-icon" data-icon=${icon || nothing} aria-hidden="true"></span>`;
+  const rowText = (r) => tpl`<div class="m-row-text"><div class="m-row-title">${r.title}</div>${r.sub
+    ? tpl`<div class="m-row-sub">${r.sub}</div>` : nothing}${r.extra || nothing}</div>`;
+  /** Przycisk „⋮” wiersza; `open(x, y)` – menu przy przycisku. */
+  const moreView = (label, open) => tpl`<button type="button" class="m-row-more" aria-label=${label} title="Więcej poleceń" @click=${(ev) => {
+    ev.stopPropagation();
+    const b = ev.currentTarget.getBoundingClientRect();
+    open(b.right, b.bottom);
+  }}>⋮</button>`;
+  /** Pusta lista: napis i nieobowiązkowa akcja. */
+  const emptyView = (empty) => tpl`<li class="m-empty"><p>${(empty && empty.text) || "Brak pozycji"}</p>${empty && empty.action
+    ? tpl`<button type="button" class="button m-empty-action" @click=${() => empty.action.run()}>${empty.action.label}</button>` : nothing}</li>`;
 
   // ------------------------------------------------------------ K7: lista przestawiana (etap 12d R2)
   /**
@@ -271,7 +259,7 @@ Hejka.m = (() => {
    * Zwraca {el, update(items)}.
    */
   function reorder({ row, change, empty, label = "" } = {}) {
-    const ul = h("ul", { class: "m-list m-reorder", role: "list", "aria-label": label || null });
+    const ul = listNode("m-list m-reorder", label);
     let items = [];
     function moveTo(i, j) {
       j = Math.max(0, Math.min(items.length - 1, j));
@@ -286,64 +274,58 @@ Hejka.m = (() => {
     }
     function update(list) {
       items = [...list];
-      if (!items.length) {
-        ul.replaceChildren(h("li", { class: "m-empty" }, h("p", {}, empty && empty.text ? empty.text : "Brak pozycji"),
-          empty && empty.action ? h("button", { type: "button", class: "button m-empty-action",
-            onclick: () => empty.action.run() }, empty.action.label) : null));
-        return;
-      }
-      ul.replaceChildren(...items.map((item, i) => {
-        const r = row(item);
-        const menu = () => [
-          { label: "Wyżej", icon: "up", disabled: i === 0, action: () => moveTo(i, i - 1) },
-          { label: "Niżej", icon: "down", disabled: i === items.length - 1, action: () => moveTo(i, i + 1) },
-          ...(r.menu ? r.menu() : []),
-        ];
-        const handle = h("span", { class: "m-handle", "aria-hidden": "true", title: "Przeciągnij, aby przestawić" }, "≡");
-        const more = h("button", { type: "button", class: "m-row-more", "aria-label": `Więcej poleceń: ${r.title}`,
-          title: "Więcej poleceń", onclick: (ev) => {
-            ev.stopPropagation();
-            const b = ev.currentTarget.getBoundingClientRect();
-            Hejka.popup(menu(), b.right, b.bottom);
-          } }, "⋮");
-        const li = h("li", { class: "m-row m-reorder-row", tabindex: "0", role: "listitem" }, handle,
-          r.icon ? h("span", { class: "m-row-icon", "data-icon": r.icon, "aria-hidden": "true" }) : null,
-          h("div", { class: "m-row-text" }, h("div", { class: "m-row-title" }, r.title),
-            r.sub ? h("div", { class: "m-row-sub" }, r.sub) : null),
-          h("div", { class: "m-row-end" }, more));
-        li.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          Hejka.popup(menu(), ev.clientX, ev.clientY);
-        });
-        li.addEventListener("contextmenu", (ev) => { ev.preventDefault(); Hejka.popup(menu(), ev.clientX, ev.clientY); });
-        // Klawiatura fizyczna: Alt+↑/↓ przestawia (jak „Wyżej/Niżej”).
-        li.addEventListener("keydown", (ev) => {
-          if (ev.altKey && ev.key === "ArrowUp") { ev.preventDefault(); moveTo(i, i - 1); }
-          else if (ev.altKey && ev.key === "ArrowDown") { ev.preventDefault(); moveTo(i, i + 1); }
-          else if (ev.key === "Enter") li.click();
-        });
-        // Przeciąganie za uchwyt: wiersz idzie za palcem, sąsiednie robią mu miejsce; puszczenie – nowe miejsce.
-        let step = 56;
-        const target = (dy) => Math.max(0, Math.min(items.length - 1, i + Math.round(dy / step)));
-        Hejka.touch.drag(handle, {
-          move(dy) {
-            step = li.offsetHeight || 56;
-            li.classList.add("m-dragging");
-            li.style.transform = `translateY(${dy}px)`;
-            const j = target(dy);
-            [...ul.children].forEach((x, k) => {
-              if (x === li) return;
-              const shift = j > i && k > i && k <= j ? -step : j < i && k < i && k >= j ? step : 0;
-              x.style.transform = shift ? `translateY(${shift}px)` : "";
-            });
-          },
-          end(dy) {
-            [...ul.children].forEach((x) => { x.style.transform = ""; x.classList.remove("m-dragging"); });
-            moveTo(i, target(dy));
-          },
-        });
-        return li;
-      }));
+      Lit.render(items.length ? items.map(rowView) : emptyView(empty), ul);
+    }
+    function rowView(item, i) {
+      const r = row(item);
+      const menu = () => [
+        { label: "Wyżej", icon: "up", disabled: i === 0, action: () => moveTo(i, i - 1) },
+        { label: "Niżej", icon: "down", disabled: i === items.length - 1, action: () => moveTo(i, i + 1) },
+        ...(r.menu ? r.menu() : []),
+      ];
+      // Klawiatura fizyczna: Alt+↑/↓ przestawia (jak „Wyżej/Niżej”).
+      const key = (ev) => {
+        if (ev.altKey && ev.key === "ArrowUp") { ev.preventDefault(); moveTo(i, i - 1); }
+        else if (ev.altKey && ev.key === "ArrowDown") { ev.preventDefault(); moveTo(i, i + 1); }
+        else if (ev.key === "Enter") ev.currentTarget.click();
+      };
+      return tpl`<li class="m-row m-reorder-row" tabindex="0" role="listitem" @keydown=${key}
+        @click=${(ev) => { ev.stopPropagation(); Hejka.popup(menu(), ev.clientX, ev.clientY); }}
+        @contextmenu=${(ev) => { ev.preventDefault(); Hejka.popup(menu(), ev.clientX, ev.clientY); }}>
+        <span class="m-handle" aria-hidden="true" title="Przeciągnij, aby przestawić" ${Lit.ref(dragBy)}>≡</span>
+        ${r.icon ? rowIcon(r.icon) : nothing}${rowText(r)}
+        <div class="m-row-end">${moreView(`Więcej poleceń: ${r.title}`, (x, y) => Hejka.popup(menu(), x, y))}</div></li>`;
+    }
+    /** Przeciąganie za uchwyt: wiersz idzie za palcem, sąsiednie robią mu miejsce; puszczenie – nowe miejsce.
+     *  Uchwyt zostaje w swoim wierszu przy odświeżeniu, więc numer wiersza jest liczony w chwili ruchu. */
+    const handles = new WeakSet();
+    function dragBy(handle) {
+      if (!handle || handles.has(handle)) return;
+      handles.add(handle);
+      const li = () => handle.closest("li");
+      const index = () => [...ul.children].indexOf(li());
+      let step = 56;
+      const target = (i, dy) => Math.max(0, Math.min(items.length - 1, i + Math.round(dy / step)));
+      Hejka.touch.drag(handle, {
+        move(dy) {
+          const el = li();
+          const i = index();
+          step = el.offsetHeight || 56;
+          el.classList.add("m-dragging");
+          el.style.transform = `translateY(${dy}px)`;
+          const j = target(i, dy);
+          [...ul.children].forEach((x, k) => {
+            if (x === el) return;
+            const shift = j > i && k > i && k <= j ? -step : j < i && k < i && k >= j ? step : 0;
+            x.style.transform = shift ? `translateY(${shift}px)` : "";
+          });
+        },
+        end(dy) {
+          const i = index();
+          [...ul.children].forEach((x) => { x.style.transform = ""; x.classList.remove("m-dragging"); });
+          moveTo(i, target(i, dy));
+        },
+      });
     }
     return { el: ul, update };
   }
@@ -352,13 +334,12 @@ Hejka.m = (() => {
   /** Wyraźny przycisk u dołu poziomu (pełna szerokość) albo – z `fab` – pływający okrągły „+”. */
   function primary({ label, icon, run, fab = false }) {
     if (fab) {
-      return h("button", { type: "button", class: "m-fab", "aria-label": label, title: label,
-        "data-icon": icon || null, onclick: () => run() }, icon ? null : "+");
+      return node(tpl`<button type="button" class="m-fab" aria-label=${label} title=${label} data-icon=${icon || nothing}
+        @click=${() => run()}>${icon ? nothing : "+"}</button>`);
     }
     // Bez przekazania kliknięcia do dokumentu – to zamyka menu, a akcja może właśnie otworzyć arkusz (R2).
-    return h("div", { class: "m-primary-box" },
-      h("button", { type: "button", class: "button m-primary", "data-icon": icon || null,
-        onclick: (ev) => { ev.stopPropagation(); run(); } }, label));
+    return node(tpl`<div class="m-primary-box"><button type="button" class="button m-primary" data-icon=${icon || nothing}
+      @click=${(ev) => { ev.stopPropagation(); run(); }}>${label}</button></div>`);
   }
 
   // ------------------------------------------------------------ K5: arkusz pytania
@@ -391,14 +372,12 @@ Hejka.m = (() => {
    * akcji paska {label, icon, run, cls}; bez ikony – przycisk z napisem (np. „Zapisz”). `onCancel` – „‹”/Wstecz.
    */
   function layer({ title = "", cls = "", parts = [], actions = [], onCancel }) {
-    const back = h("button", { type: "button", class: "m-bar-back", "aria-label": "Wstecz", title: "Wstecz" }, "‹");
-    const head = h("h1", { class: "m-bar-title" }, title);
-    const tools = h("div", { class: "m-bar-tools" }, actions.slice(0, 2).map((a) => h("button", {
-      type: "button", class: `m-bar-action${a.icon ? "" : " m-bar-text"} ${a.cls || ""}`.trim(), "data-icon": a.icon || null,
-      "aria-label": a.label, title: a.label, onclick: () => a.run() }, a.icon ? null : a.label)));
-    const body = h("div", { class: "m-layer-body" }, parts);
-    const el = h("div", { class: `m-layer ${cls}`.trim(), role: "dialog", "aria-modal": "true", "aria-label": title || null },
-      h("header", { class: "m-bar" }, back, head, tools), body);
+    const el = node(tpl`<div class=${`m-layer ${cls}`.trim()} role="dialog" aria-modal="true" aria-label=${title || nothing}>
+      <header class="m-bar"><button type="button" class="m-bar-back" aria-label="Wstecz" title="Wstecz" @click=${() => me.cancel()}>‹</button>
+        <h1 class="m-bar-title">${title}</h1>
+        <div class="m-bar-tools">${actions.slice(0, 2).map((a) => barAction(a, true))}</div></header>
+      <div class="m-layer-body">${parts}</div></div>`);
+    const body = el.querySelector(".m-layer-body");
     const me = {
       el, body,
       cancel: () => { if (onCancel) onCancel(); else me.close(); },
@@ -407,9 +386,8 @@ Hejka.m = (() => {
         if (i >= 0) layers.splice(i, 1);
         el.remove();
       },
-      setTitle(t) { head.textContent = String(t); },
+      setTitle(t) { el.querySelector(".m-bar-title").textContent = String(t); },
     };
-    back.addEventListener("click", () => me.cancel());
     layers.push(me);
     document.body.append(el);
     if (!Hejka.touch.reduced()) el.classList.add("view-in");
@@ -496,27 +474,28 @@ Hejka.m = (() => {
         resolve(v);
       };
       let account = accounts.some((a) => a.id === opts.account) ? opts.account : (accounts[0] || {}).id;
-      const field = h("input", { type: "search", class: "m-pick-field", maxlength: MAX_ADDRESS, autocomplete: "off",
-        autocapitalize: "off", spellcheck: "false", enterkeyhint: "go",
-        placeholder: allowTyped ? "Szukaj albo wpisz adres" : "Szukaj", "aria-label": allowTyped ? "Szukaj albo wpisz adres" : "Szukaj" });
-      const err = h("p", { class: "error m-pick-error", role: "alert" });
-      const chips = accounts.length > 1 ? h("div", { class: "m-chips", role: "radiogroup", "aria-label": "Konto" }) : null;
-      const drawChips = () => {
-        if (!chips) return;
-        chips.replaceChildren(...accounts.map((a) => h("button", { type: "button", class: "m-chip", role: "radio",
-          "aria-checked": String(a.id === account), onclick: () => { account = a.id; drawChips(); draw(); } },
-        Hejka.accountName(a.jid))));
-      };
+      const hint = allowTyped ? "Szukaj albo wpisz adres" : "Szukaj";
       const typedList = list({ label: "Wpisany adres", row: (r) => r });
-      const typedRow = h("div", { class: "m-pick-typed", hidden: true }, typedList.el);
-      const recentHead = h("h2", { class: "m-section" }, "Ostatnie rozmowy");
       const recentList = list({ label: "Ostatnie rozmowy", row: (c) => contactRow(c) });
-      const allHead = h("h2", { class: "m-section" }, "Kontakty");
       const allList = list({ label: "Kontakty", row: (c) => contactRow(c),
         empty: { text: allowTyped ? "Brak kontaktów – wpisz adres w polu u góry." : "Brak kontaktów." } });
-      const parts = [h("div", { class: "m-pick-head" }, opts.note ? h("p", { class: "m-pick-note" }, opts.note) : null,
-        field, chips, err), typedRow, recentHead, recentList.el, allHead, allList.el];
-      ly = layer({ title: opts.title || "Wybierz kontakt", cls: "m-pick", parts, onCancel: () => finish(null) });
+      ly = layer({ title: opts.title || "Wybierz kontakt", cls: "m-pick", parts: [], onCancel: () => finish(null) });
+      /** Co pokazać (stan liczony w `draw`). */
+      const st = { error: "", typed: false, recent: false, all: false, empty: false };
+      const pickAccount = (a) => { account = a.id; draw(); };
+      const drawPage = () => Lit.render(tpl`<div class="m-pick-head">
+          ${opts.note ? tpl`<p class="m-pick-note">${opts.note}</p>` : nothing}
+          <input type="search" class="m-pick-field" maxlength=${MAX_ADDRESS} autocomplete="off" autocapitalize="off" spellcheck="false"
+            enterkeyhint="go" placeholder=${hint} aria-label=${hint} @input=${() => draw()} @keydown=${key}>
+          ${accounts.length > 1 ? tpl`<div class="m-chips" role="radiogroup" aria-label="Konto">${accounts.map((a) => tpl`<button type="button"
+            class="m-chip" role="radio" aria-checked=${String(a.id === account)} @click=${() => pickAccount(a)}>${Hejka.accountName(a.jid)}</button>`)}</div>` : nothing}
+          <p class="error m-pick-error" role="alert">${st.error}</p>
+        </div>
+        <div class="m-pick-typed" ?hidden=${!st.typed}>${typedList.el}</div>
+        <h2 class="m-section" ?hidden=${!st.recent}>Ostatnie rozmowy</h2>
+        <div ?hidden=${!st.recent}>${recentList.el}</div>
+        <h2 class="m-section" ?hidden=${!st.all}>Kontakty</h2>
+        <div ?hidden=${!st.all && !st.empty}>${allList.el}</div>`, ly.body);
 
       let contacts = [];
       let recent = [];
@@ -533,35 +512,30 @@ Hejka.m = (() => {
       const allowed = (c) => (!accounts.length || accounts.some((a) => a.id === c.account)) && (!opts.only || opts.only(c));
       function draw() {
         const q = field.value.trim().toLowerCase();
-        err.textContent = "";
         const r = recent.filter((c) => matches(c, q)).slice(0, 8);
         const seen = new Set(r.map((c) => `${c.account}|${c.jid}`));
         const rest = contacts.filter((c) => matches(c, q) && (q || !seen.has(`${c.account}|${c.jid}`))).slice(0, 300);
-        recentHead.hidden = !r.length;
-        recentList.el.hidden = !r.length;
         recentList.update(r);
-        allHead.hidden = !rest.length;
-        // Pusta lista z napisem tylko po wczytaniu, bez wpisanego tekstu i bez ostatnich rozmów.
-        allList.el.hidden = !rest.length && (!loaded || !!q || !!r.length);
         allList.update(rest);
         const t = field.value.trim();
-        typedRow.hidden = !(allowTyped && t);
-        if (!typedRow.hidden) {
+        // Pusta lista z napisem tylko po wczytaniu, bez wpisanego tekstu i bez ostatnich rozmów.
+        Object.assign(st, { error: "", recent: !!r.length, all: !!rest.length, empty: loaded && !q && !r.length, typed: allowTyped && !!t });
+        if (st.typed) {
           const acc = accountOf(account);
           const addr = typedAddress(t, acc ? acc.jid : "");
           const ok = typeof addr === "string";
           typedList.update([{ title: ok ? addr : t, icon: "message", open: pickTyped,
             sub: ok ? `Wpisany adres${many() && acc ? ` · ${Hejka.accountName(acc.jid)}` : ""}` : addr.error }]);
         }
+        drawPage();
       }
       function pickTyped() {
         const acc = accountOf(account);
         const addr = typedAddress(field.value, acc ? acc.jid : "");
-        if (typeof addr !== "string") { err.textContent = addr.error; return; }
+        if (typeof addr !== "string") { st.error = addr.error; drawPage(); return; }
         finish({ account, jid: addr, name: addr, typed: true });
       }
-      field.addEventListener("input", draw);
-      field.addEventListener("keydown", (ev) => {
+      function key(ev) {
         if (ev.key !== "Enter") return;
         ev.preventDefault();
         // Enter: jedyny pasujący kontakt, a bez takiego – wpisany adres.
@@ -571,8 +545,9 @@ Hejka.m = (() => {
           && keys.add(`${c.account}|${c.jid}`));
         if (q && one.length === 1) finish({ account: one[0].account, jid: one[0].jid, name: one[0].name, typed: false });
         else if (allowTyped && q) pickTyped();
-      });
-      drawChips();
+      }
+      drawPage();
+      const field = ly.body.querySelector(".m-pick-field");
       draw();
       // Dane: wszyscy z listy kontaktów (także rozłączeni) i ostatnie rozmowy (z rozmówcami spoza listy).
       Promise.all([
@@ -599,11 +574,12 @@ Hejka.m = (() => {
   function snackbar(text, { action, ms = 4000 } = {}) {
     if (!active()) { Hejka.notice(text); return; }
     if (snack) { snack.bar.remove(); clearTimeout(snack.timer); }
-    const bar = h("div", { class: "undo-bar snackbar m-snack", role: "status" }, h("span", { class: "undo-text" }, String(text)),
-      h("button", { type: "button", class: "undo-button", onclick: () => {
-        bar.remove();
-        if (action) action.run();
-      } }, action ? action.label : "OK"));
+    const press = () => {
+      bar.remove();
+      if (action) action.run();
+    };
+    const bar = node(tpl`<div class="undo-bar snackbar m-snack" role="status"><span class="undo-text">${String(text)}</span><button
+      type="button" class="undo-button" @click=${press}>${action ? action.label : "OK"}</button></div>`);
     document.body.append(bar);
     const me = { bar, timer: setTimeout(() => bar.remove(), ms) };
     snack = me;

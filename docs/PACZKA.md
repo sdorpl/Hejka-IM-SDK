@@ -39,6 +39,13 @@ Paczkę z katalogu robi `python3 -I tools/pack-addon.py <katalog> <paczka.hjk>` 
 
 Do tego część zależna od rodzaju – dla wtyczki pole `plugin` (`docs/WTYCZKI.md`). Plik w UTF-8, do 256 KiB.
 
+## Ikony dodatku w skórkach
+
+Od programu 0.9.22 skórka może podmienić ikony dodatku: w katalogu swoich ikon (`skin.icon_set`) ma podkatalog nazwany
+`id` dodatku, a w nim pliki o nazwach kluczy z `protocol.icons` (np. `gg/available.png`) i `plugin.icons`
+(np. `gg/cmd-roulette.svg`) – PNG, SVG albo GIF. Dlatego nie zmieniaj `id` dodatku ani kluczy ikon bez potrzeby. Dodatek nic
+nie musi robić; polecenia z ikoną programu (`icon: "search"`) zmieniają się razem z ikoną programu.
+
 ## Ograniczenia paczki
 
 Paczka do 32 MiB, do 512 plików, plik po rozpakowaniu do 8 MiB, całość do 64 MiB. Ścieżki tylko względne:

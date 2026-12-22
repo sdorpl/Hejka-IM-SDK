@@ -58,6 +58,16 @@ const Hejka = (() => {
     return el;
   }
 
+  // Szablony Lit wspólnych części. `html` to w tym pliku element <html>, więc znacznik szablonu nazywa się `view`;
+  // `Lit` czytany dopiero przy użyciu – okna bez lit.js (dymek) tych części nie budują.
+  const view = (strings, ...values) => Lit.html(strings, ...values);
+  /** Element z szablonu z jednym korzeniem, rysowany raz (menu, arkusz, okno pytania). */
+  function node(template) {
+    const box = document.createDocumentFragment();
+    Lit.render(template, box);
+    return box.firstElementChild;
+  }
+
   /** Stany – kolejność i nazwy jak w menu stanów. */
   const STATES = [
     ["available", tr("Połączony")],
@@ -94,23 +104,21 @@ const Hejka = (() => {
   }
 
   /** Pasek komunikatu nad zawartością okna. */
+  let bars = [];
   function noticeBar(text) {
     const box = $("#notices");
     if (!box) return;
     text = String(text);
     // Ten sam komunikat jeszcze widoczny (np. powtarzany błąd okna) – licznik zamiast kolejnego paska.
-    for (const old of box.children) {
-      if (old.dataset.text !== text) continue;
-      const n = Number(old.dataset.count || 1) + 1;
-      old.dataset.count = String(n);
-      old.firstChild.textContent = `${text} (×${n})`;
-      box.append(old);
-      return;
-    }
-    const item = h("div", { class: "notice", "data-icon": "notice-info", dataset: { text } }, text,
-      h("button", { type: "button", title: tr("Zamknij"), onclick: () => item.remove() }, "×"));
-    box.append(item);
-    while (box.children.length > 5) box.firstElementChild.remove();
+    const old = bars.find((b) => b.text === text);
+    bars = [...bars.filter((b) => b !== old), old || { text, count: 0 }].slice(-5);
+    bars[bars.length - 1].count += 1;
+    drawBars(box);
+  }
+  function drawBars(box) {
+    const close = (b) => { bars = bars.filter((x) => x !== b); drawBars(box); };
+    Lit.render(Lit.repeat(bars, (b) => b.text, (b) => view`<div class="notice" data-icon="notice-info">${b.count > 1
+      ? `${b.text} (×${b.count})` : b.text}<button type="button" title=${tr("Zamknij")} @click=${() => close(b)}>×</button></div>`), box);
   }
 
   /**
@@ -121,58 +129,55 @@ const Hejka = (() => {
    * pytania z zewnątrz).
    */
   function askForm({ title, text, fields = [], ok = tr("OK"), cancel = tr("Anuluj"), validate, init }, finish) {
-    const err = h("p", { class: "error", role: "alert" });
-    const inputs = fields.map((f) => {
-      let input;
+    const { nothing } = Lit;
+    let error = "";
+    const field = (f) => {
       // Odnośnik (np. strona sieci) – przycisk bez wysyłania formularza.
-      if (f.type === "link") {
-        return h("button", { type: "button", class: "link-button", onclick: f.onclick }, f.label);
-      }
+      if (f.type === "link") return view`<button type="button" class="link-button" @click=${f.onclick}>${f.label}</button>`;
       if (f.type === "choices") {
-        if (!f.options.length) return null;
-        return h("div", { class: "ask-choices", role: "group", "aria-label": f.label }, h("div", { class: "ask-choices-label" }, f.label),
-          f.options.map(([v, label]) => h("button", { type: "button", class: "ask-choice",
-            onclick: (ev) => f.onpick(v, ev.currentTarget.form) }, label)));
+        return f.options.length ? view`<div class="ask-choices" role="group" aria-label=${f.label}><div
+          class="ask-choices-label">${f.label}</div>${f.options.map(([v, label]) => view`<button type="button" class="ask-choice"
+          @click=${(ev) => f.onpick(v, ev.currentTarget.form)}>${label}</button>`)}</div>` : nothing;
+      }
+      if (f.type === "checkbox") {
+        return view`<label class="check"><input name=${f.name} type="checkbox" ?checked=${!!f.value}> ${f.label}</label>`;
       }
       if (f.type === "select") {
-        input = h("select", { name: f.name }, f.options.map(([v, label]) =>
-          h("option", { value: v, selected: String(v) === String(f.value) }, label)));
-        if (f.onchange) input.addEventListener("change", () => f.onchange(input.value, input.form));
-      } else if (f.type === "checkbox") {
-        input = h("input", { name: f.name, type: "checkbox", checked: !!f.value });
-        return h("label", { class: "check" }, input, " ", f.label);
-      } else if (f.type === "textarea") {
-        input = h("textarea", { name: f.name, rows: 5, maxlength: f.max || 65536 });
-        input.value = f.value || "";
-      } else {
-        input = h("input", { name: f.name, type: f.type || "text", maxlength: f.max || 1024,
-          placeholder: f.placeholder, autocomplete: "off" });
-        input.value = f.value || "";
+        return view`<label>${f.label}<select name=${f.name} @change=${(ev) => f.onchange && f.onchange(ev.currentTarget.value, ev.currentTarget.form)}
+          >${f.options.map(([v, label]) => view`<option value=${v} ?selected=${String(v) === String(f.value)}>${label}</option>`)}</select></label>`;
       }
-      return h("label", {}, f.label, input);
-    });
-    const form = h("form", { method: "dialog", novalidate: true },
-      h("h1", {}, title), (Array.isArray(text) ? text : text ? [text] : []).map((t) => h("p", { class: "text" }, t)),
-      inputs, err,
-      h("div", { class: "buttons" },
-        h("button", { type: "submit", class: "button", value: "ok" }, ok),
-        cancel ? h("button", { type: "button", class: "button", onclick: () => finish(null) }, cancel) : null));
-    form.addEventListener("submit", async (ev) => {
+      if (f.type === "textarea") {
+        return view`<label>${f.label}<textarea name=${f.name} rows="5" maxlength=${f.max || 65536} .value=${f.value || ""}></textarea></label>`;
+      }
+      return view`<label>${f.label}<input name=${f.name} type=${f.type || "text"} maxlength=${f.max || 1024}
+        placeholder=${f.placeholder ?? nothing} autocomplete="off" .value=${f.value || ""}></label>`;
+    };
+    const submit = async (ev) => {
       ev.preventDefault();
       const values = {};
       for (const el of form.elements) {
         if (!el.name) continue;
         values[el.name] = el.type === "checkbox" ? el.checked : el.value;
       }
-      if (validate) {
-        const msg = await validate(values);
-        if (msg) {
-          err.textContent = String(msg);
-          return;
-        }
+      const msg = validate ? await validate(values) : null;
+      if (msg) {
+        error = String(msg);
+        draw();
+        return;
       }
       finish(values);
-    });
+    };
+    // Formularz trafia do okna dialogowego albo arkusza; ponowne rysowanie zmienia tylko tekst błędu.
+    const box = document.createDocumentFragment();
+    const draw = () => Lit.render(view`<form method="dialog" novalidate @submit=${submit}>
+      <h1>${title}</h1>${[].concat(text || []).map((t) => view`<p class="text">${t}</p>`)}
+      ${fields.map(field)}
+      <p class="error" role="alert">${error}</p>
+      <div class="buttons"><button type="submit" class="button" value="ok">${ok}</button>${cancel
+        ? view`<button type="button" class="button" @click=${() => finish(null)}>${cancel}</button>` : nothing}</div>
+    </form>`, box);
+    draw();
+    const form = box.firstElementChild;
     if (init) init(form, finish);
     return form;
   }
@@ -222,8 +227,7 @@ const Hejka = (() => {
         resolve(v);
       };
       const form = askForm(opts, finish);
-      const dlg = h("dialog", { class: "ask" }, form);
-      dlg.addEventListener("cancel", (ev) => { ev.preventDefault(); finish(null); });
+      const dlg = node(view`<dialog class="ask" @cancel=${(ev) => { ev.preventDefault(); finish(null); }}>${form}</dialog>`);
       document.body.append(dlg);
       dlg.showModal();
       const first = form.querySelector("input:not([type=checkbox]), textarea, select");
@@ -233,6 +237,21 @@ const Hejka = (() => {
 
   const confirm = (title, text, ok = "Tak", cancel = "Nie") =>
     ask({ title, text, ok, cancel }).then((v) => v !== null);
+
+  /** Pozycja menu i arkusza akcji: ikona z zestawu (`icon`; zaznaczana ma w tym miejscu „✓”), z pliku (`img`, np.
+   *  polecenie wtyczki) albo stanu (`state`, np. zasób kontaktu) i napis. */
+  function menuButton(it, run) {
+    const { nothing, classMap } = Lit;
+    return view`<button type="button" role="menuitem" ?disabled=${!!it.disabled} data-icon=${it.icon && !("checked" in it) ? it.icon : nothing}
+      class=${classMap({ bold: !!it.bold, "has-sub": !!it.sub, checked: !!it.checked, danger: !!it.danger })} @click=${run}>${it.img
+      ? view`<img class="menu-img" src=${iconUrl(it.img)} alt="">` : nothing}${it.state
+      ? view`<span class="status-dot menu-state" data-status=${it.state}></span>` : nothing}${it.label}</button>`;
+  }
+  /** Szybki wybór nad menu (np. reakcja). */
+  function chipButton(c, run) {
+    return view`<button type="button" class=${c.checked ? "active" : Lit.nothing} aria-pressed=${String(!!c.checked)}
+      title=${c.title || Lit.nothing} @click=${(ev) => run(ev, c)}>${c.label}</button>`;
+  }
 
   /**
    * Menu kontekstowe z pozycji: {label, action, disabled, bold, img, state, sub:[…]} albo null (separator). Nowy interfejs
@@ -247,58 +266,38 @@ const Hejka = (() => {
       actionSheet(items, opts);
       return;
     }
-    const build = (list) => h("div", { class: "popup", role: "menu" }, list.map((it) => {
-      if (!it) return h("hr");
-      // Ikona z zestawu (it.icon – nazwa z kontraktu); pozycja zaznaczana ma w tym miejscu „✓”.
-      const btn = h("button", { type: "button", role: "menuitem", disabled: it.disabled,
-        "data-icon": it.icon && !("checked" in it) ? it.icon : null,
-        class: [it.bold ? "bold" : "", it.sub ? "has-sub" : "", it.checked ? "checked" : ""].join(" ").trim() || null },
-        // Ikona z pliku (it.img – adres obrazka, np. ikona polecenia wtyczki) przed napisem.
-        it.img ? h("img", { class: "menu-img", src: it.img, alt: "" }) : null,
-        // Ikona stanu (it.state – np. zasób kontaktu) w kolumnie ikon.
-        it.state ? h("span", { class: "status-dot menu-state", "data-status": it.state }) : null, it.label);
-      if (it.sub) {
-        const sub = build(it.sub);
-        sub.classList.add("sub");
-        const wrap = h("div", { class: "sub-wrap" }, btn, sub);
-        // Telefon: podmenu pod pozycją, rozwijane dotknięciem (najechania nie ma; klik nie zamyka menu).
-        if (html.classList.contains("mobile")) {
-          btn.addEventListener("click", (ev) => { ev.stopPropagation(); wrap.classList.toggle("open"); });
-        }
-        // Komputer: podmenu otwiera najechanie z opóźnieniem, a przejście ukośne nad sąsiednimi pozycjami do
-        // otwartego podmenu go nie zamyka („korytarz”, `hoverItem`); klawiatura – `menuKey`.
-        if (!html.classList.contains("mobile")) {
-          btn.addEventListener("click", (ev) => { ev.stopPropagation(); openSub(wrap); });
-          sub.addEventListener("mouseenter", () => holdSub(wrap));
-        }
-        return wrap;
-      }
-      btn.addEventListener("click", (ev) => { ev.stopPropagation(); closePopups(); if (it.action) it.action(); });
-      return btn;
-    }));
-    const menu = build(items);
-    menu.classList.add("root");
-    menu.tabIndex = -1;
-    if (!html.classList.contains("mobile")) {
-      menu.addEventListener("mouseover", (ev) => {
-        const b = ev.target instanceof Element ? ev.target.closest("button[role=menuitem]") : null;
-        if (b && menu.contains(b)) hoverItem(b);
-      });
-    }
-    // Rząd szybkich wyborów (np. reakcje) nad pozycjami – także na komputerze.
-    if (opts.chips && opts.chips.length) {
-      const row = h("div", { class: "popup-chips", role: "group" }, opts.chips.map((c) => h("button", {
-        type: "button", class: c.checked ? "active" : null, "aria-pressed": String(!!c.checked), title: c.title || null,
-        onclick: (ev) => { ev.stopPropagation(); closePopups(); if (c.action) c.action(); } }, c.label)));
-      menu.prepend(row);
-    }
-    // Telefon (zwykłe menu): nagłówek obiektu nad pozycjami – podpowiedzi (najechania) tam nie ma.
-    if (opts.head && html.classList.contains("mobile")) {
-      const head = objectHead(opts.head);
+    const phone = html.classList.contains("mobile");
+    const pick = (ev, it) => { ev.stopPropagation(); closePopups(); if (it.action) it.action(); };
+    // Podmenu – telefon: pod pozycją, rozwijane dotknięciem (najechania nie ma; klik nie zamyka menu). Komputer:
+    // otwiera najechanie z opóźnieniem, a przejście ukośne nad sąsiednimi pozycjami do otwartego podmenu go nie
+    // zamyka („korytarz”, `hoverItem`); klawiatura – `menuKey`.
+    const unfold = (ev) => {
+      ev.stopPropagation();
+      const wrap = ev.currentTarget.parentElement;
+      if (phone) wrap.classList.toggle("open");
+      else openSub(wrap);
+    };
+    const enter = (ev) => { if (!phone) holdSub(ev.currentTarget.parentElement); };
+    const item = (it) => {
+      if (!it) return view`<hr>`;
+      if (!it.sub) return menuButton(it, (ev) => pick(ev, it));
+      return view`<div class="sub-wrap">${menuButton(it, unfold)}<div class="popup sub" role="menu"
+        @mouseenter=${enter}>${it.sub.map(item)}</div></div>`;
+    };
+    const over = (ev) => {
+      const b = !phone && ev.target instanceof Element ? ev.target.closest("button[role=menuitem]") : null;
+      if (b) hoverItem(b);
+    };
+    // Nad pozycjami: na telefonie (zwykłe menu) nagłówek obiektu – podpowiedzi (najechania) tam nie ma – i rząd
+    // szybkich wyborów (np. reakcje), także na komputerze.
+    let head = null;
+    if (opts.head && phone) {
+      head = objectHead(opts.head);
       head.classList.add("popup-head");
       head.addEventListener("click", (ev) => ev.stopPropagation());
-      menu.prepend(head);
     }
+    const menu = node(view`<div class="popup root" role="menu" tabindex="-1" @mouseover=${over}>${head}${opts.chips && opts.chips.length
+      ? view`<div class="popup-chips" role="group">${opts.chips.map((c) => chipButton(c, pick))}</div>` : Lit.nothing}${items.map(item)}</div>`);
     document.body.append(menu);
     const r = menu.getBoundingClientRect();
     menu.style.left = `${Math.max(0, Math.min(x, innerWidth - r.width - 2))}px`;
@@ -427,10 +426,8 @@ const Hejka = (() => {
    */
   function moreButton(row, into = row, label = "Więcej poleceń") {
     if (!html.classList.contains("mobile") || !row || !into) return row;
-    const b = h("button", { type: "button", class: "row-more", title: label, "aria-label": label }, "⋮");
-    b.addEventListener("click", (ev) => moreFire(ev, row));
-    b.addEventListener("dblclick", (ev) => ev.stopPropagation());
-    into.append(b);
+    into.append(node(view`<button type="button" class="row-more" title=${label} aria-label=${label}
+      @click=${(ev) => moreFire(ev, row)} @dblclick=${(ev) => ev.stopPropagation()}>⋮</button>`));
     return row;
   }
   /** Kliknięcie „⋮” (też z szablonów Lit: `@click=${(ev) => Hejka.moreFire(ev, wiersz)}`): `contextmenu` w wierszu. */
@@ -449,13 +446,11 @@ const Hejka = (() => {
 
   /** Nagłówek obiektu w arkuszu akcji: awatar z ikoną stanu, nazwa, stan/adres, opis albo treść. */
   function objectHead({ jid = "", name = "", state = null, sub = "", desc = "" }) {
-    return touch.still(h("div", { class: "sheet-head object-head" },
-      jid || state ? h("span", { class: "sheet-avatar-box" }, avatarNode(jid, "avatar sheet-avatar"),
-        state ? stateDot(state, jid) : null) : null,
-      h("div", { class: "sheet-title" },
-        h("div", { class: "sheet-name" }, String(name)),
-        sub ? h("div", { class: "sheet-sub" }, String(sub)) : null,
-        desc ? h("div", { class: "sheet-desc" }, String(desc).slice(0, 200)) : null)));
+    const { nothing } = Lit;
+    return touch.still(node(view`<div class="sheet-head object-head">${jid || state ? view`<span class="sheet-avatar-box">${avatarNode(jid, "avatar sheet-avatar")}${state
+      ? stateDot(state, jid) : nothing}</span>` : nothing}<div class="sheet-title"><div class="sheet-name">${String(name)}</div>${sub
+      ? view`<div class="sheet-sub">${String(sub)}</div>` : nothing}${desc
+      ? view`<div class="sheet-desc">${String(desc).slice(0, 200)}</div>` : nothing}</div></div>`));
   }
 
   /**
@@ -472,51 +467,36 @@ const Hejka = (() => {
     }
     while (list.length && !list[list.length - 1]) list.pop();
     let sh = null;
-    const run = (it) => {
+    const run = (ev, it) => {
+      ev.stopPropagation();
       if (sh) sh.close("pick");
       if (it.action) it.action();
     };
-    const build = (entries) => h("div", { class: "menu-items sheet-list", role: "menu" }, entries.map((it) => {
-      if (!it) return h("hr");
-      const btn = h("button", { type: "button", role: "menuitem", disabled: it.disabled,
-        "data-icon": it.icon && !("checked" in it) ? it.icon : null,
-        class: [it.bold ? "bold" : "", it.sub ? "has-sub" : "", it.checked ? "checked" : "",
-          it.danger ? "danger" : ""].join(" ").trim() || null },
-      it.img ? h("img", { class: "menu-img", src: it.img, alt: "" }) : null,
-      it.state ? h("span", { class: "status-dot menu-state", "data-status": it.state }) : null, it.label);
-      if (it.sub) {
-        const sub = build(it.sub);
-        sub.classList.add("sub");
-        const wrap = h("div", { class: "sub-wrap" }, btn, sub);
-        btn.addEventListener("click", (ev) => { ev.stopPropagation(); wrap.classList.toggle("open"); });
-        return wrap;
-      }
-      btn.addEventListener("click", (ev) => { ev.stopPropagation(); run(it); });
-      return btn;
-    }));
-    const parts = [];
-    if (head) parts.push(objectHead(head));
-    if (chips && chips.length) {
-      parts.push(h("div", { class: "sheet-chips", role: "group" }, chips.map((c) => h("button", { type: "button",
-        class: c.checked ? "active" : null, "aria-pressed": String(!!c.checked), title: c.title || null,
-        onclick: (ev) => { ev.stopPropagation(); run(c); } }, c.label))));
-    }
-    if (quick.length) {
-      const grid = h("div", { class: "sheet-quick" }, quick.map((it) => h("button", { type: "button",
-        onclick: (ev) => { ev.stopPropagation(); run(it); } },
-      h("span", { class: "quick-icon", "data-icon": it.icon || null, "aria-hidden": "true" }),
-      h("span", { class: "quick-label" }, it.quickLabel || it.label))));
-      grid.style.gridTemplateColumns = `repeat(${Math.max(3, quick.length)}, 1fr)`;
-      parts.push(grid);
-    }
-    if (list.length) parts.push(build(list));
+    const unfold = (ev) => { ev.stopPropagation(); ev.currentTarget.parentElement.classList.toggle("open"); };
+    const item = (it) => {
+      if (!it) return view`<hr>`;
+      if (!it.sub) return menuButton(it, (ev) => run(ev, it));
+      return view`<div class="sub-wrap">${menuButton(it, unfold)}<div class="menu-items sheet-list sub" role="menu">${it.sub.map(item)}</div></div>`;
+    };
+    // Szerokości kolumn przez właściwość – CSP nie dopuszcza atrybutu style.
+    const columns = Lit.ref((el) => { if (el) el.style.gridTemplateColumns = `repeat(${Math.max(3, quick.length)}, 1fr)`; });
+    const parts = view`${head ? objectHead(head) : Lit.nothing}
+      ${chips && chips.length ? view`<div class="sheet-chips" role="group">${chips.map((c) => chipButton(c, run))}</div>` : Lit.nothing}
+      ${quick.length ? view`<div class="sheet-quick" ${columns}>${quick.map((it) => view`<button type="button" @click=${(ev) => run(ev, it)}><span
+        class="quick-icon" data-icon=${it.icon || Lit.nothing} aria-hidden="true"></span><span class="quick-label">${it.quickLabel || it.label}</span></button>`)}</div>` : Lit.nothing}
+      ${list.length ? view`<div class="menu-items sheet-list" role="menu">${list.map(item)}</div>` : Lit.nothing}`;
     sh = sheet({ cls: "action-sheet", label: head && head.name ? String(head.name) : "Menu", parts });
   }
   // Klik w arkuszu akcji (poza pozycją) go nie zamyka – zamyka tło albo wybór.
   document.addEventListener("click", (ev) => {
     if (!(ev.target instanceof Element && ev.target.closest(".touch-sheet"))) closePopups();
   });
-  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closePopups(); });
+  // Esc jak Wstecz: menu i każdy arkusz, także pytanie (= Anuluj).
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape") return;
+    closePopups();
+    if (!ev.defaultPrevented) closeSheet("back");
+  });
   window.addEventListener("blur", closePopups);
 
   // Arkusz od dołu (nowy interfejs telefonu, etap 13 B/C): przyciemnione tło, uchwyt, treść do ~85 % ekranu
@@ -524,17 +504,16 @@ const Hejka = (() => {
   // sekcja, potem arkusz), wybór pozycji. Jeden arkusz naraz. Buduje go tylko nowy interfejs (`touch-modern`).
   let openSheet = null;
   /**
-   * `parts` – elementy treści (nagłówek, rzędy, lista); `onClose(how)` – po zamknięciu; `cls` – klasa arkusza
+   * `parts` – treść: elementy albo szablon Lit (nagłówek, rzędy, lista); `onClose(how)` – po zamknięciu; `cls` – klasa arkusza
    * (np. `menu-sheet`, `action-sheet`). Zwraca { el, close }.
    */
   function sheet({ cls = "", label = "", parts = [], onClose } = {}) {
     if (openSheet) openSheet.close("replaced");
-    const scrim = h("div", { class: "sheet-scrim", "aria-hidden": "true" });
-    const grip = h("div", { class: "sheet-handle", "aria-hidden": "true" });
-    const body = h("div", { class: "sheet-body" }, parts);
-    const el = h("div", { class: `touch-sheet ${cls}`.trim(), role: "dialog", "aria-modal": "true",
-      "aria-label": label || null }, grip, body);
-    const layer = h("div", { class: "sheet-layer" }, scrim, el);
+    const layer = node(view`<div class="sheet-layer"><div class="sheet-scrim" aria-hidden="true"></div><div
+      class=${`touch-sheet ${cls}`.trim()} role="dialog" aria-modal="true" aria-label=${label || Lit.nothing}><div class="sheet-handle"
+      aria-hidden="true"></div><div class="sheet-body">${parts}</div></div></div>`);
+    const [scrim, el] = layer.children;
+    const [grip, body] = el.children;
     const me = { el, layer, close: null };
     let closed = false;
     me.close = (how = "close") => {
@@ -721,7 +700,16 @@ const Hejka = (() => {
     unknown: "state-unknown", connecting: "state-connecting", unread: "state-unread",
   };
   const ICON_NAME = /^[a-z0-9-]{1,48}$/;
-  const ICON_URL = /^data:image\/(png|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
+  const ICON_URL = /^data:image\/(png|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
+  // Ikony GIF ze skórki: przy wyłączonych animacjach (opcja albo ustawienie systemu) – pierwsza klatka.
+  let iconStills = {};
+  const lessMotion = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+  /** Adres obrazka ikony (programu albo dodatku) do pokazania: ruchomy GIF albo jego pierwsza klatka. */
+  function iconUrl(url) {
+    if (!url || !url.startsWith("data:image/gif")) return url;
+    const still = html.dataset.hkOptAnimations === "off" || (lessMotion && lessMotion.matches);
+    return still && Object.hasOwn(iconStills, url) ? iconStills[url] : url;
+  }
 
   // Ikony (wbudowane albo ze skórki; rdzeń sprawdził pliki): zmienne --hk-icon-<nazwa> i reguły –
   // element z atrybutem data-icon dostaje ikonę w ::before (akcje – maska w kolorze tekstu,
@@ -733,8 +721,8 @@ const Hejka = (() => {
     iconVars = [];
     const rules = [];
     const have = new Set();
+    icons = icons.map((i) => ({ ...i, url: iconUrl(i.url) })).filter((i) => ICON_NAME.test(i.name) && ICON_URL.test(i.url));
     for (const i of icons) {
-      if (!ICON_NAME.test(i.name) || !ICON_URL.test(i.url)) continue;
       const v = `--hk-icon-${i.name}`;
       root.setProperty(v, `url("${i.url}")`);
       iconVars.push(v);
@@ -751,7 +739,7 @@ const Hejka = (() => {
     }
     iconSheet.replaceSync(rules.join("\n"));
     // Obrazki z data-hk-icon (pasek widoków) – adres z zestawu skórki albo wbudowanego.
-    iconUrls = new Map(icons.filter((i) => ICON_NAME.test(i.name) && ICON_URL.test(i.url)).map((i) => [i.name, i.url]));
+    iconUrls = new Map(icons.map((i) => [i.name, i.url]));
     refreshIcons();
   }
   let iconUrls = new Map();
@@ -859,6 +847,7 @@ const Hejka = (() => {
       skinSheet = new CSSStyleSheet();
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, iconSheet, skinSheet];
     }
+    iconStills = style.skin_stills || {};
     applyIcons(style.icons || []);
     try {
       skinSheet.replaceSync(style.css);
@@ -919,12 +908,8 @@ const Hejka = (() => {
     if (frame.icon) el.dataset.status = frame.icon;
   }
 
-  function frameButton(id, label, icon, run) {
-    const b = h("button", { type: "button", id, title: label, "aria-label": label, "data-icon": icon });
-    b.addEventListener("mousedown", (e) => e.stopPropagation());
-    b.addEventListener("click", (e) => { e.stopPropagation(); run(); });
-    return b;
-  }
+  const frameButton = (id, label, icon, run) => view`<button type="button" id=${id} title=${label} aria-label=${label} data-icon=${icon}
+    @mousedown=${(ev) => ev.stopPropagation()} @click=${(ev) => { ev.stopPropagation(); run(); }}></button>`;
 
   async function frameMaximized(win) {
     let m = false;
@@ -991,29 +976,24 @@ const Hejka = (() => {
     html.dataset.hkActive = String(document.hasFocus());
     // Okna dialogowe wzoru (bsDialog) – bez ikony.
     const withIcon = f.resizable || f.minimizable;
-    const buttons = [];
-    if (f.minimizable) buttons.push(frameButton("titlebar-min", "Minimalizuj", "frame-minimize", () => win.minimize()));
-    if (f.maximizable) buttons.push(frameButton("titlebar-max", "Maksymalizuj", "frame-maximize", () => win.toggleMaximize()));
-    buttons.push(frameButton("titlebar-close", "Zamknij", "close", () => win.close()));
-    const bar = h("div", { id: "titlebar", "data-tauri-drag-region": true },
-      withIcon ? h("span", { id: "titlebar-icon", class: "status-dot", hidden: true, "data-tauri-drag-region": true }) : null,
-      h("span", { id: "titlebar-title", "data-tauri-drag-region": true }),
-      h("div", { id: "titlebar-tools" }),
-      h("div", { id: "titlebar-buttons" }, buttons));
-    document.body.prepend(bar);
     // Tło ramki pod treścią (skórka z przezroczystą ramką rysuje na nim szkło, zaokrąglenia; wzór: AQQ-RS).
-    document.body.prepend(h("div", { id: "frame-bg", "aria-hidden": "true" }));
+    document.body.prepend(node(view`<div id="frame-bg" aria-hidden="true"></div>`), node(view`<div id="titlebar" data-tauri-drag-region>
+      ${withIcon ? view`<span id="titlebar-icon" class="status-dot" hidden data-tauri-drag-region></span>` : Lit.nothing}<span
+        id="titlebar-title" data-tauri-drag-region></span>
+      <div id="titlebar-tools"></div>
+      <div id="titlebar-buttons">${f.minimizable ? frameButton("titlebar-min", "Minimalizuj", "frame-minimize", () => win.minimize()) : Lit.nothing}${f.maximizable
+        ? frameButton("titlebar-max", "Maksymalizuj", "frame-maximize", () => win.toggleMaximize()) : Lit.nothing}${frameButton("titlebar-close", "Zamknij", "close", () => win.close())}</div>
+    </div>`));
     frameTitle();
     setFrameIcon(frame.icon);
     if (f.resizable) {
       for (const dir of ["North", "South", "West", "East", "NorthWest", "NorthEast", "SouthWest", "SouthEast"]) {
-        const z = h("div", { class: "resize-edge", "data-dir": dir });
-        z.addEventListener("mousedown", (e) => {
+        const resize = (e) => {
           if (e.button !== 0) return;
           e.preventDefault();
           win.startResizeDragging(dir).catch(() => {});
-        });
-        document.body.append(z);
+        };
+        document.body.append(node(view`<div class="resize-edge" data-dir=${dir} @mousedown=${resize}></div>`));
       }
     }
     frameTools();
@@ -1223,8 +1203,15 @@ const Hejka = (() => {
   } catch {
     skinCached = null; // uszkodzony zapis – czekamy na rdzeń
   }
-  applySkin();
-  listen("skin-changed", applySkin);
+  let skinApplied = applySkin();
+  listen("skin-changed", () => { skinApplied = applySkin(); });
+  // Skórka podmieniła ikony dodatków (zdarzenie idzie zaraz po „skin-changed”): kropki stanów sieci tutaj,
+  // znaczki i polecenia wtyczek – okna, które je pokazują („hejka-addon-icons”), już z nową skórką.
+  listen("addon-icons-changed", async () => {
+    await skinApplied;
+    await loadProtocols();
+    document.dispatchEvent(new Event("hejka-addon-icons"));
+  });
 
   // ---------------------------------------------------------------- aktywność (automatyka stanu)
   let lastActivity = 0;
@@ -2062,10 +2049,13 @@ const Hejka = (() => {
     } catch {
       protocols = [];
     }
+    // Ruchome ikony ze skórki – nieruchome klatki zna dopiero nałożona skórka.
+    if (protocols.some((p) => Object.values(p.icons || {}).some((u) => u.startsWith("data:image/gif")))) await skinReady;
     const rules = [];
     for (const p of protocols) {
       if (!NET_DOMAIN.test(p.domain)) continue;
-      for (const [state, url] of Object.entries(p.icons || {})) {
+      for (const [state, src] of Object.entries(p.icons || {})) {
+        const url = iconUrl(src);
         if (!NET_STATE.test(state) || !ICON_URL.test(url)) continue;
         rules.push(`.status-dot[data-net="${p.domain}"][data-status="${state}"] { background: url("${url}") `
           + "center / contain no-repeat; border: 0; border-radius: 0; box-shadow: none; }");
@@ -2130,7 +2120,7 @@ const Hejka = (() => {
   listen("plugins-changed", loadProtocols);
   listen("addons-changed", loadProtocols);
 
-  return { setNoticeSink, noticeBar, openEvent, moreButton, moreFire, onBack, touch, sheet, closeSheet, refreshIcons, setFrameIcon, invoke, listen, $, h, pickPackage, fileBody, STATES, stateName, CHAT_STATES, notice, ask, askForm, focusField, confirm, popup, closePopups, back, time,
+  return { setNoticeSink, noticeBar, openEvent, moreButton, moreFire, onBack, touch, sheet, closeSheet, refreshIcons, iconUrl, setFrameIcon, invoke, listen, $, h, pickPackage, fileBody, STATES, stateName, CHAT_STATES, notice, node, ask, askForm, focusField, confirm, popup, closePopups, back, time,
     smartDate, emoticons, withEmoticons, emoticonNode, skinReady, fragment, hook, setPluginStyles, hasTemplate, onTemplates, defineSkeleton,
     avatarNode, fillAvatar, onAvatars, netOf, protocolOf, accountLogin, accountName, accountShort, roomProtocolOf, hasFeature, stateDot, loadProtocols, protocolsReady,
     protocolLink, protocolLinkFields, registerAccount,

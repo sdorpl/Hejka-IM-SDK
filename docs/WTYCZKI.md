@@ -507,6 +507,19 @@ komunikatem „ta funkcja nie jest jeszcze dostępna”.
   16 MiB; bez tej części 1 MiB). Program zwiększa wtedy pamięć modułu, a w `start` podaje przyjętą wartość jako
   `host.http_max`. Naraz działają dwa żądania z `max` ponad 1 MiB. Starszy program pomija tę część i nie podaje
   `host.http_max` – wtyczka prosi wtedy o najwyżej 1 MiB;
+- `voice` (od programu 0.9.22; na najwyższym poziomie `addon.json`, obok `plugin`, tylko sieć z funkcją `files`) –
+  nagrania głosowe, które przyjmuje sieć: `formats` – od najlepszego, 1–4 bez powtórzeń: `mp4-flat` (AAC w zwykłym MP4
+  z długością w nagłówku; program przerabia nagranie zapisane w kawałkach), `mp4` (tak, jak nagrał system), `ogg-opus`,
+  `webm-opus`; opcjonalnie `max_seconds` (1–600, dłuższe nagranie program kończy sam) i `max_bytes` (jak
+  `send_limits.file`). Program bierze pierwszy format pasujący do tego, co nagrał system – `mp4-flat` jest jedyną
+  przeróbką, więc podaj też formaty innych systemów (Linux nagrywa Opus). Gdy żaden nie pasuje, użytkownik dostaje
+  komunikat. Bez `voice` nagranie idzie bez zmian (do 0.9.21 program zawsze robił `mp4-flat`). Przykład:
+  `"voice": { "formats": ["mp4-flat", "ogg-opus"], "max_seconds": 300 }`.
+- `impexp` (od programu 0.9.22; na najwyższym poziomie `addon.json`, tylko wtyczka protokołowa API 3) – lista kontaktów
+  w formacie sieci w oknie „Import / Eksport kontaktów”: `import` i `export` – identyfikatory poleceń z `plugin.commands`
+  miejsca `settings` (oba nieobowiązkowe). Po wyborze konta tej sieci okno dodaje pozycje, a wtyczka dostaje zwykłe
+  zdarzenie `command` w sesji tego konta; plik wybiera i zapisuje akcjami `open-file` i `save-file`. W starszym programie
+  te same polecenia są na stronie dodatku. Przykład: `"impexp": { "import": "import-file", "export": "export-file" }`.
 - `send_limits` (od programu 0.9.12; część na najwyższym poziomie `addon.json`, obok `plugin`, tylko wtyczka
   protokołowa API 3) – limity wysyłki w bajtach: `image` (16384–1048576) – obrazek większy program zmniejsza przed
   `send-image`/`send-images` (JPEG z rozszerzeniem `.jpg`), `file` (1024–104857600) – większego pliku program nie
@@ -738,8 +751,8 @@ aktywnych sesji, kod z obrazka, zmiana hasła):
 - `image` – PNG, JPEG albo GIF do 64 KiB (base64; rodzaj sprawdza program po zawartości); od 0.8.4 także WebP
   i do 256 KiB (jak awatar kontaktu). W oknie z kartą (`card`) obrazek jest awatarem osoby.
 - `table` – `columns` (1–8) i `rows` (do 100; komórki – tekst albo liczba, do 200 znaków; brakujące puste).
-- `busy` (od 0.8.4) – okno czekające z animacją z puli programu: `draw` – losowanie (przewijające się
-  sylwetki osób pod ramką), `wait` – wirujące koło. Wtyczka wybiera tylko rodzaj – grafika i ruch są
+- `busy` (od 0.8.4) – okno czekające z animacją z puli programu: `wait` – wirujące koło, `draw` – losowanie
+  (przewijające się sylwetki osób; od 0.9.22 program pokazuje je jak `wait` – własną animację zrób w widoku). Wtyczka wybiera tylko rodzaj – grafika i ruch są
   programu (w barwach skórki; ruch zatrzymany, gdy system prosi o ograniczenie ruchu albo „Animacja okien”
   jest wyłączona). Okno z `busy` ma tylko tytuł, tekst i przyciski – domyślnie `["cancel"]`; pola, tabela,
   karta i obrazek – odrzucone.

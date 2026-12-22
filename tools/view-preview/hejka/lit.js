@@ -7,9 +7,10 @@
 // • Wartości w szablonie Lit wstawia jako tekst – dane z sieci są bezpieczne jak przy `textContent`.
 //   Funkcje wstawiające surowy HTML (`unsafeHTML`, `unsafeSVG`, `unsafeStatic`, `unsafeCSS`) nie są udostępniane.
 // • Plik jest modułem; klasyczne skrypty okna (`defer`) wykonują się po nim w kolejności z HTML, więc
-//   `Lit` jest gotowy, gdy startuje skrypt okna:
+//   `Lit` jest gotowy, gdy startują wspólne części (`common.js`, `mobile.js`, `forms.js`) i skrypt okna:
+//     <link rel="modulepreload" href="vendor/lit-all.min.js">
 //     <script type="module" src="lit.js"></script>
-//     <script src="okno.js" defer></script>
+//     <script src="common.js" defer></script>
 import * as L from "./vendor/lit-all.min.js";
 
 window.Lit = Object.freeze({
