@@ -1252,10 +1252,14 @@ const Hejka = (() => {
           for (const code of item.codes) if (!map.has(code)) map.set(code, item);
         }
       }
-      const codes = [...map.keys()].sort((a, b) => b.length - a.length);
-      emots = { ...v, map, codes };
+      // Wyzwalacze według pierwszego znaku, od najdłuższego – większość znaków tekstu nie zaczyna żadnego.
+      const starts = new Map();
+      for (const code of [...map.keys()].sort((a, b) => b.length - a.length)) {
+        if (starts.has(code[0])) starts.get(code[0]).push(code); else starts.set(code[0], [code]);
+      }
+      emots = { ...v, map, starts };
       return emots;
-    }).catch(() => (emots = { in_chat: false, in_descriptions: false, strict: false, insert: "auto", sets: [], map: new Map(), codes: [] }));
+    }).catch(() => (emots = { in_chat: false, in_descriptions: false, strict: false, insert: "auto", sets: [], map: new Map(), starts: new Map() }));
     return emotsLoading;
   }
   const emoticons = () => (emots ? Promise.resolve(emots) : emotsLoading || loadEmoticons());
@@ -1350,7 +1354,7 @@ const Hejka = (() => {
   function withEmoticons(text, where) {
     const frag = document.createDocumentFragment();
     const e = emots;
-    const on = e && (where === "chat" ? e.in_chat : e.in_descriptions) && e.codes.length;
+    const on = e && (where === "chat" ? e.in_chat : e.in_descriptions) && e.map.size;
     const links = where === "chat";
     if (!on && !links) {
       frag.append(text);
@@ -1392,7 +1396,7 @@ const Hejka = (() => {
       let i = 0;
       while (i < part.length) {
         let hit = null;
-        for (const code of e.codes) {
+        for (const code of e.starts.get(part[i]) || []) {
           if (!part.startsWith(code, i)) continue;
           if (e.strict && !(boundary(part[i - 1]) && boundary(part[i + code.length]))) continue;
           hit = code;
