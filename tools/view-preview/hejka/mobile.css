@@ -1,3 +1,376 @@
+/* Reguły telefonu okien (`.mobile`, `.touch-modern`), dawniej w plikach okien – etap 12d R7. Przed komponentami niżej:
+   przy tej samej wadze wygrywa komponent. Selektor pasujący też do innych okien ma `:where([data-hk-window=…])` –
+   zawęża bez zmiany wagi (skórki nadpisują go jak dotąd). Reguły okna głównego i części wspólnych: main.css. */
+
+/* addons.css (addons, install) */
+/* Telefon: nie ma czego upuszczać na okno – zostaje sam przycisk instalacji z pliku. */
+.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #bar .hint { visibility: hidden; }
+/* Telefon: lista dodatków niska, przyciski pod nią w rzędzie, strona wtyczki z większymi celami dotyku. */
+.mobile .plugin-kind #body { flex: none; flex-direction: column; gap: 6px; }
+.mobile .plugin-kind #list { max-height: 96px; }
+.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #body .side { flex-direction: row; }
+.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #body .side .button { flex: 1 1 0; min-height: 40px; }
+.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #details .row { min-height: 44px; }
+.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #details input.switch { width: 44px; height: 24px; border-radius: 12px; }
+.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #details input.switch::after { width: 18px; height: 18px; }
+.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #details input.switch:checked::after { left: 22px; }
+.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #details .button.action { align-self: stretch; min-height: 44px; text-align: center; }
+.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #details .row.field { flex-direction: column; align-items: stretch; }
+.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #details .row.field input { width: auto; min-height: 40px; }
+.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #details .card { padding: 10px 12px; }
+.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #bar .button { min-height: 40px; min-width: 120px; }
+/* Nowy interfejs telefonu (etap 12d M2.1): Skórki, Emotikony i Dźwięki jak „Wtyczki” – lista na całą szerokość,
+   „Zainstaluj z pliku…” i „Usuń” w rzędzie pod nią, opis pod spodem; całe okno przewijane (bez drugiego paska
+   przewijania w opisie), lista wtyczek wyższa. Zakładki rodzajów przewijane w bok, ≥ 44 px. */
+html.touch-modern body.addons-window { overflow-y: auto; }
+html.touch-modern:where([data-hk-window="addons"], [data-hk-window="install"]) #kinds { flex: none; overflow-x: auto; scrollbar-width: none; }
+html.touch-modern:where([data-hk-window="addons"], [data-hk-window="install"]) #kinds button { flex: none; min-height: 44px; padding: 0 14px; }
+html.touch-modern .addons-window #body { flex: none; flex-direction: column; gap: 6px; }
+html.touch-modern .addons-window #list { flex: none; min-height: 96px; max-height: 45vh; }
+html.touch-modern .addons-window.plugin-kind #list { max-height: 30vh; }
+html.touch-modern .addons-window #list li { min-height: 48px; align-items: center; }
+html.touch-modern .addons-window #details { flex: none; max-height: none; overflow: visible; }
+html.touch-modern .addons-window #bar .hint { display: none; }
+html.touch-modern .addons-window #body .side .button { min-height: 44px; }
+
+/* appearance.css (appearance) */
+.mobile:where([data-hk-window="appearance"]) #bar .button { min-height: 40px; }
+.mobile .sliders input { min-height: 36px; }
+
+/* blocked.css (blocked) */
+/* Telefon (360 px): lista nad przyciskami Dodaj/Usuń, wiersze i przyciski ≥ 44 px. */
+html.mobile:where([data-hk-window="blocked"]) #body { flex-direction: column; }
+html.mobile:where([data-hk-window="blocked"]) .side { flex-direction: row; }
+html.mobile:where([data-hk-window="blocked"]) .side .button, html.mobile:where([data-hk-window="blocked"]) #bar .button { flex: 1 1 0; min-height: 44px; }
+html.mobile:where([data-hk-window="blocked"]) #account-pick select { flex: 1; min-height: 44px; }
+html.mobile:where([data-hk-window="blocked"]) #list li { min-height: 44px; display: flex; align-items: center; }
+
+/* call.css (call) */
+/* Telefon: widok na całe okno główne, większe przyciski; głośność – przyciskami telefonu. */
+.mobile .call-info .ring-avatar { width: 148px; height: 148px; }
+.mobile .call-info .ring-initial { font-size: 64px; }
+.mobile .call-name { font-size: 26px; }
+.mobile .call-jid, .mobile .call-state { font-size: 15px; }
+.mobile .call-controls { gap: 22px; padding: 16px 16px 36px; }
+.mobile .call-circle { width: 64px; height: 64px; }
+.mobile .call-end .call-circle, .mobile .call-close .call-circle { width: 72px; height: 72px; }
+.mobile .call-button { width: 84px; }
+.mobile .call-button { font-size: 13px; }
+.mobile .call-volume { display: none; }
+.mobile .call-top { max-width: calc(100% - 160px); }
+.mobile #local-video, .mobile #local-frame { width: 30%; min-width: 0; max-width: 140px; aspect-ratio: 3 / 4; }
+
+/* chat.css (archive, chat) */
+html.touch-modern #stranger-bar { padding: 8px 10px; flex-wrap: wrap; }
+html.touch-modern #stranger-bar .add { min-height: 40px; padding: 0 16px; }
+html.touch-modern #stranger-bar .close { min-width: 40px; min-height: 40px; }
+/* Nowy interfejs telefonu: przytrzymanie wiadomości to arkusz akcji („Kopiuj” – cała treść); systemowe
+   przytrzymanie WebView (400 ms, przed własnym) zaznaczało przy tym słowo z uchwytami. */
+.touch-modern:where([data-hk-window="archive"], [data-hk-window="chat"]) #messages { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html.mobile .attachment .button.image-get { width: 40px; height: 40px; font-size: 20px; }
+html.mobile .image-wait { width: 112px; height: 84px; }
+html.mobile .attachment .button.gallery-arrow { width: 36px; height: 52px; }
+html.mobile .gallery-thumb { width: 52px; height: 52px; }
+html.mobile .voice-wave { gap: 1px; }
+html.mobile .voice-player .attachment-get { width: 40px; min-height: 36px; padding: 0; font-size: 0; }
+html.mobile .voice-player .attachment-get::before { content: "⤓"; font-size: 18px; line-height: 1; }
+/* Pojemnik pola pisania – #bottom albo element szablonu skórki, do którego trafiły pole i „Wyślij” (np. „Linie”:
+   pasek narzędzi i pole w bloku o stałej wysokości – bez tego przycisk spadał pod pole, a pod nim zostawało puste pole). */
+html.touch-modern:where([data-hk-window="archive"], [data-hk-window="chat"]) :is(#bottom, :has(> #touch-send)) { display: grid; grid-template-columns: minmax(0, 1fr) auto; height: auto; }
+html.touch-modern:where([data-hk-window="archive"], [data-hk-window="chat"]) :is(#bottom, :has(> #touch-send)) > * { grid-column: 1 / -1; }
+html.touch-modern:where([data-hk-window="archive"], [data-hk-window="chat"]) #input { grid-column: 1; min-height: 48px; max-height: 30vh; padding: 12px 10px; font-size: 16px; }
+html.touch-modern #touch-send { grid-column: 2; display: grid; place-items: center; align-self: end; width: 52px; height: 48px;
+  margin: 0 4px 0 0; padding: 0; border: 0; border-radius: 24px; background: var(--hk-accent); color: var(--hk-bg);
+  font-size: 20px; line-height: 1; }
+html.touch-modern #touch-send:disabled { opacity: 0.45; }
+html.touch-modern:where([data-hk-window="archive"], [data-hk-window="chat"]) #toolbar { height: auto; gap: 4px; padding: 2px 4px; overflow-x: auto; }
+html.touch-modern:where([data-hk-window="archive"], [data-hk-window="chat"]) #toolbar button { min-width: 48px; min-height: 44px; }
+html.touch-modern:where([data-hk-window="archive"], [data-hk-window="chat"]) #tabs { height: 44px; }
+/* Nowy widok rozmowy w nowym interfejsie (etap 12d M3.5): przy jednej rozmowie bez paska zakładek (Znajdź
+   i Zamknij zakładkę są w „⋯” nagłówka, rozmowy – w „☰”), bez stopki z godziną („pisze…” jest w nagłówku). */
+html.touch-modern[data-hk-conv] body.single-chat #tabs, html.touch-modern[data-hk-conv]:where([data-hk-window="archive"], [data-hk-window="chat"]) #chatbar { display: none; }
+html.touch-modern .empty-chat { display: flex; align-items: center; justify-content: center; min-height: 60%;
+  padding: 24px; color: var(--hk-dim); font-size: 15px; text-align: center; }
+/* Telefon (oba interfejsy): zakładki z „×” i listą zakładek do dotknięcia (odpowiedniki Ctrl+W, Ctrl+Tab – lista
+   zakładek zawsze widoczna), lista uczestników pokoju jako panel z przycisku „Uczestnicy”. */
+html.mobile:where([data-hk-window="archive"], [data-hk-window="chat"]) #tabs { min-height: 40px; }
+html.mobile:where([data-hk-window="archive"], [data-hk-window="chat"]) .tab-close { min-width: 36px; min-height: 36px; font-size: 18px; }
+html.mobile #tab-list { width: 40px; font-size: 18px; }
+html.mobile[data-hk-opt-chat-tab-list="off"] #tab-list { display: block; }
+html.mobile:where([data-hk-window="archive"], [data-hk-window="chat"]) #occupants { position: fixed; top: 0; right: 0; bottom: 0; z-index: 30; display: none; width: min(80vw, 300px);
+  box-shadow: -2px 0 12px var(--hk-shadow); }
+html.mobile body.occupants-open #occupants:not([hidden]) { display: flex; }
+/* Podkład pod panelem: skórki dają liście uczestników tło półprzezroczyste (obok rozmowy), a panel leży na niej. */
+html.mobile:where([data-hk-window="archive"], [data-hk-window="chat"]) #occupants::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--hk-bg-deep); }
+html.mobile #occupants-head { padding: 10px 12px; font-weight: bold; }
+html.mobile #occupants-close { min-width: 44px; min-height: 44px; }
+html.mobile #occupant-list li { min-height: 44px; padding: 0 0 0 12px; }
+html.mobile #occupant-list li .occ-nick { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Telefon, niski ekran z klawiaturą (`data-hk-low`, common.js): zostają wiadomości, pole pisania i „Wyślij” –
+   bez tematu pokoju, paska nieznajomego, zakładek, narzędzi i stopki; dolna część według treści. */
+html.mobile[data-hk-low]:where([data-hk-window="archive"], [data-hk-window="chat"]) :is(#room-head, #stranger-bar, #tabs, #toolbar, #chatbar) { display: none !important; }
+html.mobile[data-hk-low]:where([data-hk-window="archive"], [data-hk-window="chat"]) #bottom { height: auto; border-top-width: 1px; }
+html.mobile[data-hk-low]:where([data-hk-window="archive"], [data-hk-window="chat"]) #input { flex: none; min-height: 40px; max-height: 40vh; }
+html.mobile[data-hk-low]:where([data-hk-window="archive"], [data-hk-window="chat"]) #messages { min-height: 32px; }
+html.mobile:where([data-hk-window="archive"], [data-hk-window="chat"]) #toolbar [data-tool=occupants] { order: -1; }
+/* Telefon: nagłówek zastępuje pasek widoku okna listy (main.css), przyciski 44 px, same ikony. */
+html.mobile[data-hk-conv] #conv-head { min-height: 52px; padding: 4px 4px 4px 2px; gap: 6px; }
+html.mobile #conv-head .conv-nav { min-width: 40px; min-height: 44px; }
+html.mobile #conv-head .conv-nav[hidden] { display: none; }
+html.mobile #conv-avatar .avatar { width: 34px; height: 34px; }
+html.mobile #conv-name { font-size: 15px; }
+html.mobile #conv-actions button { min-width: 44px; min-height: 44px; padding: 0; font-size: 0 !important; }
+html.mobile #conv-actions button::before { margin-right: 0; }
+html.mobile #conv-actions .conv-more { font-size: 20px !important; }
+/* Na telefonie w nagłówku: uczestnicy (pokój), rozmowa głosowa i wideo (rozmowa z kontaktem – jak w innych
+   komunikatorach) i „⋯”; wizytówka, szukanie i historia – w menu „⋯”. */
+html.mobile #conv-actions :is([data-tool=vcard], [data-tool=find], [data-tool=history],
+  [data-tool=invite], [data-tool=room]) { display: none; }
+/* Wąski ekran: znaczek sieci ustępuje nazwie rozmówcy (przyciski rozmowy zabierają miejsce). */
+@media (max-width: 420px) {
+  html.mobile #conv-net { display: none; }
+}
+html.mobile[data-hk-conv] #room-head { padding: 6px 12px; }
+html.mobile[data-hk-conv] #room-head::after { content: " ▾"; color: var(--hk-dim); }
+html.mobile[data-hk-conv] #room-head.expanded::after { content: " ▴"; }
+html.mobile[data-hk-low] #conv-head { min-height: 40px; }
+html.mobile[data-hk-low] #conv-sub { display: none; }
+/* Szuflady telefonu (2026-12-21): `Hejka.touch.drawer` przesuwa panele (`transform`) i przyciemnia tło wprost
+   na elementach; idą za palcem i domykają się sprężyną (Motion). Bez skryptu – na miejscu. */
+html.mobile:where([data-hk-window="archive"], [data-hk-window="chat"]) #context.drawer-moving > *, html.mobile:where([data-hk-window="archive"], [data-hk-window="chat"]) #occupants.drawer-moving { will-change: transform; }
+/* `touch-action` liczy się do najbliższego przewijanego elementu – listy w panelach i pole pisania mają własny
+   (bez niego przeglądarka zabierała ruch w bok i szuflady nie dało się zamknąć gestem). */
+html.touch-modern:where([data-hk-window="archive"], [data-hk-window="chat"]) :is(#context-tree, #context-rail, #occupant-list, #input) { touch-action: pan-y; }
+html.touch-modern .sending-box { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; padding: 4px 8px 8px; }
+html.touch-modern .sending { max-width: 85%; min-width: 60%; padding: 8px 10px; border: 1px solid var(--hk-card-border);
+  border-radius: 12px 12px 4px 12px; background: var(--hk-card); }
+html.touch-modern .sending.failed { border-color: var(--hk-error); }
+html.touch-modern .sending-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: bold; }
+html.touch-modern .sending-state { color: var(--hk-muted); font-size: 13px; overflow-wrap: anywhere; }
+html.touch-modern .sending.failed .sending-state { color: var(--hk-error); }
+html.touch-modern .sending-bar { height: 4px; margin-top: 6px; border-radius: 2px; background: var(--hk-bg-deep); overflow: hidden; }
+html.touch-modern .sending-bar > span { display: block; height: 100%; background: var(--hk-accent); }
+html.touch-modern .sending-actions { display: flex; gap: 8px; margin-top: 8px; }
+html.touch-modern .sending-actions .button { flex: 1 1 0; min-height: 44px; }
+html.touch-modern .offer-actions .button { flex: 1 1 0; min-height: 44px; }
+/* Panel emotek w nowym interfejsie telefonu (etap 12d M3.6): nad polem pisania (chat.js), zestawy i komórki ≥ 44 px. */
+html.touch-modern:where([data-hk-window="archive"], [data-hk-window="chat"]) #emots { height: min(260px, 45vh); border-radius: 12px 12px 0 0; }
+html.touch-modern .emots-tabs { height: 44px; overflow-x: auto; scrollbar-width: none; }
+html.touch-modern .emots-tabs button { flex: none; min-height: 36px; padding: 0 12px; }
+html.touch-modern .emots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; }
+html.touch-modern .emots-grid button { min-width: 44px; height: 44px; font-size: 24px; }
+/* Wiadomość głosowa w nowym interfejsie telefonu (etap 12d M3.7): nagrywanie – pasek nad polem pisania z czerwoną
+   kropką, czasem, „Anuluj”, „Odsłuchaj” i „Wyślij” (przyciski ≥ 44 px); odsłuch – odtwarzacz i „Wyślij/Usuń”
+   ≥ 44 px. Pole pisania zostaje widoczne (dolna część według treści). */
+html.touch-modern #voice-preview { flex-wrap: wrap; gap: 8px; padding: 8px; }
+html.touch-modern #voice-preview.recording > :not(#voice-rec) { display: none; }
+html.touch-modern #voice-rec:not([hidden]) { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+html.touch-modern #voice-rec .rec-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #e5484d;
+  animation: hk-blink 1s steps(2, start) infinite; }
+html.touch-modern #voice-rec-time { font-size: 18px; font-weight: bold; font-variant-numeric: tabular-nums; }
+html.touch-modern #voice-rec .rec-label { flex: 1 1 60%; color: var(--hk-muted); }
+/* Przyciski w drugim wierszu (etykieta zajmuje resztę pierwszego) – „Odsłuchaj” nie jest ucinane. */
+html.touch-modern #voice-rec .button { flex: 1 1 28%; min-width: 0; min-height: 44px; }
+html.touch-modern #voice-rec [data-tool=voice-send-now] { background: var(--hk-accent); border-color: var(--hk-accent); color: var(--hk-bg); }
+html.touch-modern #voice-draft { flex: 1 1 100%; }
+html.touch-modern #voice-preview > .button { flex: 1 1 0; min-height: 44px; }
+html.touch-modern :is(#voice-cancel, #voice-time) { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  html.touch-modern #voice-rec .rec-dot { animation: none; }
+}
+.mobile .suggest-item { min-height: 40px; align-items: center; }
+
+/* archive.css (archive) */
+/* Telefon: rozmówcy i daty nad podglądem, pasek w dwóch rzędach */
+.mobile #panes { flex-direction: column; }
+.mobile #peers-pane { width: auto; height: 20%; }
+.mobile #days-pane { width: auto; height: 14%; }
+.mobile #archive-bar { flex-wrap: wrap; height: auto; padding: 6px 8px; }
+.mobile:where([data-hk-window="archive"]) #seek { flex: 1 1 100%; width: auto; }
+.mobile:where([data-hk-window="archive"]) .spacer { display: none; }
+/* Nowy interfejs telefonu (etap 12d M2.3): pole szukania w stopce ≥ 44 px (stopka zawijana – main.css). */
+html.touch-modern:where([data-hk-window="archive"]) #seek { min-height: 44px; font-size: 15px; }
+/* Telefon (nowy interfejs, etap 12d R3): rozmowa dnia na całym poziomie pod nagłówkiem z datą. */
+html.touch-modern:where([data-hk-window="archive"]) .m-level > #messages { flex: 1; min-height: 0; overflow-y: auto; border: 0; padding: 0 8px 8px; }
+
+/* console.css (console) */
+/* Telefon (360 px): górny pasek zawijany, pole strofy i „Wyślij” jedno pod drugim, przyciski ≥ 44 px. */
+html.mobile #console-top { flex-wrap: wrap; padding: 6px 8px; }
+html.mobile #console-top select, html.mobile #console-top .button { min-height: 44px; }
+html.mobile #console-top .check { min-height: 44px; }
+html.mobile #console-send { flex-direction: column; }
+html.mobile:where([data-hk-window="console"]) #raw { height: 88px; font-size: 13px; }
+html.mobile #console-send .button, html.mobile #console-send button { min-height: 44px; }
+
+/* omemo.css (omemo) */
+/* Telefon: przyciski ≥ 44 px. */
+html.mobile .omemo-list li .button, html.mobile:where([data-hk-window="omemo"]) #bar .button { min-height: 44px; flex: 1 1 0; }
+
+/* room.css (adhoc, cert, disco, favorites, impexp, plugin-dialog, plugin-view, register, room-config, room-create, room-join, search, tasks) */
+/* Telefon (360 px): pola i przyciski ≥ 44 px, stopka zawijana i rozciągnięta, zakładki i wiersze listy do dotknięcia,
+   powiązania pokoju – lista nad przyciskami. Wspólne dla okien z `room-window` (pokoje, usługi, Ad-Hoc, certyfikat,
+   ulubione, import/eksport, rejestracja, wyszukiwanie, zadania). */
+html.mobile body.room-window { padding: 8px 10px; gap: 8px; }
+html.mobile .room-window input[type=text], html.mobile .room-window input[type=password], html.mobile .room-window input:not([type]), html.mobile .room-window input[type=search], html.mobile .room-window select { min-height: 44px; padding: 4px 8px; font-size: 15px; }
+html.mobile .room-window textarea { min-height: 88px; font-size: 15px; }
+html.mobile .room-window .check { min-height: 44px; }
+html.mobile .room-window .check input { width: 22px; height: 22px; }
+html.mobile .room-window .row { flex-wrap: wrap; }
+html.mobile .room-window footer { flex-wrap: wrap; }
+html.mobile .room-window footer .button, html.mobile .room-window footer button { flex: 1 1 auto; min-height: 44px; min-width: 96px; }
+html.mobile .room-window footer .left { margin-right: 0; }
+html.mobile .room-window .button { min-height: 44px; }
+html.mobile :where(.room-window) #pages, html.mobile :where(.room-window) .tabs { overflow-x: auto; scrollbar-width: none; }
+html.mobile :where(.room-window) #pages button, html.mobile :where(.room-window) .tabs button { flex: none; min-height: 44px; padding: 0 14px; }
+html.mobile .room-window .list li { min-height: 44px; display: flex; align-items: center; gap: 6px; padding-top: 4px; padding-bottom: 4px; }
+html.mobile .room-window .list li > .row-more { margin-left: auto; }
+html.mobile .room-window .list.options li { display: block; padding: 8px 10px; }
+html.mobile table.results td { padding: 12px 8px; }
+html.mobile #affiliations { flex-direction: column; height: auto; }
+html.mobile #affiliations .side { flex-direction: row; flex-wrap: wrap; }
+html.mobile #aff-list li { min-height: 40px; display: flex; align-items: center; }
+html.mobile :where(.room-window) .toolbar .button { min-height: 44px; min-width: 44px; }
+html.mobile :where(.room-window) .addr { flex-wrap: wrap; }
+html.mobile dl.props { grid-template-columns: minmax(0, 1fr); }
+html.mobile dl.props dd { margin-bottom: 4px; }
+
+/* services.css (adhoc, cert, disco, favorites, impexp, plugin-dialog, plugin-view, popup, register, search, tasks) */
+/* Telefon (wąski ekran): panele jeden pod drugim zamiast obok siebie (wyszukiwanie – formularz nad
+   wynikami, przeglądarka usług – drzewo nad opisem), przyciski stopki zawijane. */
+.mobile :where(.room-window) .split { flex-direction: column; }
+.mobile :where(.room-window) .split > .panel { width: auto !important; flex: 1 1 0 !important; }
+.mobile .room-window footer { flex-wrap: wrap; }
+.mobile .plugin-card { flex-direction: column; align-items: center; text-align: center; }
+.mobile .plugin-card dl { text-align: left; }
+.mobile .plugin-card .card-photo { width: 128px; height: 128px; }
+/* Okno wtyczki na telefonie: większe pola i przyciski (cel dotyku ≥ 44 px) – przyciski na całą szerokość
+   w jednym rzędzie, najważniejszy (pierwszy) z prawej jak dotąd. */
+.mobile .plugin-content { font-size: 15px; }
+.mobile :where(.room-window) #fields input, .mobile :where(.room-window) #fields select { min-height: 40px; font-size: 15px; }
+.mobile :where(.room-window) #buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.mobile :where(.room-window) #buttons button { flex: 1 1 0; min-width: 96px; min-height: 44px; font-size: 15px; }
+.mobile .plugin-card h2 { font-size: 1.4em; }
+.mobile .symbols .symbol { padding: 12px 4px; min-height: 64px; }
+.mobile .symbols .symbol .sym { font-size: 36px; }
+.mobile :where(.room-window) .range { height: 44px; }
+.mobile :where(.room-window) .range::before, .mobile .range .range-fill { top: 20px; }
+.mobile :where(.room-window) .range input[type=range] { top: 8px; height: 28px; }
+.mobile :where(.room-window) .range input[type=range]::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: 0; }
+html.mobile .room-window #tabs.tabs button { flex: none; min-height: 44px; padding: 0 14px; }
+/* Nowy interfejs telefonu (etap 12d M2.6): Przeglądarka usług, Transporty, Ad-Hoc – przyciski narzędzi w jednym
+   rzędzie przewijanym w bok, pola adresu na całą szerokość, wybór konta i pola ≥ 44 px. */
+html.touch-modern .room-window .toolbar { flex: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+html.touch-modern .room-window .toolbar .button { flex: none; white-space: nowrap; }
+html.touch-modern .room-window .addr { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 8px; }
+html.touch-modern .room-window .addr .button { grid-column: 1 / -1; min-height: 44px; }
+html.touch-modern .room-window .addr input { min-height: 44px; font-size: 15px; }
+html.touch-modern .room-window .field select, html.touch-modern .room-window select { min-height: 44px; }
+/* Telefon (nowy interfejs, etap 12d R2): formularz katalogu w kolumnie. */
+html.touch-modern .m-search-form { display: flex; flex-direction: column; gap: 8px; padding: 8px 16px; }
+html.touch-modern .m-search-form select, html.touch-modern .m-search-form input { min-height: 40px; }
+.mobile .view-item { min-height: 44px; }
+html.mobile .plugin-view label.field.field-check { min-height: 48px; }
+html.mobile .view-switch { width: 46px; height: 28px; border-radius: 14px; }
+html.mobile .view-switch::after { width: 22px; height: 22px; }
+html.mobile .view-switch:checked::after { left: 20px; }
+html.mobile .view-sections { flex-direction: column; gap: 6px; }
+html.mobile .view-section-nav { flex-direction: row; width: auto; overflow-x: auto; position: static; max-width: 100%; }
+html.mobile .view-section-nav button { flex: none; border-radius: 16px; border: 1px solid var(--hk-card-border); }
+/* Telefon bez nowego interfejsu: przycisk główny na całą szerokość. */
+html.mobile .view-buttons .button.primary { flex: 1 1 100%; min-height: 44px; }
+html.mobile .view-item { min-height: 48px; }
+html.mobile .view-more { min-width: 44px; min-height: 44px; }
+html.mobile .view-perm { min-height: 48px; }
+html.mobile .view-tri button { width: 44px; height: 44px; }
+html.mobile .view-swatch { width: 34px; height: 34px; }
+html.mobile .view-color input[type=color] { width: 56px; height: 48px; }
+html.mobile .view-card-option { min-height: 56px; }
+html.mobile .view-row, html.mobile .view-md { display: flex; flex-direction: column; align-items: stretch; }
+html.mobile .view-master { padding-right: 0; border-right: 0; }
+html.mobile .view-collapse > summary { min-height: 48px; box-sizing: border-box; padding: 13px 2px; }
+html.mobile .view-w-m { width: 100%; }
+html.mobile .plugin-view .button.primary { background: var(--hk-accent); color: var(--hk-bg-deep); }
+html.mobile .plugin-view .button { border-radius: 10px; }
+html.mobile :is(.view-card, .view-card-option, .view-list, .view-savebar, .view-notice), html.mobile .view-group-field .symbols .symbol { border-radius: 10px; }
+html.mobile .view-section-nav { padding: 0; border: 0; background: none; }
+
+/* settings.css (settings) */
+/* Telefon: jedna kolumna (także gdy skórka ustala własną siatkę pulpitu). */
+.mobile .dashboard { grid-template-columns: minmax(0, 1fr); }
+/* Telefon: wąski pasek – sama ikona (podpis w aria-label i title). */
+.mobile #back .back-label { display: none; }
+/* Telefon (360 px): strony nie wychodzą za prawą krawędź (ramka `fieldset` domyślnie nie węższa od treści,
+   długie odciski certyfikatów), wiersze przycisków zawijane, pola dotyku ≥ 44 px – odnośniki pulpitu, przyciski
+   stron i paska, przełączniki, wiersze list. */
+html.mobile:where([data-hk-window="settings"]) #pages { padding: 10px 12px; overflow-x: hidden; }
+html.mobile:where([data-hk-window="settings"]) .page, html.mobile:where([data-hk-window="settings"]) fieldset { min-width: 0; max-width: 100%; }
+html.mobile:where([data-hk-window="settings"]) .page .row { flex-wrap: wrap; }
+html.mobile:where([data-hk-window="settings"]) .page .button { min-height: 44px; }
+html.mobile:where([data-hk-window="settings"]) .category .link { min-height: 44px; }
+html.mobile:where([data-hk-window="settings"]) label.check { min-height: 44px; margin: 0; }
+html.mobile:where([data-hk-window="settings"]) label.check input[type=checkbox], html.mobile:where([data-hk-window="settings"]) label.check input[type=radio] { flex: none; width: 22px; height: 22px; }
+html.mobile:where([data-hk-window="settings"]) .pick-list li { min-height: 44px; align-items: center; overflow-wrap: anywhere; }
+html.mobile:where([data-hk-window="settings"]) .page select, html.mobile:where([data-hk-window="settings"]) .page input[type=text], html.mobile:where([data-hk-window="settings"]) .page input[type=number], html.mobile:where([data-hk-window="settings"]) input.small { min-height: 40px; }
+html.mobile #settings-bar { height: auto; min-height: 56px; padding: 6px 10px; }
+html.mobile #settings-bar .button { min-height: 44px; }
+html.mobile:where([data-hk-window="settings"]) table.keys td, html.mobile:where([data-hk-window="settings"]) table.keys th { white-space: normal; overflow-wrap: anywhere; }
+/* Nowy interfejs telefonu (etap 12d M2.5): Dźwięki – „Graj” w jednej linii, ≥ 44 px; pola tekstowe, liczbowe
+   i listy wyboru ≥ 44 px, w wierszu z podpisem na resztę szerokości (Proxy: Serwer, Port, Użytkownik, Hasło). */
+html.touch-modern:where([data-hk-window="settings"]) .pick-list.sounds li { gap: 8px; }
+html.touch-modern:where([data-hk-window="settings"]) .pick-list.sounds .check { flex: 1 1 auto; min-width: 0; }
+html.touch-modern:where([data-hk-window="settings"]) .pick-list.sounds .button.small { flex: none; min-width: 64px; min-height: 44px; white-space: nowrap; }
+html.touch-modern:where([data-hk-window="settings"]) .page :is(input[type=text], input[type=password], input[type=number], input:not([type]), select), html.touch-modern:where([data-hk-window="settings"]) input.small { min-height: 44px; font-size: 15px; }
+html.touch-modern:where([data-hk-window="settings"]) input.small { width: 88px; }
+html.touch-modern:where([data-hk-window="settings"]) .page label.check > :is(input[type=text], input[type=password], select) { flex: 1 1 160px; min-width: 0; }
+/* Telefon (nowy interfejs, etap 12d R3): nazwa strony jest w pasku widoku – bez powtórzenia nad treścią. */
+html.touch-modern:where([data-hk-window="settings"]) .m-level > .page > h1:first-child { display: none; }
+html.touch-modern:where([data-hk-window="settings"]) .m-level > .page { padding: 4px 12px calc(12px + env(safe-area-inset-bottom)); }
+
+/* transfers.css (avatar, delivery, news-sources, profile-avatar, transfers) */
+html.touch-modern .offer-bar { flex-wrap: wrap; margin: 8px; border: 1px solid var(--hk-accent); border-radius: 12px; }
+html.touch-modern .offer-bar .spacer { flex-basis: 100%; height: 0; }
+html.touch-modern .offer-bar .button { flex: 1 1 0; min-height: 44px; }
+/* Wąski ekran (telefon): stopki i pasek edytora się zawijają, przybornik nad podglądem. */
+html.mobile #delivery-bar, html.mobile #avatar-top, html.mobile #avatar-bar { flex-wrap: wrap; }
+html.mobile #delivery-bar .button { min-width: 0; }
+html.mobile .avatar-scale input[type="range"] { width: 140px; }
+html.mobile #avatar-main { flex-direction: column; }
+html.mobile:where([data-hk-window="avatar"], [data-hk-window="delivery"], [data-hk-window="news-sources"], [data-hk-window="profile-avatar"], [data-hk-window="transfers"]) #effects { width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+  border-right: 0; border-bottom: 2px groove var(--hk-card-border); }
+html.mobile:where([data-hk-window="avatar"], [data-hk-window="delivery"], [data-hk-window="news-sources"], [data-hk-window="profile-avatar"], [data-hk-window="transfers"]) #effects b { flex-basis: 100%; margin-top: 2px; }
+html.mobile:where([data-hk-window="avatar"], [data-hk-window="delivery"], [data-hk-window="news-sources"], [data-hk-window="profile-avatar"], [data-hk-window="transfers"]) #effects .slider { margin-left: 0; }
+html.mobile:where([data-hk-window="avatar"], [data-hk-window="delivery"], [data-hk-window="news-sources"], [data-hk-window="profile-avatar"], [data-hk-window="transfers"]) #stage { min-height: 240px; }
+/* Nowy interfejs telefonu (etap 12d M2.3): „Dostosuj swoje awatary” – lista na całą szerokość, Zmień/Usuń
+   w rzędzie pod nią („Zamknij” – Wstecz paska widoku). */
+html.touch-modern body.profile-avatar-window { display: flex; flex-direction: column; }
+html.touch-modern #profile-body { flex-direction: column; }
+html.touch-modern .profile-side { width: auto; flex-direction: row; }
+html.touch-modern .profile-side .button { flex: 1 1 0; min-height: 44px; }
+html.touch-modern .profile-side .spacer { display: none; }
+html.touch-modern #profile-list li { height: auto; min-height: 56px; }
+/* Stopka Transferów: „Usuń zakończone” z „▾” jako jeden przycisk dzielony – strzałka nie kurczy się do zera. */
+html.touch-modern #transfer-bar .split { flex: 1 1 auto; display: flex; }
+html.touch-modern #transfer-bar .split .split-arrow { flex: none; min-width: 44px; }
+
+/* vcard.css (vcard) */
+/* Telefon (360 px): zakładki przewijane w poziomie, jedna kolumna pól, pola i przyciski ≥ 44 px, pasek
+   przycisków zawijany. */
+html.mobile:where([data-hk-window="vcard"]) #tabs { overflow-x: auto; scrollbar-width: none; }
+html.mobile:where([data-hk-window="vcard"]) #tabs .tab { min-height: 44px; padding: 0 14px; }
+html.mobile .cols { grid-template-columns: minmax(0, 1fr); }
+html.mobile:where([data-hk-window="vcard"]) #card input, html.mobile:where([data-hk-window="vcard"]) #card textarea { min-height: 44px; padding: 6px 8px; font-size: 15px; }
+html.mobile #vcard-bar { height: auto; min-height: 56px; flex-wrap: wrap; padding: 6px 10px; }
+html.mobile #vcard-bar .button, html.mobile #vcard-bar button { min-height: 44px; }
+html.mobile #photo-box { flex-wrap: wrap; }
+/* Telefon (nowy interfejs, etap 12d R4): karta w jednej kolumnie, zakładki jako sekcje. */
+html.touch-modern .m-card-form { padding: 0 16px calc(16px + env(safe-area-inset-bottom)); }
+html.touch-modern .m-card-form .cols { display: flex; flex-direction: column; gap: 8px; }
+html.touch-modern .m-card-form label { display: flex; flex-direction: column; gap: 4px; }
+html.touch-modern .m-card-form input, html.touch-modern .m-card-form textarea { min-height: 40px; width: 100%; box-sizing: border-box; }
+html.touch-modern:where([data-hk-window="vcard"]) .m-level > #account-pick { margin: 8px 16px 0; }
+html.touch-modern:where([data-hk-window="vcard"]) .m-level > #wait { margin: 8px 16px 0; }
+
+/* ------------------------------------------------------------ komponenty */
 /* Układ telefonu (etap 12d R0, mobile.js): komponenty K0 pasek widoku, K1 poziomy, K2 lista, K3 akcja główna,
    K5 arkusz pytania, K10 krótki komunikat. Tylko nowy interfejs telefonu (`html.touch-modern`); poza nim korzeń
    `.m-root` jest ukryty, a okno ma dotychczasowy układ. Zmienne skórki `--hk-m-*` (skin-contract.json) mają
@@ -306,3 +679,17 @@ html.touch-modern .m-level > #details label.check input { width: 22px; height: 2
 .view-m-level .view-subtabs button { border-bottom: 1px solid var(--hk-card-border); border-radius: 20px; }
 .view-m-level .view-subtabs button.active { background: var(--hk-accent); border-color: var(--hk-accent); color: var(--hk-bg-deep); font-weight: bold; }
 .view-m-group { color: var(--hk-m-section-fg, var(--hk-muted)); }
+
+/* Okno rozmowy – szuflada rozmów (chat-drawer.js, etap 12d M4): wspólna lista z drugim wierszem, szyna z „Wszystkie
+   rozmowy” nad przestrzeniami, licznik na „☰”. */
+.touch-modern #conv-context { position: relative; }
+.touch-modern #conv-context-badge { right: 0; bottom: auto; top: 2px; background: var(--hk-accent); color: var(--hk-bg); font-weight: bold; }
+.touch-modern #conv-context-badge[hidden] { display: none; }
+.touch-modern #context-rail { width: 62px; }
+.touch-modern #context.with-rail #context-tree { width: min(68vw, 280px); }
+.touch-modern .rail-all { display: flex; align-items: center; justify-content: center; }
+.touch-modern .rail-all[data-icon]::before { width: 22px; height: 22px; margin: 0; }
+.touch-modern .rail-all .rail-badge { background: var(--hk-accent); color: var(--hk-bg); }
+.touch-modern .rail-line { flex: none; width: 32px; border-top: 1px solid var(--hk-line); }
+.touch-modern :is(.rail-badge, #conv-context-badge).fresh { min-width: 10px; width: 10px; height: 10px; padding: 0; }
+.touch-modern .ctx-sub { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--hk-dim); font-size: 13px; font-weight: normal; }

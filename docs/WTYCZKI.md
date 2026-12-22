@@ -671,7 +671,7 @@ wiedzieć, czemu nic się nie otworzyło).
 | `message-images` | 3 | `from`, `id` (wiadomości z `images_wait`), `images` – obrazki `{name, type, data}` jak w `message` (nazwy z `images_wait`), `missing` – nazwy obrazków, które nie przyjdą (od 0.9.11, `images`; niżej, „Obrazki”) | obrazki doładowane do wiadomości już pokazanej w rozmowie – program podmienia jej znaczniki `{image-wait:…}` w tym samym wierszu i w archiwum |
 | `chat-state` | 1 | `from`, `state` | kontakt pisze / przestał |
 | `error` | 1 | `text` | komunikat dla użytkownika |
-| `log` | 1 | `text` | wpis w dzienniku programu |
+| `log` | 1 | `text` | wpis w dzienniku programu; od 0.9.23 także na karcie „Dziennik” na stronie wtyczki w oknie Dodatki |
 | `roster-update` | 2 | `id`, `name`, `groups` | dodany albo zmieniony jeden kontakt (bez wysyłania całej listy) |
 | `roster-remove` | 2 | `id` | kontakt usunięty z listy |
 | `auth-request` | 2 | `from`, `nick` (podpowiedź nazwy, może nie być) | prośba o dodanie – to samo okno co dla Jabbera; odpowiedź – zdarzenie `auth-reply` |

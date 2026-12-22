@@ -235,7 +235,7 @@ const Hejka = (() => {
     });
   }
 
-  const confirm = (title, text, ok = "Tak", cancel = "Nie") =>
+  const confirm = (title, text, ok = tr("Tak"), cancel = tr("Nie")) =>
     ask({ title, text, ok, cancel }).then((v) => v !== null);
 
   /** Pozycja menu i arkusza akcji: ikona z zestawu (`icon`; zaznaczana ma w tym miejscu „✓”), z pliku (`img`, np.
@@ -424,7 +424,7 @@ const Hejka = (() => {
    * przytrzymania i prawego przycisku: wysyła do wiersza `contextmenu` w miejscu przycisku, więc otwiera to samo
    * menu (zasada „każdy gest ma widoczny odpowiednik”). Na komputerze nic nie dokłada. Zwraca wiersz.
    */
-  function moreButton(row, into = row, label = "Więcej poleceń") {
+  function moreButton(row, into = row, label = tr("Więcej poleceń")) {
     if (!html.classList.contains("mobile") || !row || !into) return row;
     into.append(node(view`<button type="button" class="row-more" title=${label} aria-label=${label}
       @click=${(ev) => moreFire(ev, row)} @dblclick=${(ev) => ev.stopPropagation()}>⋮</button>`));
@@ -485,7 +485,7 @@ const Hejka = (() => {
       ${quick.length ? view`<div class="sheet-quick" ${columns}>${quick.map((it) => view`<button type="button" @click=${(ev) => run(ev, it)}><span
         class="quick-icon" data-icon=${it.icon || Lit.nothing} aria-hidden="true"></span><span class="quick-label">${it.quickLabel || it.label}</span></button>`)}</div>` : Lit.nothing}
       ${list.length ? view`<div class="menu-items sheet-list" role="menu">${list.map(item)}</div>` : Lit.nothing}`;
-    sh = sheet({ cls: "action-sheet", label: head && head.name ? String(head.name) : "Menu", parts });
+    sh = sheet({ cls: "action-sheet", label: head && head.name ? String(head.name) : tr("Menu"), parts });
   }
   // Klik w arkuszu akcji (poza pozycją) go nie zamyka – zamyka tło albo wybór.
   document.addEventListener("click", (ev) => {
@@ -625,8 +625,8 @@ const Hejka = (() => {
     const d = new Date(secs * 1000);
     const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
     const days = Math.round((day(new Date()) - day(d)) / 86400000);
-    if (days === 0) return "Dzisiaj";
-    if (days === 1) return "Wczoraj";
+    if (days === 0) return tr("Dzisiaj");
+    if (days === 1) return tr("Wczoraj");
     return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
   };
 
@@ -635,9 +635,9 @@ const Hejka = (() => {
     // Komunikat przeglądarki, nie błąd: obserwator rozmiaru (np. lista rysująca porcje wierszy) zmienił
     // układ i część powiadomień przeszła na następną klatkę.
     if (/^ResizeObserver loop/.test(ev.message || "")) return;
-    notice(`Błąd okna: ${ev.message}`);
+    notice(tr("Błąd okna: {message}", { message: ev.message }));
   });
-  window.addEventListener("unhandledrejection", (ev) => notice(`Błąd okna: ${ev.reason}`));
+  window.addEventListener("unhandledrejection", (ev) => notice(tr("Błąd okna: {error}", { error: ev.reason })));
 
   // ---------------------------------------------------------------- skórka
   // Zmienne `--hk-*` na :root i arkusz konstruowany (CSP okien nie pozwala na <style>).
@@ -794,7 +794,7 @@ const Hejka = (() => {
     performance.mark("hk-skin"); // pomiar: skórka nałożona (target/perf)
     skinReadyResolve();
     for (const fn of templateListeners) {
-      try { fn(); } catch (e) { notice(`Błąd okna: ${e}`); }
+      try { fn(); } catch (e) { notice(tr("Błąd okna: {error}", { error: e })); }
     }
   }
   /** Nakłada styl okna (odpowiedź `skin_style`): zmienne, arkusze, ikony, szablony, opcje, ramka. */
@@ -918,7 +918,7 @@ const Hejka = (() => {
     const max = document.getElementById("titlebar-max");
     if (max) {
       max.dataset.icon = m ? "frame-restore" : "frame-maximize";
-      max.title = m ? "Przywróć" : "Maksymalizuj";
+      max.title = m ? tr("Przywróć") : tr("Maksymalizuj");
     }
   }
 
@@ -947,7 +947,7 @@ const Hejka = (() => {
       document.getElementById("frame-bg")?.remove();
       for (const a of ["hkFrame", "hkActive", "hkMaximized", "hkTransparent", "hkShadow"]) delete html.dataset[a];
       invoke("frame_failed").catch(() => {});
-      notice(`Ramka skórki: ${e}`);
+      notice(tr("Ramka skórki: {error}", { error: e }));
     }
   }
 
@@ -981,8 +981,8 @@ const Hejka = (() => {
       ${withIcon ? view`<span id="titlebar-icon" class="status-dot" hidden data-tauri-drag-region></span>` : Lit.nothing}<span
         id="titlebar-title" data-tauri-drag-region></span>
       <div id="titlebar-tools"></div>
-      <div id="titlebar-buttons">${f.minimizable ? frameButton("titlebar-min", "Minimalizuj", "frame-minimize", () => win.minimize()) : Lit.nothing}${f.maximizable
-        ? frameButton("titlebar-max", "Maksymalizuj", "frame-maximize", () => win.toggleMaximize()) : Lit.nothing}${frameButton("titlebar-close", "Zamknij", "close", () => win.close())}</div>
+      <div id="titlebar-buttons">${f.minimizable ? frameButton("titlebar-min", tr("Minimalizuj"), "frame-minimize", () => win.minimize()) : Lit.nothing}${f.maximizable
+        ? frameButton("titlebar-max", tr("Maksymalizuj"), "frame-maximize", () => win.toggleMaximize()) : Lit.nothing}${frameButton("titlebar-close", tr("Zamknij"), "close", () => win.close())}</div>
     </div>`));
     frameTitle();
     setFrameIcon(frame.icon);
@@ -1189,7 +1189,7 @@ const Hejka = (() => {
       html.dataset.hkSkeleton = skeleton.name;
     } catch (e) {
       revertSkeleton();
-      notice(`Szkielet okna ze skórki nie zadziałał (${e}) – układ programu.`);
+      notice(tr("Szkielet okna ze skórki nie zadziałał ({error}) – układ programu.", { error: e }));
     }
   }
 
@@ -1258,6 +1258,10 @@ const Hejka = (() => {
       ? h("img", { class: "emoticon", src: item.image, alt: code, title: code })
       : h("span", { class: "emoticon", title: code }, item.text);
   }
+
+  /** Znaczniki emoji sieci wtyczek (`{emoji:<id>:<nazwa>}`, od 0.9.23) jako `:nazwa:` – tam, gdzie jest sam tekst. */
+  const emojiText = (s) => (s && s.includes("{emoji:")
+    ? s.replace(/\{emoji:[a-z0-9_-]{1,32}:([A-Za-z0-9_~-]{1,32})\}/g, ":$1:") : s);
 
   /** Adres sieci z wtyczki (`protocol.uri`, API 3), np. `gg:12345` – otwiera program (rdzeń sprawdza login). */
   const NET_SCHEME = /^[a-z][a-z0-9+.-]{1,31}$/;
@@ -1369,7 +1373,7 @@ const Hejka = (() => {
         const [word, tail] = splitUrl(raw.slice(lead.length));
         const hit = pluginLink(word);
         if (hit) {
-          frag.append(buf + lead, h("a", { href: "#", class: "link plugin-link", title: `${hit.url} (wtyczka „${hit.plugin}”)`,
+          frag.append(buf + lead, h("a", { href: "#", class: "link plugin-link", title: tr("{url} (wtyczka „{plugin}”)", { url: hit.url, plugin: hit.plugin }),
             onclick: (ev) => { ev.preventDefault(); invoke("open_url", { url: hit.url }).catch(notice); } }, word));
           buf = tail;
           continue;
@@ -1419,7 +1423,8 @@ const Hejka = (() => {
   // Gesty nowego interfejsu telefonu (`html.touch-modern`): przytrzymanie, przesunięcie poziome, przeciąganie
   // pionowe, szczypanie, wibracja. Na zdarzeniach wskaźnika WebView (bez zależności); `touch-action` ustawiane
   // na elemencie z gestem, nie globalnie. Na komputerze i przy wyłączonej opcji moduł nic nie robi. Strefy
-  // ≈ 24 px przy lewej i prawej krawędzi zostają systemowemu gestowi Wstecz – gest programu tam nie startuje.
+  // ≈ 24 px przy lewej i prawej krawędzi zostają systemowemu gestowi Wstecz – gest programu tam nie startuje
+  // (wyjątek: `drawer` – rusza tam dopiero, gdy system nie zabrał dotyku).
   // Każdy gest ma widoczny odpowiednik (pozycja menu albo przycisk) – gest tylko przyspiesza.
   const touch = (() => {
     const HOLD_MS = 500; // jak AQQ-RS (bridge.js)
@@ -1779,7 +1784,9 @@ const Hejka = (() => {
      * krycie, 0 – bez tła). Nie przez zmienne CSS: dziedziczona zmienna przelicza style każdego wiersza panelu
      * w każdej klatce (300 wierszy: 21 ms na klatkę zamiast 0,3 ms – pomiar 2026-12-21). `layer()` – warstwa
      * (cel gestu zamykania), `width()` – szerokość panelu (mierzona raz przy pokazaniu, bez przesunięcia), `show()` / `hide()` – stan widoczności (bez animacji), `enabled()` – czy wolno otworzyć
-     * gestem, `band` – szerokość pasa przy krawędzi (poza strefą systemowego Wstecz). Zwraca `open()`, `close()`
+     * gestem, `band` – szerokość pasa za skrajnymi 24 px. Skrajne 24 px też otwierają (nawigacja trzema przyciskami
+     * nie ma tam gestu), ale panel rusza dopiero po `EDGE_HOLD` px: przy systemowym Wstecz dotyk zabiera wcześniej
+     * system (`pointercancel`), a gest przerwany zawsze wraca do stanu sprzed ruchu. Zwraca `open()`, `close()`
      * i `isOpen()` (stan docelowy – także w trakcie animacji).
      */
     function drawer({ side, layer, panels = () => [layer()], scrim = 0, width, show, hide, enabled, band = 36,
@@ -1840,11 +1847,11 @@ const Hejka = (() => {
           onComplete: settle,
         });
       }
-      /** Puszczenie: kierunek z szybkości (szybki ruch), inaczej – czy minięto połowę. */
-      function release(vx) {
+      /** Puszczenie: kierunek z szybkości (szybki ruch), inaczej – czy minięto 1/3 drogi od stanu `f` sprzed gestu. */
+      function release(vx, f) {
         const w = st.w;
         const vOpen = vx * dir; // px/ms w stronę otwierania
-        const target = vOpen > 0.4 ? 1 : vOpen < -0.4 ? 0 : st.p > 0.5 ? 1 : 0; // 400 dp/s jak DrawerLayout
+        const target = vOpen > 0.4 ? 1 : vOpen < -0.4 ? 0 : st.p > (f >= 0.5 ? 2 / 3 : 1 / 3) ? 1 : 0; // 400 dp/s jak DrawerLayout
         if (target === 1 && st.p < 1) vibrate(8);
         go(target, (vOpen * 1000) / w);
         swallow();
@@ -1852,15 +1859,21 @@ const Hejka = (() => {
 
       if (libs()) {
         const { DragGesture } = window.HejkaGesture;
-        const inBand = (x) => (side === "left" ? x >= EDGE && x < EDGE + band : x <= innerWidth - EDGE && x > innerWidth - EDGE - band);
+        const EDGE_HOLD = 14; // ponad próg rozpoznania (10 px)
+        const fromSide = (x) => (side === "left" ? x : innerWidth - x);
+        const inBand = (x) => fromSide(x) >= 0 && fromSide(x) < EDGE + band;
         // Otwieranie od pasa przy krawędzi: znacznik dla przesunięć wierszy i widoków (te nie startują).
         body.addEventListener("pointerdown", (ev) => {
           if (swipesOn() && ev.isPrimary && inBand(ev.clientX) && !st.shown && (!enabled || enabled())) ev.hejkaEdge = true;
         }, true);
         let from = null; // postęp na początku gestu; null – ten gest nie dotyczy szuflady
-        const handler = ({ first, last, movement: [mx], velocity: [vx], direction: [dx], initial: [x0], event, cancel, tap }) => {
+        let skip = 0; // ruch pominięty, zanim panel ruszył (start przy samej krawędzi)
+        let speed = null; // szybkość z ostatnich 80 ms (jedna próbka skacze, gdy telefon gubi klatki)
+        const handler = ({ first, last, movement: [mx], xy: [x], initial: [x0], event, cancel, tap }) => {
           if (first) {
             from = null;
+            skip = 0;
+            speed = pace();
             // Pole pisania bez fokusu nie blokuje szuflady; z fokusem palec przesuwa kursor i zaznaczenie.
             const field = editable(event.target);
             if (!swipesOn() || tap || (field && field === document.activeElement)) return cancel();
@@ -1870,18 +1883,30 @@ const Hejka = (() => {
             st.anim?.stop();
             cancelHold();
             from = st.shown ? st.p : 0;
-            reveal();
-            layer().classList.add("drawer-moving");
           }
           if (from === null) return;
-          const w = st.w;
-          apply(Math.max(0, from + (mx * dir) / w));
-          if (last) {
+          const aborted = event.type === "pointercancel" || event.type === "touchcancel";
+          if (!st.shown) {
+            const hold = fromSide(x0) < EDGE ? EDGE_HOLD : 0;
+            if (aborted || mx * dir < hold) {
+              if (last) from = null;
+              else speed.add(event.timeStamp, x);
+              return;
+            }
+            skip = hold;
+            reveal();
+          }
+          layer().classList.add("drawer-moving");
+          if (!aborted) apply(Math.max(0, from + (mx * dir - skip) / st.w));
+          if (!last) speed.add(event.timeStamp, x);
+          else {
             const f = from;
             from = null;
+            // Dotyk zabrany przez system (Wstecz, przewijanie) – jak przed gestem, bez względu na szybkość.
+            if (aborted) { go(f >= 0.5 ? 1 : 0); return; }
             // Bez ruchu (np. dotknięcie po warstwie) – zostaje, jak było.
             if (Math.abs(mx) < 4) { go(f >= 0.5 ? 1 : 0); return; }
-            release(vx * dx);
+            release(speed.speed(event.timeStamp, x), f);
           }
         };
         const config = { axis: "x", filterTaps: true, threshold: 10, pointer: { capture: false } };
@@ -1926,7 +1951,7 @@ const Hejka = (() => {
       const file = input.files && input.files[0];
       input.remove();
       if (!file) return;
-      if (file.size > 32 * 1024 * 1024) return notice("Paczka jest za duża (najwięcej 32 MiB)");
+      if (file.size > 32 * 1024 * 1024) return notice(tr("Paczka jest za duża (najwięcej 32 MiB)"));
       try {
         await window.__TAURI__.core.invoke("addon_open_bytes", await fileBody(file),
           { headers: { "x-file-name": encodeURIComponent(file.name) } });
@@ -2077,8 +2102,8 @@ const Hejka = (() => {
 
   /** Odnośniki do stron sieci w oknach konta (tylko strony, które wtyczka podała). */
   function protocolLinkFields(p, kinds) {
-    const labels = { register: `Załóż nowe konto ${p.name}…`, password: "Nie pamiętam hasła…",
-      account: "Moje konto na stronie sieci…" };
+    const labels = { register: tr("Załóż nowe konto {name}…", { name: p.name }), password: tr("Nie pamiętam hasła…"),
+      account: tr("Moje konto na stronie sieci…") };
     return kinds.filter((k) => (p.links || []).includes(k))
       .map((k) => ({ type: "link", kind: k, label: labels[k], onclick: () => (k === "register" ? registerAccount(p) : protocolLink(p, k)) }));
   }
@@ -2091,20 +2116,20 @@ const Hejka = (() => {
     // „Numer GG” → „numer GG” (tylko pierwsza litera – skróty w etykiecie zostają).
     const what = p.login.label.charAt(0).toLowerCase() + p.login.label.slice(1);
     const v = await ask({
-      title: `Rejestracja w sieci ${p.name}`,
+      title: tr("Rejestracja w sieci {name}", { name: p.name }),
       text: [
-        `1. Otwórz stronę rejestracji ${p.name} – zakładasz tam konto i potwierdzasz je zgodnie ze wskazówkami sieci.`,
-        `2. Wpisz poniżej otrzymany ${what} i hasło – Hejka doda konto.`,
+        tr("1. Otwórz stronę rejestracji {name} – zakładasz tam konto i potwierdzasz je zgodnie ze wskazówkami sieci.", { name: p.name }),
+        tr("2. Wpisz poniżej otrzymany {login} i hasło – Hejka doda konto.", { login: what }),
       ],
       fields: [
-        { type: "link", label: `Otwórz stronę rejestracji ${p.name}`, onclick: () => protocolLink(p, "register") },
-        { name: "jid", label: `Nowy ${what}`, max: p.login.max },
-        { name: "password", label: "Hasło", type: "password", max: 1024 },
-        { name: "auto_connect", label: "Łącz przy starcie", type: "checkbox", value: true },
+        { type: "link", label: tr("Otwórz stronę rejestracji {name}", { name: p.name }), onclick: () => protocolLink(p, "register") },
+        { name: "jid", label: tr("Nowy {login}", { login: what }), max: p.login.max },
+        { name: "password", label: tr("Hasło"), type: "password", max: 1024 },
+        { name: "auto_connect", label: tr("Łącz przy starcie"), type: "checkbox", value: true },
       ],
-      ok: "Dodaj konto",
+      ok: tr("Dodaj konto"),
       validate: async (f) => {
-        if (!f.password) return "Podaj hasło";
+        if (!f.password) return tr("Podaj hasło");
         try {
           id = await invoke("account_add", { account: { jid: f.jid, protocol: p.id, auto_connect: f.auto_connect },
             password: f.password });
@@ -2121,7 +2146,7 @@ const Hejka = (() => {
   listen("addons-changed", loadProtocols);
 
   return { setNoticeSink, noticeBar, openEvent, moreButton, moreFire, onBack, touch, sheet, closeSheet, refreshIcons, iconUrl, setFrameIcon, invoke, listen, $, h, pickPackage, fileBody, STATES, stateName, CHAT_STATES, notice, node, ask, askForm, focusField, confirm, popup, closePopups, back, time,
-    smartDate, emoticons, withEmoticons, emoticonNode, skinReady, fragment, hook, setPluginStyles, hasTemplate, onTemplates, defineSkeleton,
+    smartDate, emoticons, withEmoticons, emoticonNode, emojiText, skinReady, fragment, hook, setPluginStyles, hasTemplate, onTemplates, defineSkeleton,
     avatarNode, fillAvatar, onAvatars, netOf, protocolOf, accountLogin, accountName, accountShort, roomProtocolOf, hasFeature, stateDot, loadProtocols, protocolsReady,
     protocolLink, protocolLinkFields, registerAccount,
     protocols: () => protocols };

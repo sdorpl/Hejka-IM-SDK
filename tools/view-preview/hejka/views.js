@@ -149,7 +149,7 @@ const HejkaViews = (() => {
     let warm = null;
     function prewarmChat() {
       if (!WARM_CHAT || warm || views.some((v) => v.label === "chat")) return;
-      warm = h("iframe", { class: "view-frame", title: "Rozmowa", hidden: true, dataset: { view: "chat" } });
+      warm = h("iframe", { class: "view-frame", title: tr("Rozmowa"), hidden: true, dataset: { view: "chat" } });
       warm.src = "chat.html";
       frames.append(warm);
     }

@@ -101,7 +101,7 @@ function complete(v, fields) {
   const bad = fields.filter((f) => f.required && !String(s.typed[f.name] ?? f.value).trim());
   s.missing = new Set(bad.map((f) => f.name));
   render();
-  if (bad.length) notice(`Uzupełnij: ${bad.map((f) => f.label || f.name).join(", ")}`);
+  if (bad.length) notice(tr("Uzupełnij: {fields}", { fields: bad.map((f) => f.label || f.name).join(", ") }));
   return !bad.length;
 }
 
@@ -157,10 +157,10 @@ function pickFile(kind, max, done) {
     const file = input.files && input.files[0];
     input.remove();
     if (!file) return;
-    if (file.size > max) return notice(`Plik jest za duży (najwięcej ${Math.floor(max / 1024)} KiB)`);
+    if (file.size > max) return notice(tr("Plik jest za duży (najwięcej {max} KiB)", { max: Math.floor(max / 1024) }));
     const r = new FileReader();
     r.onload = () => { const url = String(r.result); done({ name: file.name, data: url.slice(url.indexOf(",") + 1) }); };
-    r.onerror = () => notice("Nie udało się odczytać pliku");
+    r.onerror = () => notice(tr("Nie udało się odczytać pliku"));
     r.readAsDataURL(file);
   });
   document.body.append(input);
@@ -215,11 +215,11 @@ function imageField(v, f) {
   const pick = () => pickFile("image", f.max_bytes, (file) => sendWaiting(v, key, { field: f.name, file }));
   return html`<div class="field view-group-field"><span class="view-field-name">${name}</span>
     <div class="view-image-field"><div class=${`view-image view-image-${f.image}`}>${wait
-      ? html`<span class="busy-wait view-wait" role="status" aria-label="Czekaj"></span>`
+      ? html`<span class="busy-wait view-wait" role="status" aria-label=${tr("Czekaj")}></span>`
       : f.preview ? html`<img src=${imageSrc(f.preview)} alt=${name}>` : html`<span aria-hidden="true">+</span>`}</div>
-      <div class="view-image-buttons"><button type="button" class="button" ?disabled=${wait} @click=${pick}>Wybierz plik…</button>
+      <div class="view-image-buttons"><button type="button" class="button" ?disabled=${wait} @click=${pick}>${tr("Wybierz plik…")}</button>
       ${f.preview ? html`<button type="button" class="button" ?disabled=${wait}
-        @click=${() => sendWaiting(v, key, { field: f.name, remove: true })}>Usuń</button>` : nothing}</div></div>
+        @click=${() => sendWaiting(v, key, { field: f.name, remove: true })}>${tr("Usuń")}</button>` : nothing}</div></div>
     ${f.description ? html`<span class="dim field-desc">${f.description}</span>` : nothing}</div>`;
 }
 
@@ -313,7 +313,7 @@ function colorField(f, value, set, cls, desc) {
   const pick = (c) => { if (c !== value) { set(c, true); render(); } };
   return html`<div class=${cls}><span class="view-field-name">${name}</span><div class="view-color">
     <input type="color" aria-label=${name} .value=${Lit.live(value)} @change=${(e) => pick(e.target.value.toLowerCase())}>
-    ${f.palette.length ? html`<div class="view-palette" role="group" aria-label=${`${name} – paleta`}>${f.palette.map((c) => html`<button
+    ${f.palette.length ? html`<div class="view-palette" role="group" aria-label=${tr("{name} – paleta", { name })}>${f.palette.map((c) => html`<button
       type="button" class="view-swatch" title=${c} aria-label=${c} aria-pressed=${String(c === value)}
       ${colorVar("--view-color", c)} @click=${() => pick(c)}></button>`)}</div>` : nothing}
     <code class="dim">${value}</code></div>${desc}</div>`;
@@ -334,7 +334,7 @@ function rangeField(f, value, set, cls, desc) {
     render();
   };
   const slider = (low) => html`<input type="range" min=${min} max=${max} step="1" .value=${Lit.live(String(low ? a : b))}
-    aria-label=${`${name} – ${low ? "od" : "do"}`} @input=${(e) => move(e, low)} @change=${(e) => move(e, low)}>`;
+    aria-label=${low ? tr("{name} – od", { name }) : tr("{name} – do", { name })} @input=${(e) => move(e, low)} @change=${(e) => move(e, low)}>`;
   return html`<div class=${cls}><span class="view-field-name">${name}<span class="range-value">${a} – ${b}</span></span>
     <div class="range"><div class="range-fill" ${Lit.ref((el) => {
       if (el) { el.style.left = `${pct(a)}%`; el.style.right = `${100 - pct(b)}%`; }
@@ -350,7 +350,7 @@ function openMenu(v, blockId, it, entries, at) {
 /** Menu „⋮” elementu: na komputerze rozwijane, na telefonie arkusz (`Hejka.popup`). */
 function menuButton(v, blockId, it, entries) {
   const { html } = Lit;
-  return html`<button type="button" class="view-more" aria-label=${`Więcej: ${it.label}`} title="Więcej"
+  return html`<button type="button" class="view-more" aria-label=${tr("Więcej: {label}", { label: it.label })} title=${tr("Więcej")}
     @click=${(ev) => { ev.stopPropagation(); openMenu(v, blockId, it, entries, ev.currentTarget); }}>⋮</button>`;
 }
 
@@ -397,7 +397,7 @@ function dragHandle(v, b, items, i) {
     start = null;
     if (by) moveItem(v, b, items, i, i + by);
   };
-  return html`<span class="view-handle" title="Przeciągnij, aby przestawić (Alt+↑/↓)" aria-hidden="true"
+  return html`<span class="view-handle" title=${tr("Przeciągnij, aby przestawić (Alt+↑/↓)")} aria-hidden="true"
     @pointerdown=${down} @pointermove=${move} @pointerup=${up} @pointercancel=${up}
     @click=${(e) => e.stopPropagation()}>⠿</span>`;
 }
@@ -465,11 +465,11 @@ function listBlock(v, b) {
   };
   return html`${b.filter ? filterBox(b, s) : nothing}
     ${shown.length ? html`<ul class="view-list">${Lit.repeat(shown, (it) => it.id, row)}</ul>`
-      : html`<p class="dim view-empty">${q ? "Nic nie pasuje." : b.empty || "Brak pozycji."}</p>`}`;
+      : html`<p class="dim view-empty">${q ? tr("Nic nie pasuje.") : b.empty || tr("Brak pozycji.")}</p>`}`;
 }
 
 /** Uprawnienia w grupach: przełącznik (`toggle`) albo ✕ / ／ / ✓ (`tri`); zmiana od razu do wtyczki. */
-const TRI = [["deny", "✕", "Odmów"], ["inherit", "／", "Dziedzicz"], ["allow", "✓", "Zezwól"]];
+const TRI = [["deny", "✕", tr("Odmów")], ["inherit", "／", tr("Dziedzicz")], ["allow", "✓", tr("Zezwól")]];
 function permsBlock(v, b) {
   const { html, nothing, classMap } = Lit;
   const s = stateOf(v);
@@ -499,7 +499,7 @@ function permsBlock(v, b) {
     ${groups.length ? groups.map((g) => html`<div class="view-perm-group" role="group" aria-label=${g.title || nothing}>
       ${g.title ? html`<h3 class="view-nav-group">${g.title}</h3>` : nothing}
       ${Lit.repeat(g.items, (it) => it.id, row)}</div>`)
-      : html`<p class="dim view-empty">${q ? "Nic nie pasuje." : "Brak pozycji."}</p>`}`;
+      : html`<p class="dim view-empty">${q ? tr("Nic nie pasuje.") : tr("Brak pozycji.")}</p>`}`;
 }
 
 function button(v, btn) {
@@ -534,7 +534,7 @@ function busyBlock(v, b) {
   const { html } = Lit;
   const own = b.busy !== "wait" && hookNode(v, b.busy, b.id, b.values);
   if (own) return html`<div class="view-busy-own" role="status" data-hk-busy="">${own}</div>`;
-  return html`<div class="view-busy" role="status" aria-label="Czekaj" data-hk-busy=""><span class="busy-wait view-wait"></span></div>`;
+  return html`<div class="view-busy" role="status" aria-label=${tr("Czekaj")} data-hk-busy=""><span class="busy-wait view-wait"></span></div>`;
 }
 
 function hookBlock(v, b) {
@@ -635,9 +635,9 @@ function saveBar(v) {
     send(v, { action: "save", values: changed });
   };
   return html`<div class="view-savebar" role="status">
-    <span class="view-savebar-text">${short ? `Zmiany: ${d.length}` : `Masz niezapisane zmiany (${d.length})`}</span>
-    <button type="button" class="button view-undo" @click=${undo}>Cofnij</button>
-    <button type="button" class="button primary" @click=${save}>${short ? "Zapisz" : "Zapisz zmiany"}</button></div>`;
+    <span class="view-savebar-text">${short ? tr("Zmiany: {count}", { count: d.length }) : tr("Masz niezapisane zmiany ({count})", { count: d.length })}</span>
+    <button type="button" class="button view-undo" @click=${undo}>${tr("Cofnij")}</button>
+    <button type="button" class="button primary" @click=${save}>${short ? tr("Zapisz") : tr("Zapisz zmiany")}</button></div>`;
 }
 
 /** Nagłówek okna (`header`): obrazek, tytuł, podtytuł. */
@@ -660,7 +660,7 @@ function openDetail(v, b) {
 function detailBody(v) {
   const { html } = Lit;
   const d = v.view.detail;
-  return d ? html`${d.blocks.map((b) => block(v, b))}` : html`<p class="dim view-empty">Wybierz element z listy.</p>`;
+  return d ? html`${d.blocks.map((b) => block(v, b))}` : html`<p class="dim view-empty">${tr("Wybierz element z listy.")}</p>`;
 }
 
 /** Kreator: kroki, treść kroku, „Wstecz / Dalej / Zakończ” (`back`, `next`, `finish` – treść podmienia wtyczka). */
@@ -676,8 +676,8 @@ function wizard(v) {
       <span class="view-step-title">${t}</span></li>`)}</ol>
     ${Lit.keyed(step, html`<div>${v.view.blocks.map((b) => block(v, b))}</div>`)}
     <footer class="view-buttons">${step ? html`<button type="button" class="button" ?disabled=${wait}
-      @click=${() => go("back")}>Wstecz</button>` : nothing}<button type="button" class="button primary" ?disabled=${wait}
-      aria-busy=${String(wait)} @click=${() => go(last ? "finish" : "next")}>${last ? "Zakończ" : "Dalej"}</button></footer>`;
+      @click=${() => go("back")}>${tr("Wstecz")}</button>` : nothing}<button type="button" class="button primary" ?disabled=${wait}
+      aria-busy=${String(wait)} @click=${() => go(last ? "finish" : "next")}>${last ? tr("Zakończ") : tr("Dalej")}</button></footer>`;
 }
 
 /** Nawigacja sekcji z nagłówkami grup (komputer i telefon bez `touch-modern`). */
@@ -697,7 +697,7 @@ function sectionNav(sections, s, pick) {
 
 /** Porzucenie niezapisanych zmian – pytanie; `true`, gdy nie ma czego gubić albo użytkownik się zgodził. */
 async function mayDiscard(v, text, ok) {
-  return !dirty(v).length || await Hejka.confirm("Niezapisane zmiany", text, ok, "Anuluj");
+  return !dirty(v).length || await Hejka.confirm(tr("Niezapisane zmiany"), text, ok, tr("Anuluj"));
 }
 
 /** „‹” podstrony: wtyczka dostaje `back` i sama podmienia treść. Gdy nie odpowiada, następne „‹” zamyka widok. */
@@ -707,7 +707,7 @@ async function goBack(v, section) {
     if (Date.now() - s.backSent > 1500) closeView(v);
     return;
   }
-  if (!await mayDiscard(v, "Wrócić bez zapisu?", "Wróć")) return;
+  if (!await mayDiscard(v, tr("Wrócić bez zapisu?"), tr("Wróć"))) return;
   if (section !== undefined) s.section = section;
   s.typed = {};
   s.backSent = Date.now();
@@ -749,7 +749,7 @@ function subBody(v) {
 function subPage(v) {
   const { html, nothing } = Lit;
   const s = stateOf(v);
-  const crumbs = html`<nav class="view-crumbs" aria-label="Położenie">${v.view.back ? html`<button type="button"
+  const crumbs = html`<nav class="view-crumbs" aria-label=${tr("Położenie")}>${v.view.back ? html`<button type="button"
     class="view-back" ?disabled=${!!s.backSent} @click=${() => goBack(v)}>‹ ${v.view.back}</button>
     <span class="dim" aria-hidden="true">/</span>` : nothing}<h2 class="view-section-title">${v.view.title}</h2></nav>`;
   if (!s.nav.length || !v.view.back) return html`${crumbs}${subBody(v)}${saveBar(v)}`;
@@ -795,7 +795,7 @@ function tabsRow() {
   const { html } = Lit;
   return Lit.repeat(list, keyOf, (x) => html`<button type="button"
       class=${keyOf(x) === active ? "view-tab active" : "view-tab"} @click=${() => switchTo(keyOf(x))}>
-      ${x.view.title || x.plugin}<span class="view-tab-close" title="Zamknij"
+      ${x.view.title || x.plugin}<span class="view-tab-close" title=${tr("Zamknij")}
         @click=${(ev) => { ev.stopPropagation(); closeView(x); }}>×</span></button>`);
 }
 
@@ -809,7 +809,7 @@ function render() {
   const v = list.find((x) => keyOf(x) === active) || list[0];
   if (!v) return;
   active = keyOf(v);
-  const title = v.view.title || "Wtyczka";
+  const title = v.view.title || tr("Wtyczka");
   if (document.title !== title) {
     document.title = title;
     appWindow.setTitle(title).catch(() => {});
@@ -928,13 +928,13 @@ function mobileLayout() {
     },
   };
   // Powrót na poziom 0 (Wstecz z działu) – rysuje listę działów od nowa.
-  lv0 = mv.push({ title: "Wtyczka", body: level0, onShow: () => { const v = current(); if (v && !popping) phone.render(v); } });
+  lv0 = mv.push({ title: tr("Wtyczka"), body: level0, onShow: () => { const v = current(); if (v && !popping) phone.render(v); } });
   if (list.length) render();
 }
 
 async function closeView(v) {
   // Niezapisane zmiany paska zapisu – pytanie przed zamknięciem.
-  if (!await mayDiscard(v, `Widok „${v.view.title || v.plugin}” ma niezapisane zmiany. Zamknąć bez zapisu?`, "Zamknij")) return;
+  if (!await mayDiscard(v, tr("Widok „{title}” ma niezapisane zmiany. Zamknąć bez zapisu?", { title: v.view.title || v.plugin }), tr("Zamknij"))) return;
   try {
     await invoke("plugin_view_close", { account: v.account, addon: v.addon, view: v.view.view });
   } catch (e) {

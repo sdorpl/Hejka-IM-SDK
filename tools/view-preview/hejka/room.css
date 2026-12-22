@@ -32,31 +32,3 @@ body.room-window { display: flex; flex-direction: column; padding: 8px; gap: 6px
 #aff-list li.head { color: var(--hk-muted); font-weight: bold; margin-top: 4px; }
 #aff-list li.picked { background: var(--hk-bg); }
 #affiliations .side { display: flex; flex-direction: column; gap: 6px; }
-
-/* Telefon (360 px): pola i przyciski ≥ 44 px, stopka zawijana i rozciągnięta, zakładki i wiersze listy do dotknięcia,
-   powiązania pokoju – lista nad przyciskami. Wspólne dla okien z `room-window` (pokoje, usługi, Ad-Hoc, certyfikat,
-   ulubione, import/eksport, rejestracja, wyszukiwanie, zadania). */
-html.mobile body.room-window { padding: 8px 10px; gap: 8px; }
-html.mobile .room-window input[type=text], html.mobile .room-window input[type=password], html.mobile .room-window input:not([type]),
-html.mobile .room-window input[type=search], html.mobile .room-window select { min-height: 44px; padding: 4px 8px; font-size: 15px; }
-html.mobile .room-window textarea { min-height: 88px; font-size: 15px; }
-html.mobile .room-window .check { min-height: 44px; }
-html.mobile .room-window .check input { width: 22px; height: 22px; }
-html.mobile .room-window .row { flex-wrap: wrap; }
-html.mobile .room-window footer { flex-wrap: wrap; }
-html.mobile .room-window footer .button, html.mobile .room-window footer button { flex: 1 1 auto; min-height: 44px; min-width: 96px; }
-html.mobile .room-window footer .left { margin-right: 0; }
-html.mobile .room-window .button { min-height: 44px; }
-html.mobile #pages, html.mobile .tabs { overflow-x: auto; scrollbar-width: none; }
-html.mobile #pages button, html.mobile .tabs button { flex: none; min-height: 44px; padding: 0 14px; }
-html.mobile .room-window .list li { min-height: 44px; display: flex; align-items: center; gap: 6px; padding-top: 4px; padding-bottom: 4px; }
-html.mobile .room-window .list li > .row-more { margin-left: auto; }
-html.mobile .room-window .list.options li { display: block; padding: 8px 10px; }
-html.mobile table.results td { padding: 12px 8px; }
-html.mobile #affiliations { flex-direction: column; height: auto; }
-html.mobile #affiliations .side { flex-direction: row; flex-wrap: wrap; }
-html.mobile #aff-list li { min-height: 40px; display: flex; align-items: center; }
-html.mobile .toolbar .button { min-height: 44px; min-width: 44px; }
-html.mobile .addr { flex-wrap: wrap; }
-html.mobile dl.props { grid-template-columns: minmax(0, 1fr); }
-html.mobile dl.props dd { margin-bottom: 4px; }

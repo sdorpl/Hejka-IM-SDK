@@ -68,14 +68,14 @@ Hejka.m = (() => {
     const searchInput = (ev) => { const lv = top(); if (lv && lv.search) lv.search.input(ev.currentTarget.value); };
     function drawBar() {
       const lv = top() || {};
-      Lit.render(tpl`<button type="button" class="m-bar-back" aria-label="Wstecz" title="Wstecz" @click=${goBack}>‹</button>
+      Lit.render(tpl`<button type="button" class="m-bar-back" aria-label=${tr("Wstecz")} title=${tr("Wstecz")} @click=${goBack}>‹</button>
         <h1 class="m-bar-title" ?hidden=${searching}>${lv.title || ""}</h1>
-        <input type="search" class="m-bar-search" ?hidden=${!searching} autocomplete="off" maxlength="256" aria-label="Szukaj"
-          placeholder=${(lv.search && lv.search.placeholder) || "Szukaj"} @input=${searchInput}>
+        <input type="search" class="m-bar-search" ?hidden=${!searching} autocomplete="off" maxlength="256" aria-label=${tr("Szukaj")}
+          placeholder=${(lv.search && lv.search.placeholder) || tr("Szukaj")} @input=${searchInput}>
         <div class="m-bar-tools">
-          ${lv.search && !searching ? barAction({ label: "Szukaj", icon: "search", run: openSearch }) : nothing}
+          ${lv.search && !searching ? barAction({ label: tr("Szukaj"), icon: "search", run: openSearch }) : nothing}
           ${(lv.actions || []).slice(0, 2).map((a) => barAction(a))}
-          ${lv.menu ? tpl`<button type="button" class="m-bar-action m-bar-more" aria-label="Więcej poleceń" title="Więcej poleceń"
+          ${lv.menu ? tpl`<button type="button" class="m-bar-action m-bar-more" aria-label=${tr("Więcej poleceń")} title=${tr("Więcej poleceń")}
             @click=${openMenu}>⋮</button>` : nothing}
         </div>`, bar);
     }
@@ -230,7 +230,7 @@ Hejka.m = (() => {
         <div class="m-row-end">
           ${r.toggle ? tpl`<input type="checkbox" class="m-switch" role="switch" aria-label=${r.title} .checked=${live(!!r.toggle.checked)}
             ?disabled=${!!r.toggle.disabled} @click=${(ev) => ev.stopPropagation()} @change=${(ev) => r.toggle.change(ev.currentTarget.checked)}>` : nothing}
-          ${r.menu ? moreView("Więcej poleceń", (x, y) => showMenu(r, x, y)) : nothing}
+          ${r.menu ? moreView(tr("Więcej poleceń"), (x, y) => showMenu(r, x, y)) : nothing}
           ${r.open && !r.disabled ? tpl`<span class="m-row-chevron" aria-hidden="true">›</span>` : nothing}
         </div></li>`;
     };
@@ -242,13 +242,13 @@ Hejka.m = (() => {
   const rowText = (r) => tpl`<div class="m-row-text"><div class="m-row-title">${r.title}</div>${r.sub
     ? tpl`<div class="m-row-sub">${r.sub}</div>` : nothing}${r.extra || nothing}</div>`;
   /** Przycisk „⋮” wiersza; `open(x, y)` – menu przy przycisku. */
-  const moreView = (label, open) => tpl`<button type="button" class="m-row-more" aria-label=${label} title="Więcej poleceń" @click=${(ev) => {
+  const moreView = (label, open) => tpl`<button type="button" class="m-row-more" aria-label=${label} title=${tr("Więcej poleceń")} @click=${(ev) => {
     ev.stopPropagation();
     const b = ev.currentTarget.getBoundingClientRect();
     open(b.right, b.bottom);
   }}>⋮</button>`;
   /** Pusta lista: napis i nieobowiązkowa akcja. */
-  const emptyView = (empty) => tpl`<li class="m-empty"><p>${(empty && empty.text) || "Brak pozycji"}</p>${empty && empty.action
+  const emptyView = (empty) => tpl`<li class="m-empty"><p>${(empty && empty.text) || tr("Brak pozycji")}</p>${empty && empty.action
     ? tpl`<button type="button" class="button m-empty-action" @click=${() => empty.action.run()}>${empty.action.label}</button>` : nothing}</li>`;
 
   // ------------------------------------------------------------ K7: lista przestawiana (etap 12d R2)
@@ -279,8 +279,8 @@ Hejka.m = (() => {
     function rowView(item, i) {
       const r = row(item);
       const menu = () => [
-        { label: "Wyżej", icon: "up", disabled: i === 0, action: () => moveTo(i, i - 1) },
-        { label: "Niżej", icon: "down", disabled: i === items.length - 1, action: () => moveTo(i, i + 1) },
+        { label: tr("Wyżej"), icon: "up", disabled: i === 0, action: () => moveTo(i, i - 1) },
+        { label: tr("Niżej"), icon: "down", disabled: i === items.length - 1, action: () => moveTo(i, i + 1) },
         ...(r.menu ? r.menu() : []),
       ];
       // Klawiatura fizyczna: Alt+↑/↓ przestawia (jak „Wyżej/Niżej”).
@@ -292,9 +292,9 @@ Hejka.m = (() => {
       return tpl`<li class="m-row m-reorder-row" tabindex="0" role="listitem" @keydown=${key}
         @click=${(ev) => { ev.stopPropagation(); Hejka.popup(menu(), ev.clientX, ev.clientY); }}
         @contextmenu=${(ev) => { ev.preventDefault(); Hejka.popup(menu(), ev.clientX, ev.clientY); }}>
-        <span class="m-handle" aria-hidden="true" title="Przeciągnij, aby przestawić" ${Lit.ref(dragBy)}>≡</span>
+        <span class="m-handle" aria-hidden="true" title=${tr("Przeciągnij, aby przestawić")} ${Lit.ref(dragBy)}>≡</span>
         ${r.icon ? rowIcon(r.icon) : nothing}${rowText(r)}
-        <div class="m-row-end">${moreView(`Więcej poleceń: ${r.title}`, (x, y) => Hejka.popup(menu(), x, y))}</div></li>`;
+        <div class="m-row-end">${moreView(tr("Więcej poleceń: {title}", { title: r.title }), (x, y) => Hejka.popup(menu(), x, y))}</div></li>`;
     }
     /** Przeciąganie za uchwyt: wiersz idzie za palcem, sąsiednie robią mu miejsce; puszczenie – nowe miejsce.
      *  Uchwyt zostaje w swoim wierszu przy odświeżeniu, więc numer wiersza jest liczony w chwili ruchu. */
@@ -346,7 +346,7 @@ Hejka.m = (() => {
   // Od R1 każde pytanie programu (`Hejka.ask`/`confirm`, common.js) jest pod `touch-modern` arkuszem – tu tylko
   // nazwy dla okien budujących układ telefonu.
   const ask = (opts) => Hejka.ask(opts);
-  const confirm = (title, text, ok = "Tak", cancel = "Nie") => Hejka.confirm(title, text, ok, cancel);
+  const confirm = (title, text, ok = tr("Tak"), cancel = tr("Nie")) => Hejka.confirm(title, text, ok, cancel);
 
   // ------------------------------------------------------------ warstwa pełnoekranowa (K4, K6)
   // Warstwa nad całym oknem (także nad widokami w oknie głównym): pasek K0 z „‹” i tytułem, treść przewijana.
@@ -373,7 +373,7 @@ Hejka.m = (() => {
    */
   function layer({ title = "", cls = "", parts = [], actions = [], onCancel }) {
     const el = node(tpl`<div class=${`m-layer ${cls}`.trim()} role="dialog" aria-modal="true" aria-label=${title || nothing}>
-      <header class="m-bar"><button type="button" class="m-bar-back" aria-label="Wstecz" title="Wstecz" @click=${() => me.cancel()}>‹</button>
+      <header class="m-bar"><button type="button" class="m-bar-back" aria-label=${tr("Wstecz")} title=${tr("Wstecz")} @click=${() => me.cancel()}>‹</button>
         <h1 class="m-bar-title">${title}</h1>
         <div class="m-bar-tools">${actions.slice(0, 2).map((a) => barAction(a, true))}</div></header>
       <div class="m-layer-body">${parts}</div></div>`);
@@ -441,12 +441,12 @@ Hejka.m = (() => {
    */
   function typedAddress(text, accountJid) {
     let t = String(text || "").trim().replace(/^xmpp:/i, "");
-    if (!t) return { error: "Wpisz adres" };
-    if (t.length > MAX_ADDRESS) return { error: "Adres jest za długi" };
-    if (/\s/.test(t)) return { error: "Adres nie może zawierać spacji" };
+    if (!t) return { error: tr("Wpisz adres") };
+    if (t.length > MAX_ADDRESS) return { error: tr("Adres jest za długi") };
+    if (/\s/.test(t)) return { error: tr("Adres nie może zawierać spacji") };
     const net = Hejka.netOf(accountJid);
     if (!t.includes("@")) {
-      if (!net) return { error: "Adres ma postać nazwa@serwer" };
+      if (!net) return { error: tr("Adres ma postać nazwa@serwer") };
       t = `${t}@${net}`;
     }
     return t;
@@ -474,12 +474,12 @@ Hejka.m = (() => {
         resolve(v);
       };
       let account = accounts.some((a) => a.id === opts.account) ? opts.account : (accounts[0] || {}).id;
-      const hint = allowTyped ? "Szukaj albo wpisz adres" : "Szukaj";
-      const typedList = list({ label: "Wpisany adres", row: (r) => r });
-      const recentList = list({ label: "Ostatnie rozmowy", row: (c) => contactRow(c) });
-      const allList = list({ label: "Kontakty", row: (c) => contactRow(c),
-        empty: { text: allowTyped ? "Brak kontaktów – wpisz adres w polu u góry." : "Brak kontaktów." } });
-      ly = layer({ title: opts.title || "Wybierz kontakt", cls: "m-pick", parts: [], onCancel: () => finish(null) });
+      const hint = allowTyped ? tr("Szukaj albo wpisz adres") : tr("Szukaj");
+      const typedList = list({ label: tr("Wpisany adres"), row: (r) => r });
+      const recentList = list({ label: tr("Ostatnie rozmowy"), row: (c) => contactRow(c) });
+      const allList = list({ label: tr("Kontakty"), row: (c) => contactRow(c),
+        empty: { text: allowTyped ? tr("Brak kontaktów – wpisz adres w polu u góry.") : tr("Brak kontaktów.") } });
+      ly = layer({ title: opts.title || tr("Wybierz kontakt"), cls: "m-pick", parts: [], onCancel: () => finish(null) });
       /** Co pokazać (stan liczony w `draw`). */
       const st = { error: "", typed: false, recent: false, all: false, empty: false };
       const pickAccount = (a) => { account = a.id; draw(); };
@@ -487,14 +487,14 @@ Hejka.m = (() => {
           ${opts.note ? tpl`<p class="m-pick-note">${opts.note}</p>` : nothing}
           <input type="search" class="m-pick-field" maxlength=${MAX_ADDRESS} autocomplete="off" autocapitalize="off" spellcheck="false"
             enterkeyhint="go" placeholder=${hint} aria-label=${hint} @input=${() => draw()} @keydown=${key}>
-          ${accounts.length > 1 ? tpl`<div class="m-chips" role="radiogroup" aria-label="Konto">${accounts.map((a) => tpl`<button type="button"
+          ${accounts.length > 1 ? tpl`<div class="m-chips" role="radiogroup" aria-label=${tr("Konto")}>${accounts.map((a) => tpl`<button type="button"
             class="m-chip" role="radio" aria-checked=${String(a.id === account)} @click=${() => pickAccount(a)}>${Hejka.accountName(a.jid)}</button>`)}</div>` : nothing}
           <p class="error m-pick-error" role="alert">${st.error}</p>
         </div>
         <div class="m-pick-typed" ?hidden=${!st.typed}>${typedList.el}</div>
-        <h2 class="m-section" ?hidden=${!st.recent}>Ostatnie rozmowy</h2>
+        <h2 class="m-section" ?hidden=${!st.recent}>${tr("Ostatnie rozmowy")}</h2>
         <div ?hidden=${!st.recent}>${recentList.el}</div>
-        <h2 class="m-section" ?hidden=${!st.all}>Kontakty</h2>
+        <h2 class="m-section" ?hidden=${!st.all}>${tr("Kontakty")}</h2>
         <div ?hidden=${!st.all && !st.empty}>${allList.el}</div>`, ly.body);
 
       let contacts = [];
@@ -525,7 +525,7 @@ Hejka.m = (() => {
           const addr = typedAddress(t, acc ? acc.jid : "");
           const ok = typeof addr === "string";
           typedList.update([{ title: ok ? addr : t, icon: "message", open: pickTyped,
-            sub: ok ? `Wpisany adres${many() && acc ? ` · ${Hejka.accountName(acc.jid)}` : ""}` : addr.error }]);
+            sub: ok ? many() && acc ? tr("Wpisany adres · {account}", { account: Hejka.accountName(acc.jid) }) : tr("Wpisany adres") : addr.error }]);
         }
         drawPage();
       }

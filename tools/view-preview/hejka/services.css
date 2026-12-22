@@ -54,12 +54,6 @@ body.toast { margin: 0; padding: 8px 10px; display: flex; flex-direction: column
 #progress { width: 100%; height: 14px; }
 .room-window footer .left { margin-right: auto; }
 
-/* Telefon (wąski ekran): panele jeden pod drugim zamiast obok siebie (wyszukiwanie – formularz nad
-   wynikami, przeglądarka usług – drzewo nad opisem), przyciski stopki zawijane. */
-.mobile .split { flex-direction: column; }
-.mobile .split > .panel { width: auto !important; flex: 1 1 0 !important; }
-.mobile .room-window footer { flex-wrap: wrap; }
-
 /* Komendy Ad-Hoc: lista komend 289 px, uwagi nad formularzem (wzór: pole instrukcji 73 px). */
 .adhoc-list { width: 289px; flex: none; }
 .box.notes { flex: none; height: 73px; padding: 4px 8px; }
@@ -93,19 +87,9 @@ body.waiting #buttons button { opacity: 0.6; }
 .plugin-card dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; margin: 0; }
 .plugin-card dt { color: var(--hk-dim); }
 .plugin-card dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.mobile .plugin-card { flex-direction: column; align-items: center; text-align: center; }
-.mobile .plugin-card dl { text-align: left; }
-.mobile .plugin-card .card-photo { width: 128px; height: 128px; }
-/* Okno wtyczki na telefonie: większe pola i przyciski (cel dotyku ≥ 44 px) – przyciski na całą szerokość
-   w jednym rzędzie, najważniejszy (pierwszy) z prawej jak dotąd. */
-.mobile .plugin-content { font-size: 15px; }
-.mobile #fields input, .mobile #fields select { min-height: 40px; font-size: 15px; }
 /* Pole obrazka okna wtyczki (od 0.9.8): galeria – obrazki w szeregu, bez rozciągania. */
 #fields .image-field { display: inline-flex; flex-direction: column; gap: 4px; margin: 0 8px 8px 0; vertical-align: top; }
 #fields .image-field img { max-width: 160px; max-height: 160px; object-fit: contain; border-radius: 4px; }
-.mobile #buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-.mobile #buttons button { flex: 1 1 0; min-width: 96px; min-height: 44px; font-size: 15px; }
-.mobile .plugin-card h2 { font-size: 1.4em; }
 /* System prosi o ograniczenie ruchu: koło nie wiruje, karta bez wejścia.
    „Animacja okien” wyłączona w „Dostosuj wygląd” zatrzymuje wszystko regułą w main.css. */
 @media (prefers-reduced-motion: reduce) {
@@ -133,12 +117,6 @@ body.waiting #buttons button { opacity: 0.6; }
   border-radius: 50%; background: var(--hk-accent); border: 2px solid var(--hk-card); box-shadow: 0 0 0 1px var(--hk-accent); cursor: pointer; }
 .range input[type=range]::-moz-range-thumb { pointer-events: auto; width: 18px; height: 18px; border-radius: 50%;
   background: var(--hk-accent); border: 2px solid var(--hk-card); cursor: pointer; }
-.mobile .symbols .symbol { padding: 12px 4px; min-height: 64px; }
-.mobile .symbols .symbol .sym { font-size: 36px; }
-.mobile .range { height: 44px; }
-.mobile .range::before, .mobile .range .range-fill { top: 20px; }
-.mobile .range input[type=range] { top: 8px; height: 28px; }
-.mobile .range input[type=range]::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: 0; }
 @media (prefers-reduced-motion: reduce) { .symbols .symbol { transition: none; } }
 
 /* Zakładki okna (Import i eksport): `#tabs` to też pasek widoków okna głównego (main.css – przyciski po 42 px,
@@ -147,20 +125,6 @@ body.waiting #buttons button { opacity: 0.6; }
 .room-window #tabs.tabs button { width: auto; padding: 3px 10px; border: 1px solid var(--hk-card-border); border-bottom: 0;
   border-radius: 0; background: var(--hk-bg); }
 .room-window #tabs.tabs button.active { background: var(--hk-card); color: var(--hk-fg); }
-html.mobile .room-window #tabs.tabs button { flex: none; min-height: 44px; padding: 0 14px; }
-
-/* Nowy interfejs telefonu (etap 12d M2.6): Przeglądarka usług, Transporty, Ad-Hoc – przyciski narzędzi w jednym
-   rzędzie przewijanym w bok, pola adresu na całą szerokość, wybór konta i pola ≥ 44 px. */
-html.touch-modern .room-window .toolbar { flex: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-html.touch-modern .room-window .toolbar .button { flex: none; white-space: nowrap; }
-html.touch-modern .room-window .addr { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 8px; }
-html.touch-modern .room-window .addr .button { grid-column: 1 / -1; min-height: 44px; }
-html.touch-modern .room-window .addr input { min-height: 44px; font-size: 15px; }
-html.touch-modern .room-window .field select, html.touch-modern .room-window select { min-height: 44px; }
-
-/* Telefon (nowy interfejs, etap 12d R2): formularz katalogu w kolumnie. */
-html.touch-modern .m-search-form { display: flex; flex-direction: column; gap: 8px; padding: 8px 16px; }
-html.touch-modern .m-search-form select, html.touch-modern .m-search-form input { min-height: 40px; }
 
 /* Widoki wtyczek sieci (od 0.9.8): zakładki, lista z wyborem, galeria, przyciski. */
 .view-tabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--hk-card-border); padding: 4px 6px 0; }
@@ -182,7 +146,6 @@ table.results tr.pickable:hover td { background: var(--hk-hover); }
 .view-gallery figure { margin: 0; display: flex; flex-direction: column; gap: 2px; }
 .view-gallery img { max-width: 180px; max-height: 180px; object-fit: contain; border-radius: 4px; }
 .view-buttons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-.mobile .view-item { min-height: 44px; }
 /* Sekcje widoku wtyczki (od 0.9.15): nawigacja z boku, na telefonie zakładki u góry. */
 .view-sections { display: flex; gap: 12px; align-items: flex-start; }
 .view-section-nav { flex: none; display: flex; flex-direction: column; gap: 2px; width: 170px; position: sticky; top: 0; }
@@ -206,15 +169,8 @@ table.results tr.pickable:hover td { background: var(--hk-hover); }
 .view-switch:checked::after { left: 18px; background: var(--hk-card); }
 .view-switch:disabled { opacity: .5; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .view-switch, .view-switch::after { transition: none; } }
-html.mobile .plugin-view label.field.field-check { min-height: 48px; }
-html.mobile .view-switch { width: 46px; height: 28px; border-radius: 14px; }
-html.mobile .view-switch::after { width: 22px; height: 22px; }
-html.mobile .view-switch:checked::after { left: 20px; }
 .plugin-view .field-desc { display: block; font-size: 12px; font-weight: normal; }
 .view-buttons .button.danger { color: var(--hk-error, #e5484d); border-color: currentColor; }
-html.mobile .view-sections { flex-direction: column; gap: 6px; }
-html.mobile .view-section-nav { flex-direction: row; width: auto; overflow-x: auto; position: static; max-width: 100%; }
-html.mobile .view-section-nav button { flex: none; border-radius: 16px; border: 1px solid var(--hk-card-border); }
 /* Widoki dodatków 2 (od 0.9.20): grupy, ikony i liczniki działów, pasek zapisu, bogatsze listy, przycisk główny.
    Kolory wyłącznie ze zmiennych skórki – okno wtyczki ubiera się jak okna programu. */
 .view-nav-group { margin: 10px 10px 2px; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.04em;
@@ -255,10 +211,6 @@ html.mobile .view-section-nav button { flex: none; border-radius: 16px; border: 
 .view-handle { flex: none; cursor: grab; color: var(--hk-dim); touch-action: none; user-select: none; padding: 0 2px; }
 .view-item.view-dragging { position: relative; z-index: 2; background: var(--hk-card); box-shadow: 0 2px 8px var(--hk-shadow); }
 .view-empty { margin: 6px 0; }
-/* Telefon bez nowego interfejsu: przycisk główny na całą szerokość. */
-html.mobile .view-buttons .button.primary { flex: 1 1 100%; min-height: 44px; }
-html.mobile .view-item { min-height: 48px; }
-html.mobile .view-more { min-width: 44px; min-height: 44px; }
 /* Podstrona (od 0.9.20): okruszki „‹ Role / Redakcja” i zakładki. */
 .view-crumbs { display: flex; align-items: baseline; gap: 6px; }
 .view-back { border: 0; padding: 2px 4px; border-radius: 4px; background: none; color: var(--hk-accent); cursor: pointer; }
@@ -283,8 +235,6 @@ html.mobile .view-more { min-width: 44px; min-height: 44px; }
 .view-tri button.active { background: var(--hk-pick); color: var(--hk-fg); font-weight: bold; }
 .view-tri button.view-tri-deny.active { background: var(--hk-error); color: var(--hk-card); }
 .view-tri button.view-tri-allow.active { background: var(--hk-online); color: var(--hk-card); }
-html.mobile .view-perm { min-height: 48px; }
-html.mobile .view-tri button { width: 44px; height: 44px; }
 /* Pola grupowe (kolor, przedział, karty, symbole) – kolumna jak `label.field`, ale bez etykiety obejmującej przyciski. */
 .view-group-field { display: flex; flex-direction: column; gap: 4px; }
 .view-color { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -312,9 +262,6 @@ html.mobile .view-tri button { width: 44px; height: 44px; }
 .view-notice-warn { border-left-color: var(--hk-away); }
 .view-notice-error { border-left-color: var(--hk-error); }
 .view-notice-buttons { display: flex; gap: 6px; }
-html.mobile .view-swatch { width: 34px; height: 34px; }
-html.mobile .view-color input[type=color] { width: 56px; height: 48px; }
-html.mobile .view-card-option { min-height: 56px; }
 .plugin-view input:is([type=number], [type=search]) { padding: 3px 5px; border: 1px solid var(--hk-card-border); border-radius: 3px;
   background: var(--hk-bg); color: var(--hk-fg); font: inherit; }
 /* Obrazek z pliku i czekanie na wtyczkę. */
@@ -370,10 +317,6 @@ html.mobile .view-card-option { min-height: 56px; }
 .view-inline .view-w-l { flex: 1 1 260px; width: auto; }
 .view-required { color: var(--hk-error); }
 .plugin-view .view-missing :is(input, textarea) { border-color: var(--hk-error); }
-html.mobile .view-row, html.mobile .view-md { display: flex; flex-direction: column; align-items: stretch; }
-html.mobile .view-master { padding-right: 0; border-right: 0; }
-html.mobile .view-collapse > summary { min-height: 48px; box-sizing: border-box; padding: 13px 2px; }
-html.mobile .view-w-m { width: 100%; }
 @media (max-width: 460px) { .view-md, .view-row { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
   .view-master { padding-right: 0; border-right: 0; } }
 /* Widoki wtyczek jak reszta okien skórki standardowej (uwaga użytkownika 2026-12-21): nagłówki stron i zakładki jak
@@ -407,13 +350,9 @@ html.mobile .view-w-m { width: 100%; }
 /* Komputer: przycisk główny z gradientem jak inne przyciski, wyróżniony ramką; telefon – pełny kolor (jak K3). */
 .plugin-view .button.primary { border-color: var(--hk-accent); color: var(--hk-accent); font-weight: bold;
   background: linear-gradient(180deg, var(--hk-group-top), var(--hk-group-bot)); }
-html.mobile .plugin-view .button.primary { background: var(--hk-accent); color: var(--hk-bg-deep); }
-html.mobile .plugin-view .button { border-radius: 10px; }
 .view-savebar, .view-card-option { border-radius: 4px; }
 .view-card-option[aria-checked="true"] { background: var(--hk-pick); }
 .view-group-field .symbols .symbol { border-radius: 4px; }
-html.mobile :is(.view-card, .view-card-option, .view-list, .view-savebar, .view-notice), html.mobile .view-group-field .symbols .symbol { border-radius: 10px; }
 .view-image { border-radius: 4px; }
 .view-image-round { border-radius: 50%; }
-html.mobile .view-section-nav { padding: 0; border: 0; background: none; }
 html:not(.mobile) .view-section-nav { width: 200px; }
