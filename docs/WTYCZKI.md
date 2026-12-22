@@ -904,6 +904,30 @@ każdy znacznik (`images` albo `missing`) – wiersz z nierozstrzygniętym znacz
 pokazuje jako „[obrazek niedostępny]”. Starszy program pomija `images_wait` (znaczniki zostają tekstem) i odrzuca `message-images` – wtyczka
 sprawdza `host.version` (od 0.9.11) i inaczej wstrzymuje wiadomość do nadejścia obrazków, jak dotąd.
 
+### Własne emoji sieci (API 3)
+
+Od programu 0.9.23; bez wpisu w opisie wtyczki – sprawdź `host.version` i starszemu programowi wysyłaj `:nazwa:`.
+Emoji to stały identyfikator (`a-z`, `0-9`, `_`, `-`, do 32 znaków; obrazek pod nim się nie zmienia) i nazwa
+(`A-Z`, `a-z`, `0-9`, `_`, `-`, `~`, do 32).
+
+- **Treść:** znacznik `{emoji:<id>:<nazwa>}` w `body` akcji `message`, `room-message`, `message-correct`,
+  `history-message` i pozycji `history-page`, a obok `emojis` – identyfikatory użytych emoji (do 200). Znacznik spoza
+  tej listy (np. wpisany przez rozmówcę) staje się tekstem `:nazwa:`; zły identyfikator na liście odrzuca wiadomość.
+  Przykład: `{ "from": "ola", "body": "Hej {emoji:9:kot}", "emojis": ["9"] }`. W powiadomieniach, archiwum, podglądach
+  i przy kopiowaniu program pokazuje `:nazwa:`. Zakresy `styles` liczą się po znakach treści ze znacznikami.
+- **Reakcje:** ten sam znacznik na liście `reactions` (`message-react`, `history-page`; cała reakcja do 64 bajtów).
+  Reakcja wybrana w programie wraca tak samo w zdarzeniu `react`.
+- **Wysyłanie:** w polu pisania emoji ma postać `:nazwa:` i tak trafia do wtyczki; program pokazuje obrazek we własnym
+  wierszu, gdy zna nazwę z `emoji-set`.
+
+| Akcja / zdarzenie | Argumenty | Opis |
+| --- | --- | --- |
+| akcja `emoji-set` | `set` (identyfikator jak kontaktu), `name` (do 100 znaków), `items` – do 500: `{ "id", "name" }` | zestaw do okna wyboru reakcji, zastępuje poprzedni o tym `set`; pusta lista – usuwa. `set` równy identyfikatorowi przestrzeni (`channels`, `kind: "space"`) – zestaw otwartej przestrzeni jest pierwszy. Do 200 zestawów i 20 000 emoji na konto; zestawy żyją do zamknięcia programu – wysyłaj je po połączeniu |
+| zdarzenie `emoji-get` | `id` | program chce pokazać emoji, a nie ma obrazka w pamięci |
+| akcja `emoji-image` | `id`, `data` – base64 (PNG, GIF albo WebP do 256 KiB; rodzaj po zawartości) albo `null` – brak | tylko po `emoji-get`. Program może poprosić o wiele obrazków naraz – wtyczka sama ogranicza liczbę pobrań |
+
+Podpowiedź pola pisania (`suggestions`) może mieć `emoji` – identyfikator obrazka przed etykietą.
+
 ### Pary kluczy (API 3)
 
 Od programu 0.9.2. Interpreter WASM liczy klucz RSA-2048 kilkanaście sekund, a moduł nie ma
@@ -1105,7 +1129,7 @@ i odpowiada akcją `suggestions` z tym samym `request`:
 
 | Akcja | Pola |
 |---|---|
-| `suggestions` | `request`, `items` – do 20: `label` (do 64 znaków), `insert` (tekst w miejsce wpisanego fragmentu razem ze znakiem, do 256), `description` (opcjonalny, do 120) |
+| `suggestions` | `request`, `items` – do 20: `label` (do 64 znaków), `insert` (tekst w miejsce wpisanego fragmentu razem ze znakiem, do 256), `description` (opcjonalny, do 120); od 0.9.23 `emoji` – identyfikator emoji sieci („Własne emoji sieci”) |
 
 Liczy się tylko odpowiedź na ostatnią prośbę – kolejna litera wysyła nowe `suggest`, a spóźnioną odpowiedź
 program pomija. Pusta lista zamyka podpowiedzi.
