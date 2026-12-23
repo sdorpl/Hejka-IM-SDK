@@ -12,6 +12,7 @@
 // menu i obrazki wierszy tabeli, ostrzeżenie (`notice`), karta osoby (`person`), plik użytkownika (pole `image`,
 // przycisk z `file`), szkielety okna (`layout`: `settings`, `form`, `master-detail`, `wizard`) i bloki układu
 // (`row`, `card`, `collapse`, `divider`), czekanie na wtyczkę (`busy`; `rev` widoku rośnie z każdą jej odpowiedzią).
+// Od 0.9.25: odświeżanie widoku (`refresh: true` → `action: "refresh"`) – gest, przycisk, F5.
 // Kontrakt okien (`ui-contract.json`): `part`, `state`, `vars` na elementach (`data-hk-part`, `data-hk-state`, zmienne
 // `--px-…`), hooki (szablon ze skórki albo wtyczki zamiast wbudowanego wiersza lub bloku, także czekania `busy`).
 // Dane sprawdził rdzeń; Lit wstawia je jako tekst. Działania idą do wtyczki („view-event”), zamknięcie
@@ -146,6 +147,11 @@ async function sendWaiting(v, key, extra) {
   const rev = s.rev;
   if (!await send(v, extra)) return free();
   setTimeout(() => { if (s.rev === rev) free(); }, WAIT_MS);
+}
+
+/** Odświeżenie widoku z `refresh` (od 0.9.25): gest i przycisk w pasku na telefonie, na komputerze przycisk i F5. */
+function refresh(v) {
+  if (v && v.view.refresh && !stateOf(v).waiting.has("refresh")) sendWaiting(v, "refresh", { action: "refresh" });
 }
 
 const ACCEPT = { image: "image/png,image/jpeg,image/gif,image/webp", audio: "audio/ogg,audio/mpeg,.ogg,.mp3" };
@@ -820,6 +826,8 @@ function render() {
   tabs.hidden = list.length < 2;
   Lit.render(tabsRow(), tabs);
   $("#source").textContent = sourceOf(v);
+  $("#refresh").hidden = !v.view.refresh;
+  $("#refresh").disabled = stateOf(v).waiting.has("refresh");
   markPlugin(v, $("#view"));
   $("#view").dataset.layout = v.view.layout || (isSub(v) ? $("#view").dataset.layout || "" : "sections");
   Lit.render(content(v), $("#view"));
@@ -860,6 +868,12 @@ function mobileLayout() {
   /** Zdejmowanie poziomów przez program – `onShow` niższego poziomu nie rysuje w trakcie. */
   let popping = false;
   const current = () => list.find((x) => keyOf(x) === active);
+  // Pociągnięcie treści w dół i to samo polecenie w pasku – gest ma zawsze widoczny odpowiednik.
+  const refreshAction = { label: tr("Odśwież"), icon: "refresh", run: () => refresh(current()) };
+  const pull = Hejka.touch.pull(mv.el.querySelector(".m-levels"), {
+    enabled: () => { const v = current(); return !!(v && v.view.refresh); },
+    run: refreshAction.run,
+  });
   function body0(v) {
     const { html, nothing, classMap } = Lit;
     const { head, sections } = split(v.view.blocks);
@@ -890,13 +904,16 @@ function mobileLayout() {
   }
   phone = {
     render(v) {
+      const actions = v.view.refresh ? [refreshAction] : [];
+      pull.busy(stateOf(v).waiting.has("refresh"));
+      for (const lv of [lv0, lv1, lvSub]) if (lv && (lv.actions || []).length !== actions.length) { lv.actions = actions; lv.refresh(); }
       markPlugin(v, level0, level1, levelSub);
       const { sections } = split(v.view.blocks);
       const s = stateOf(v);
       const detail = v.view.layout === "master-detail" && s.detail;
       if (v.view.back || detail) {
         // Poziomy pod spodem zostają, jak były – wrócą z odpowiedzią wtyczki.
-        if (!lvSub) lvSub = mv.push({ title: "", body: levelSub });
+        if (!lvSub) lvSub = mv.push({ title: "", body: levelSub, actions });
         const old = detail && s.detailRev === s.rev; // wtyczka jeszcze nie przysłała szczegółów wybranego elementu
         lvSub.setTitle((detail ? !old && v.view.detail && v.view.detail.title : v.view.title) || v.view.title || v.plugin);
         Lit.render(Lit.html`${detail ? old ? block(v, { busy: "wait" }) : detailBody(v) : subBody(v)}${saveBar(v)}`, levelSub);
@@ -971,6 +988,12 @@ document.addEventListener("keydown", (ev) => {
     }
   }
 });
+document.addEventListener("keydown", (ev) => {
+  if (!(ev.key === "F5" || (ev.key.toLowerCase() === "r" && ev.ctrlKey && !ev.altKey && !ev.shiftKey))) return;
+  ev.preventDefault(); // bez przeładowania strony okna
+  if (!ev.repeat && !document.querySelector("dialog[open], .popup")) refresh(list.find((x) => keyOf(x) === active));
+});
+$("#refresh").addEventListener("click", () => refresh(list.find((x) => keyOf(x) === active)));
 listen("plugin-views", (payload) => load({ payload }));
 // Zmiana skórki (także podgląd kolorystyki) i dodatków – okna wtyczek na żywo.
 for (const ev of ["skin-changed", "addons-changed"]) listen(ev, () => loadStyles(true).then(render));

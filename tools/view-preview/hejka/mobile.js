@@ -33,7 +33,13 @@ Hejka.m = (() => {
 
   /** Akcja paska {label, icon, run, cls}; `text` – bez ikony przycisk z napisem w kolorze akcji (np. „Zapisz”). */
   const barAction = (a, text = false) => tpl`<button type="button" class=${`m-bar-action${text && !a.icon ? " m-bar-text" : ""} ${a.cls || ""}`.trim()}
-    data-icon=${a.icon || nothing} aria-label=${a.label} title=${a.label} @click=${() => a.run()}>${a.icon ? nothing : a.label}</button>`;
+    data-icon=${a.icon || nothing} aria-label=${a.label} title=${a.label} @click=${(ev) => barRun(ev, a)}>${a.icon ? nothing : a.label}</button>`;
+  /** Kliknięcie na dokumencie zamyka menu – akcja może właśnie otwierać arkusz (np. „Wybierz dzień”). */
+  function barRun(ev, a) {
+    ev.stopPropagation();
+    Hejka.closePopups();
+    a.run();
+  }
 
   /** Zamyka okno (widok) – dno stosu poziomów. */
   const closeWindow = () => { currentWindow().close(); };

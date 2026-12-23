@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "kind": "plugin",
+  "id": "polozenie",
+  "name": "Gdzie jestem",
+  "version": "1.0.0",
+  "author": "Hejka IM",
+  "license": "CC0-1.0",
+  "description": "Przykład położenia i odświeżania widoku (program od 0.9.25): wtyczka prosi o położenie za zgodą użytkownika, a widok odświeża się pociągnięciem w dół, przyciskiem albo klawiszem F5.",
+  "location": { "reason": "Pokazuje, ile kilometrów dzieli Cię od Warszawy." },
+  "opens": { "gdzie": { "view": "gdzie" } },
+  "plugin": {
+    "api": 3,
+    "script": "plugin.js",
+    "permissions": ["ui.windows"],
+    "commands": [{ "id": "gdzie", "label": "Gdzie jestem…", "place": "program", "icon": "search" }]
+  }
+}

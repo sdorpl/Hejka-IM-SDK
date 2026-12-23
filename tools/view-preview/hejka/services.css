@@ -127,6 +127,8 @@ body.waiting #buttons button { opacity: 0.6; }
 .room-window #tabs.tabs button.active { background: var(--hk-card); color: var(--hk-fg); }
 
 /* Widoki wtyczek sieci (od 0.9.8): zakładki, lista z wyborem, galeria, przyciski. */
+.view-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.view-top #refresh { flex: none; margin: 4px 8px 0 0; }
 .view-tabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--hk-card-border); padding: 4px 6px 0; }
 .view-tab { display: inline-flex; gap: 6px; align-items: center; background: none; color: var(--hk-muted); border: 1px solid transparent;
   border-bottom: none; border-radius: 4px 4px 0 0; padding: 3px 8px; cursor: pointer; white-space: nowrap; font: inherit; }

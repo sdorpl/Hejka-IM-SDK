@@ -41,6 +41,7 @@ wiadomość przychodząca, lista kontaktów…). Moduł eksportuje `hejka_alloc`
 | `examples/notatnik` | JS, API 3 (od 0.9.20) | własne okna: lista ze szczegółami, formularz, pytanie, `opens` |
 | `examples/panel` | JS, API 3 (od 0.9.20) | panel administracji: działy, role, uprawnienia (z `js/hejka-ui.js`), kontrakt okien dla skórek |
 | `examples/kreator` | JS, API 3 (od 0.9.20) | kreator z krokami (z `js/hejka-ui.js`) |
+| `examples/polozenie` | JS, API 3 (od 0.9.25) | położenie za zgodą użytkownika, widok odświeżany pociągnięciem w dół |
 | `examples/hello-plugin` | WASM, Rust | najmniejszy szkielet wtyczki protokołowej |
 | `examples/przekaznik` | WASM, Rust | pełna mała sieć: gniazdo TCP, wiersze JSON, wszystkie akcje sterowane przez serwer |
 

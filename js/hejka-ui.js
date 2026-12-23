@@ -60,7 +60,7 @@ const ui = (() => {
   const block = (kind, own, extra) => Object.assign({ kind }, own, extra);
   const field = (name, label, value, own, extra) => Object.assign({ name, label, value: String(value) }, own, extra);
 
-  /** Zdarzenie → nazwa działania: „save”, „back”, „button:id”, „field:nazwa”, „tab”, „section”, „item:blok”, „value:blok”,
+  /** Zdarzenie → nazwa działania: „save”, „back”, „button:id” (także „button:refresh” – odświeżenie widoku z `refresh: true`), „field:nazwa”, „tab”, „section”, „item:blok”, „value:blok”,
    *  „menu:blok”, „order:blok”. */
   function eventName(ev) {
     if (ev.block !== undefined) {

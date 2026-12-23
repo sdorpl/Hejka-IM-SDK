@@ -420,6 +420,9 @@ impl View {
         master_detail() => "layout": "master-detail";
         /// Podstrona z powrotem („‹ …” → [`Action::Back`]).
         back(label: &str) => "back": label;
+        /// Odświeżanie: pociągnięcie w dół, przycisk, F5 (program od 0.9.25) – zdarzenie [`Action::Button`]
+        /// `refresh`, więc własny przycisk o tym identyfikatorze ma tę samą obsługę.
+        refresh() => "refresh": true;
     }
 
     #[must_use]

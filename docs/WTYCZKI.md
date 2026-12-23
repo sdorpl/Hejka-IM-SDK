@@ -35,6 +35,8 @@ Przykłady:
 - `examples/panel/` (API 3, od programu 0.9.20) – panel administracji: działy, role z kolejnością i menu, podstrona
   z zakładkami i uprawnieniami, pasek zapisu; widoki przez `js/hejka-ui.js`.
 - `examples/kreator/` (API 3, od programu 0.9.20) – kreator konta: kroki, sprawdzanie danych, karta podsumowania.
+- `examples/polozenie/` (API 3, od programu 0.9.25) – położenie użytkownika za jego zgodą (`location-get`) i widok
+  odświeżany gestem (`refresh`).
 - wtyczka „Gofile” (repozytorium `Hejka-IM-Gofile`, API 3, od programu 0.9.10) – własna forma doręczenia plików:
   plik wysłany z okna rozmowy trafia na gofile.io, a rozmówca dostaje odnośnik (`plugin.upload`, niżej
   „Forma doręczenia plików”).
@@ -189,6 +191,7 @@ hejka.tabs.badge(konto, jid, { text } | { icon } | null)  // = call("tab-badge",
 hejka.contacts.badge(konto, jid, { text } | { icon } | null)  // = call("contact-badge", …); null usuwa
 hejka.open(okno, { account, jid })   // = call("open", { window, account, jid }) – okno programu
 hejka.openUrl(adres)                  // = call("open-url", { url }) – strona https:// po poleceniu
+hejka.location()                      // = call("location-get") – { lat, lon } za zgodą użytkownika albo null (od 0.9.25)
 hejka.filter("status", (opis) => …)   // filtr opisu stanu (niżej, „Filtry wiadomości”)
 hejka.nowPlaying(utwór | null)        // = call("now-playing", utwór) → czy kontakty go zobaczą
 hejka.xmpp.iq(konto, adres, "get" | "set", element)  // = call("xmpp-iq", …) → element odpowiedzi albo null
@@ -293,6 +296,7 @@ Stany: `available` (Połączony), `chatty` (Wolny), `away` (Oddalony), `extended
 | `contact-badge` (API 3) | `account`, `jid` (kontakt bez zasobu), `text?` (do 2 znaków) albo `icon?` (nazwa z `plugin.icons`); bez obu – usunięcie | `contacts.read` | znaczek wtyczki przy kontakcie na liście (wzór `BuddyFill`, `SetHTMLStatus` – bez HTML), za ikonami kontaktu, z nazwą wtyczki w podpowiedzi; także dla adresów spoza listy (pokaże się, gdy kontakt się pojawi); do 1000 znaczków na wtyczkę, znikają z jej zatrzymaniem |
 | `open` (API 3) | `window`: `settings` (strona tej wtyczki w oknie „Dodatki” – jej ustawienia), `archive` (`account`, `jid` – historia rozmowy z kontaktem albo pokojem), `vcard` (`account`, `jid`), `add-contact` (`jid` – wpisany adres, `account?`; użytkownik zatwierdza okno sam), `chat` (`account`, `jid` – rozmowa na wierzchu, jak dwuklik na liście) | – (`chat` – `tabs.write`) | okno programu ze stałej listy (wzór `RunAction`, `AddForm`); innych okien wtyczka nie otworzy, dane z okien do niej nie wracają |
 | `open-url` (API 3) | `url` – tylko `https://`, do 2048 znaków, bez odstępów | – | strona w przeglądarce systemu (na Androidzie – przeglądarka telefonu; wzór `OpenURL`) – **tylko w ciągu 5 s po kliknięciu polecenia tej wtyczki** i raz na kliknięcie; inaczej błąd (wtyczka nie otworzy strony sama z siebie) |
+| `location-get` (API 3, od 0.9.25) | – (sekcja `location` w `addon.json`) | `{ lat, lon }` albo `null` – odmowa | położenie użytkownika za jego zgodą, przybliżone do ok. 1 km; **tylko w ciągu 5 s po działaniu użytkownika** (polecenie, okno, widok) – to samo działanie nie otworzy już strony. Opis: „Położenie użytkownika” |
 | `now-playing` (API 3) | `artist?`, `title?`, `source?` (tekst, do 128 znaków), `length?` (sekundy, 0–65535), `uri?` (`http(s)://`, do 500 znaków); bez wykonawcy i tytułu – koniec słuchania | `tune` | słuchany utwór (wzór `CurrentSong`): program publikuje go (XEP-0118, PEP) na połączonych kontach Jabber, **tylko gdy użytkownik włączył „Pokazuj kontaktom słuchany utwór”** (Ustawienia → Bezpieczeństwo; domyślnie wyłączone), najwyżej raz na 10 s – częstsza zmiana zastępuje czekającą. Wynik: `true`, gdy utwór trafi do kontaktów. Wyłączenie opcji albo wtyczki wysyła pusty utwór |
 | `xmpp-iq` (API 3) | `account`, `to` (adres, serwer albo usługa, z zasobem albo bez), `type`: `get`/`set`, `payload` – element | `xmpp` | zapytanie IQ (wzór `SendXML`); wynik `{ payload }` (element albo `null`), błąd XMPP – błąd akcji „błąd XMPP: warunek” (np. `service-unavailable`); bez odpowiedzi w 15 s – błąd. Najwyżej 16 zapytań jednej wtyczki naraz; tylko konta Jabber |
 | `xmpp-message` (API 3) | `account`, `to`, `payload`, `body?` (treść jak z okna), `type?`: `chat` (domyślnie) albo `normal` | `xmpp` | wiadomość z elementem rozszerzenia; bez treści okno rozmów jej nie pokazuje |
@@ -520,6 +524,9 @@ komunikatem „ta funkcja nie jest jeszcze dostępna”.
   miejsca `settings` (oba nieobowiązkowe). Po wyborze konta tej sieci okno dodaje pozycje, a wtyczka dostaje zwykłe
   zdarzenie `command` w sesji tego konta; plik wybiera i zapisuje akcjami `open-file` i `save-file`. W starszym programie
   te same polecenia są na stronie dodatku. Przykład: `"impexp": { "import": "import-file", "export": "export-file" }`.
+- `location` (od programu 0.9.25; część na najwyższym poziomie `addon.json`, obok `plugin`, wtyczka JS i sieci, API 3) –
+  zgoda na pytanie o położenie: `"location": { "reason": "Osoby w pobliżu" }`. `reason` (do 160 znaków) pokazuje
+  instalator i okno zgody. Bez tej części `location-get` jest odrzucane. Starszy program ją pomija.
 - `send_limits` (od programu 0.9.12; część na najwyższym poziomie `addon.json`, obok `plugin`, tylko wtyczka
   protokołowa API 3) – limity wysyłki w bajtach: `image` (16384–1048576) – obrazek większy program zmniejsza przed
   `send-image`/`send-images` (JPEG z rozszerzeniem `.jpg`), `file` (1024–104857600) – większego pliku program nie
@@ -634,6 +641,7 @@ wiedzieć, czemu nic się nie otworzyło).
 | `hook` | 3 | `name`, `data`, `from` (identyfikator wtyczki nadawcy) | wiadomość innej wtyczki na zaczep zgłoszony akcją `hook-register` – jak u wtyczek JS |
 | `dialog-reply` | 3 | `request`, `button`, `values` (nazwa pola → tekst) | użytkownik odpowiedział w oknie wtyczki; zamknięcie okna (✕, Escape) – `cancel` z pustymi polami |
 | `save-file-reply` | 3 | `request`, `saved` (`false` – użytkownik zrezygnował), przy błędzie `error` | wynik akcji `save-file` |
+| `location-reply` | 3 | `request` i `lat`, `lon` (stopnie, 2 miejsca po przecinku) albo `refused: true` (użytkownik odmówił), albo `error` | wynik akcji `location-get` (od 0.9.25) |
 | `open-file-reply` | 3 | `request`, `name` (nazwa pliku, oczyszczona) i `text` (plik w UTF-8, bez BOM) albo `data` (base64 – inne kodowanie); bez nich – rezygnacja; przy błędzie `error` | wynik akcji `open-file` |
 | `send-image` | 3 | `to`, `name` (nazwa pliku od użytkownika, oczyszczona), `type` (`image/png`, `image/jpeg`, `image/gif`, `image/webp` – po treści), `data` (base64, do 1 MiB) | obrazek z okna rozmowy (forma „Obrazek”; `images`) |
 | `send-images` | 3 | `to` (albo `room`), `images` – 2 do 10 obrazków `{ name, type, data }` (pola jak w `send-image`, razem do 4 MiB) | kilka obrazków wysłanych naraz z okna rozmowy – do wysłania jedną wiadomością sieci (od 0.9.10, funkcja `image-album`) |
@@ -701,6 +709,7 @@ wiedzieć, czemu nic się nie otworzyło).
 | `dialog-close` | 3 | `request` | zamknięcie okna wtyczki bez odpowiedzi |
 | `info` | 3 | `rows` – do 12 par `["napis", "wartość"]` (napis do 64 znaków, niepusty; wartość do 200) | stan konta tej sesji w karcie „Stan” strony wtyczki w oknie „Dodatki” (np. połączenie, GG Premium, liczba kontaktów) – od programu 0.8.5; pusta lista usuwa stan; koniec sesji też; program pokazuje ostatnie wiersze pod adresem konta |
 | `save-file` | 3 | `request` (własny numer), `name` (proponowana nazwa, do 128 znaków), `text` (do 4 MiB) | zapis tekstu w pliku wybranym przez użytkownika w oknie „Zapisz jako” (np. eksport listy kontaktów); wynik – `save-file-reply`; opis niżej |
+| `location-get` | 3 | `request` (własny numer) | położenie użytkownika za jego zgodą (od 0.9.25; `host.location`) – do 60 s po działaniu użytkownika, wynik – `location-reply`; opis: „Położenie użytkownika” |
 | `open-file` | 3 | `request`, `title` (tytuł okna, może nie być) | wybór pliku przez użytkownika w oknie „Otwórz” (np. import listy); treść – `open-file-reply`; opis niżej |
 | `file-offer` | 3 | `transfer` (własny numer, poniżej 2³¹), `from`, `name`, `size` (1 B – 1 GiB) | kontakt wysyła plik – program pyta użytkownika (`file-accept` / `file-reject`) |
 | `file-data` | 3 | `transfer`, `data` (base64, do 64 KiB) | porcja przyjętego pliku (razem nie więcej niż `size`) |
@@ -789,6 +798,21 @@ oddaje treść. `save-file` i `open-file` są dozwolone tylko po poleceniu użyt
 inaczej akcja jest odrzucana (dziennik). Plik do 4 MiB w obie strony; zapis na dysku – atomowy. Odpowiedź
 przychodzi tylko na czekającą prośbę (`request`). Komunikat o wyniku („Zapisano…”) pokazuje wtyczka
 (`notify`), program – tylko okno wyboru.
+
+#### Położenie użytkownika
+
+Od programu 0.9.25 (`host.location: true` w `start`; w JS – `typeof hejka.location === "function"`). Wtyczka z częścią
+`location` w `addon.json` prosi o położenie akcją `location-get`, a program pokazuje okno: kto prosi, po co, położenie
+urządzenia (usługa systemu, pomiar od razu) albo pole na współrzędne lub odnośnik z mapy, „Udostępnij” i „Odmów”.
+
+- Prośba jest dozwolona tylko po działaniu użytkownika (polecenie, przycisk w oknie, działanie w widoku – także
+  odświeżenie): wtyczka sieci do 60 s, skrypt JS do 5 s. Jedna prośba na działanie i jedno okno naraz.
+- Wtyczka dostaje współrzędne zaokrąglone do 0,01° (ok. 1 km) – dokładnych nie dostanie. Zamknięcie okna to odmowa.
+- Użytkownik może zaznaczyć „Nie pytaj ponownie”: program przy każdej prośbie mierzy wtedy bieżące położenie urządzenia
+  bez okna (pomiar sprzed najwyżej 5 min; do 18 s, inaczej podaje ostatnie znane), a miejsce wpisane ręcznie podaje zawsze to samo. Zgodę cofa się na
+  stronie dodatku. Proś więc przy każdym działaniu, które potrzebuje położenia, zamiast je przechowywać.
+- Nie zapisuj położenia na stałe i napisz w `reason`, komu je wysyłasz. Dopóki użytkownik tego nie wybierze, działaj
+  bez położenia. Przykład: `examples/polozenie`.
 
 ### Konferencje (API 3, `rooms`)
 
@@ -1235,6 +1259,12 @@ programowi, który je zna – sprawdź `host.version`):
   liczą się do limitu bloków widoku, identyfikatory są wspólne, w zakładkach nie ma `section`; `blocks` obok `tabs` jest
   opcjonalne (stałe bloki nad zakładkami). „‹” wysyła `action: "back"` – odpowiedz widokiem strony głównej (okno samo
   wraca do działu i przewinięcia). Zakładki przełącza okno; `tab` (od 0) przychodzi, żeby można było dociągnąć dane;
+- `view-open`: `refresh: true` (od programu 0.9.25, starszy pomija) – **odświeżanie widoku**. Na telefonie pociągnięcie
+  treści w dół, na komputerze F5 albo Ctrl+R, a w obu przycisk „Odśwież”. Przychodzi zwykłe `view-event`
+  z `action: "refresh"` i `values`; okno pokazuje czekanie do następnego `view-open` albo `view-patch` tego widoku
+  (najwyżej 30 s), więc odpowiedz także wtedy, gdy nic się nie zmieniło. Pole dotyczy tej treści – przy następnym
+  `view-open` podaj je znowu, a pomiń tam, gdzie odświeżanie nie ma sensu (np. formularz). Własny przycisk
+  o identyfikatorze `refresh` ma tę samą obsługę;
 - blok `perms` – uprawnienia: `id`, `mode` (`"toggle"` – wartość `"1"`/`""`, domyślny; `"tri"` – `"allow"`,
   `"inherit"`, `"deny"`), `filter`, `groups` (do 20 × `{ "title", "items" }`), element: `id`, `label`, `description`,
   `value` (wymagana). Zmiana od razu: `view-event` z `block`, `item`, `value`. Do 100 pozycji w widoku, poza limitem

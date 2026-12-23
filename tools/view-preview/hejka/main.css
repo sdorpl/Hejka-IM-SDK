@@ -386,7 +386,7 @@ html[data-hk-active="false"] #titlebar { color: var(--hk-dim); }
 #titlebar-buttons button:hover { background: var(--hk-hover); color: var(--hk-fg); }
 #titlebar-close:hover { background: var(--hk-error) !important; color: #ffffff !important; }
 .resize-edge { position: fixed; z-index: 1001; }
-html[data-hk-maximized] .resize-edge { display: none; }
+html[data-hk-maximized]:not([data-hk-tiled]) .resize-edge { display: none; }
 .resize-edge[data-dir="North"] { top: 0; left: 8px; right: 8px; height: 4px; cursor: n-resize; }
 .resize-edge[data-dir="South"] { bottom: 0; left: 8px; right: 8px; height: 5px; cursor: s-resize; }
 .resize-edge[data-dir="West"] { left: 0; top: 8px; bottom: 8px; width: 5px; cursor: w-resize; }

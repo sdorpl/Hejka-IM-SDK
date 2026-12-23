@@ -35,6 +35,11 @@ html.touch-modern .addons-window #body .side .button { min-height: 44px; }
 
 /* appearance.css (appearance) */
 .mobile:where([data-hk-window="appearance"]) #bar .button { min-height: 40px; }
+/* Nowy interfejs telefonu (etap 12d R5): zmiany zapisują się od razu – bez OK i Zastosuj, kolumny jedna pod drugą. */
+html.touch-modern:where([data-hk-window="appearance"]) #bar { display: none; }
+html.touch-modern .m-adopt #columns { flex-direction: column; }
+html.touch-modern .m-adopt :is(.check, .choice) { min-height: 44px; margin-top: 0; }
+html.touch-modern .m-adopt #sheets button { min-height: 44px; }
 .mobile .sliders input { min-height: 36px; }
 
 /* blocked.css (blocked) */
@@ -190,7 +195,10 @@ html.touch-modern :is(#voice-cancel, #voice-time) { display: none !important; }
 .mobile:where([data-hk-window="archive"]) .spacer { display: none; }
 /* Nowy interfejs telefonu (etap 12d M2.3): pole szukania w stopce ≥ 44 px (stopka zawijana – main.css). */
 html.touch-modern:where([data-hk-window="archive"]) #seek { min-height: 44px; font-size: 15px; }
-/* Telefon (nowy interfejs, etap 12d R3): rozmowa dnia na całym poziomie pod nagłówkiem z datą. */
+/* Telefon (nowy interfejs, etap 12d R3): cała rozmowa na poziomie, nagłówek dnia zostaje u góry przy przewijaniu. */
+.m-day-head { position: sticky; top: 0; z-index: 1; margin: 0 -8px; padding: 8px 12px; background: var(--hk-bg);
+  color: var(--hk-muted); font-size: 13px; font-weight: 600; text-align: center; }
+html.touch-modern:where([data-hk-window="archive"]) #messages { overflow-anchor: none; }
 html.touch-modern:where([data-hk-window="archive"]) .m-level > #messages { flex: 1; min-height: 0; overflow-y: auto; border: 0; padding: 0 8px 8px; }
 
 /* console.css (console) */
@@ -405,6 +413,24 @@ html.touch-modern[data-hk-low] .m-bar { min-height: 44px; }
 .m-level { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto;
   overscroll-behavior: contain; }
 .m-level.m-over { position: absolute; inset: 0; z-index: 1; background: var(--hk-bg); }
+
+/* location.css (location) */
+html.touch-modern .m-level > .location-view { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+html.touch-modern .location-view input[type="text"] { min-height: 48px; }
+html.touch-modern .location-view .measure { align-self: stretch; }
+html.touch-modern .location-view .check { min-height: 44px; align-items: center; }
+html.touch-modern .location-view .buttons .button { flex: 1; min-height: 48px; }
+
+/* Pociągnięcie w dół (`Hejka.touch.pull`): znaczek nad treścią; `--pull` 0–1 – droga do progu. */
+.pull-badge { position: absolute; top: 0; left: 50%; z-index: 6; width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--hk-card); border: 1px solid var(--hk-card-border);
+  box-shadow: 0 2px 8px var(--hk-shadow); opacity: calc(0.3 + 0.7 * var(--pull, 1)); pointer-events: none; }
+.pull-badge[hidden] { display: none; }
+.pull-badge > span { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--hk-card-border);
+  border-top-color: var(--hk-muted); transform: rotate(calc(270deg * var(--pull, 0))); }
+.pull-badge:is(.ready, .busy) > span { border-top-color: var(--hk-accent); }
+.pull-badge.busy > span { animation: hk-spin 0.9s linear infinite; }
+html[data-hk-opt-animations="off"] .pull-badge.busy > span { animation-duration: 3s; }
 
 /* K2 – lista: wiersze 56–72 px (ikona albo awatar, tytuł, podtytuł, przełącznik, „⋮”, „›”). */
 .m-list { flex: none; margin: 0; padding: 4px 0; list-style: none; }
@@ -694,8 +720,11 @@ html.touch-modern .m-level > #details label.check input { width: 22px; height: 2
 .touch-modern :is(.rail-badge, #conv-context-badge).fresh { min-width: 10px; width: 10px; height: 10px; padding: 0; }
 .touch-modern .ctx-sub { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--hk-dim); font-size: 13px; font-weight: normal; }
 
-/* Widżet reakcji nowego interfejsu telefonu (chat-quick.js): w treści rozmowy pod ostatnią odebraną wiadomością. */
-.touch-modern #messages > #msg-quick { position: static; width: fit-content; max-width: 100%; margin: 0 0 6px; border-radius: 22px;
-  box-shadow: none; }
-.touch-modern #msg-quick button { min-width: 44px; height: 44px; border-radius: 22px; font-size: 20px; }
-.touch-modern #msg-quick button:active { background: var(--hk-hover); }
+/* Reakcje w dymku (chat.js, `reactionsNode`): duże przyciski; pole dotyku „☺+” sięga 44 px, choć przycisk ma 36. */
+.mobile .msg-reactions { gap: 8px; margin-top: 6px; }
+/* `top`: wysoki przycisk wydłuża ostatnią linię tylko w dół – nie rozsuwa wierszy tekstu nad sobą. */
+.mobile .msg-reactions.add-only { margin: 0 0 0 8px; vertical-align: top; }
+.mobile .msg-reactions button { min-height: 36px; padding: 0 10px; border-radius: 18px; font-size: 16px; }
+.mobile .msg-reactions button.react-add { position: relative; min-width: 52px; font-size: 22px; }
+.mobile .msg-reactions button.react-add::after { content: ""; position: absolute; inset: -4px; }
+.mobile .msg-reactions button:active { background: var(--hk-hover); }
