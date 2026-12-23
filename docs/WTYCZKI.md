@@ -600,7 +600,7 @@ wiedzieć, czemu nic się nie otworzyło).
 
 | Nazwa | API | Dane | Kiedy |
 |---|---|---|---|
-| `start` (typ `start`) | 1 | `plugin {id, name, version}`, `settings`, `host {api, version, utc_offset}` (najnowsza wersja API i od 0.8.3 wersja programu – wtyczka może sprawdzić, czy program zna nowszą akcję, np. `http-request`; od 0.9.3 `utc_offset` – strefa czasowa systemu w minutach od UTC, do daty i godziny z sieci) | uruchomienie instancji |
+| `start` (typ `start`) | 1 | `plugin {id, name, version}`, `settings`, `host {api, version, utc_offset}` (najnowsza wersja API i od 0.8.3 wersja programu – wtyczka może sprawdzić, czy program zna nowszą akcję, np. `http-request`; od 0.9.3 `utc_offset` – strefa czasowa systemu w minutach od UTC, do daty i godziny z sieci; od 0.9.24 `styles` – rodzaje zakresów formatowania ponad pierwszy zestaw) | uruchomienie instancji |
 | `connect` | 1 | `login`, `password`, `status`, `description`, `server` (`{host, port}` albo `null` – domyślny sieci) | połączenie konta |
 | `set-status` | 1 | `status` (`available`, `chatty`, `away`, `extended_away`, `busy`; API 2 także `invisible`), `description` | zmiana własnego stanu |
 | `send-message` | 1 | `to` (login kontaktu), `body` (tekst); API 3 także `id` (identyfikator wiadomości – do `message-ack` i `message-error`; litery, cyfry, `-`, `_`, `.`, do 64 znaków; może nie być, np. przy wiadomości do grupy) | wiadomość z okna rozmowy |
@@ -1104,6 +1104,25 @@ zamienia je na zakresy – `body` przychodzi bez znaczników. Zakresy poza treś
 odrzuca całą akcję; wiadomość, w której obrazki zmieniły treść, idzie bez stylów. Sieć bez `formatting`
 z polem `styles` – akcja odrzucona.
 
+Od programu 0.9.24 (następne wydanie po 0.9.23) zakres może mieć także:
+
+| Pole | Wartość | Wygląd |
+| --- | --- | --- |
+| `code` | `true` | kod w wierszu: stała szerokość, bez emotikonów i odnośników w środku |
+| `spoiler` | `true` | treść zakryta do kliknięcia; zakryta także w powiadomieniach i cytatach |
+| `link` | adres `http(s)://`, do 2048 znaków, bez odstępów, `<`, `>`, `"` | zakres jest napisem odnośnika; gdy udaje inny adres, program dopisuje prawdziwą domenę |
+| `block` | `code`, `quote`, `h1`, `h2`, `h3`, `small` | osobny akapit: blok kodu, cytat, nagłówek, drobny tekst (podaj cały wiersz albo wiersze) |
+
+```json
+"styles": [{ "start": 0, "end": 6, "link": "https://example.org" }, { "start": 7, "end": 20, "block": "quote" }]
+```
+
+Zakresy mogą się zagnieżdżać. **Sprawdź listę `host.styles` w zdarzeniu `start`** (np. `["code", "spoiler", "link",
+"block"]`): starszy program nie podaje jej i takie zakresy po cichu pomija – spoiler byłby odkryty, a adres odnośnika
+zginąłby – więc bez wpisu na liście zostaw w treści zwykły tekst. Od 0.9.24 `styles` działa też w `message-correct`,
+a w wiadomości z obrazkami dopisanymi na końcu style zostają. Pole pisania nowych stylów nie zna: `` ` ``, `||`
+i `[napis](adres)` przychodzą w `body` tak, jak je wpisano.
+
 **`silent` w `room-message`** – jak w `message`: bez dźwięku, otwierania okna i licznika wzmianek (np. wyciszony
 kanał).
 
@@ -1243,6 +1262,12 @@ programowi, który je zna – sprawdź `host.version`):
   zamyka przez `view-close`). Jeśli widok ma `window`, podaj to samo w `opens`. Otwarty już widok wychodzi na wierzch.
   Polecenia menu Program z `opens` mają też przycisk „Otwórz: …” na stronie dodatku. Wtyczka JS potrzebuje
   `ui.windows`;
+- **polecenia w menu serwera** (od programu 0.9.24) – sekcja `space_commands` w `addon.json`, **obok** `plugin`
+  (starszy program ją pomija), tylko wtyczka sieci z funkcją `channels`:
+  `"space_commands": [{ "id": "space-settings", "label": "Ustawienia serwera…", "icon": "advanced", "opens": { "view": "server" } }]`.
+  Do 16 poleceń; `id` nie może powtarzać `plugin.commands`, `icon` i `opens` (jak wyżej, ale wpisane w poleceniu) można
+  pominąć. Trafiają do menu przestrzeni na szynie okna rozmowy, a zdarzenie `command` niesie `space` – `id` węzła
+  `space` z akcji `channels` – i `account`;
 - blok `person` – karta osoby: `name`, `image` (bez niego – sylwetka), `details` (do 12 par `["etykieta", "wartość"]`).
 
 ```json
