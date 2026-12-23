@@ -600,7 +600,7 @@ wiedzieć, czemu nic się nie otworzyło).
 
 | Nazwa | API | Dane | Kiedy |
 |---|---|---|---|
-| `start` (typ `start`) | 1 | `plugin {id, name, version}`, `settings`, `host {api, version, utc_offset}` (najnowsza wersja API i od 0.8.3 wersja programu – wtyczka może sprawdzić, czy program zna nowszą akcję, np. `http-request`; od 0.9.3 `utc_offset` – strefa czasowa systemu w minutach od UTC, do daty i godziny z sieci; od 0.9.24 `styles` – rodzaje zakresów formatowania ponad pierwszy zestaw) | uruchomienie instancji |
+| `start` (typ `start`) | 1 | `plugin {id, name, version}`, `settings`, `host {api, version, utc_offset}` (najnowsza wersja API i od 0.8.3 wersja programu – wtyczka może sprawdzić, czy program zna nowszą akcję, np. `http-request`; od 0.9.24 `media` – akcje, w których program czyta odnośniki do plików, niżej „Pliki”; od 0.9.3 `utc_offset` – strefa czasowa systemu w minutach od UTC, do daty i godziny z sieci; od 0.9.24 `styles` – rodzaje zakresów formatowania ponad pierwszy zestaw) | uruchomienie instancji |
 | `connect` | 1 | `login`, `password`, `status`, `description`, `server` (`{host, port}` albo `null` – domyślny sieci) | połączenie konta |
 | `set-status` | 1 | `status` (`available`, `chatty`, `away`, `extended_away`, `busy`; API 2 także `invisible`), `description` | zmiana własnego stanu |
 | `send-message` | 1 | `to` (login kontaktu), `body` (tekst); API 3 także `id` (identyfikator wiadomości – do `message-ack` i `message-error`; litery, cyfry, `-`, `_`, `.`, do 64 znaków; może nie być, np. przy wiadomości do grupy) | wiadomość z okna rozmowy |
@@ -710,7 +710,7 @@ wiedzieć, czemu nic się nie otworzyło).
 | `room-joined` | 3 | `room` (identyfikator jak login), `title` (do 200 znaków, może nie być), `participants` (loginy, do 100); od 0.9.2 `nick` – własny pseudonim w pokoju (bez – login konta) | sesja jest w konferencji – okno pokoju programu; drugi raz – nowi uczestnicy i tytuł |
 | `room-participant` | 3 | `room`, `id`, `present`; od 0.9.2 `nick` – nazwa wyświetlana uczestnika (do 64 znaków; powtórzona u innej osoby – z loginem w nawiasie; bez – login) | uczestnik doszedł albo wyszedł |
 | `room-notice` | 3 | `room` (konferencja, w której jesteśmy), `text` (do 300 znaków), `kind`: `info` (domyślnie), `join`, `leave`, `error`; przy `join` i `leave` opcjonalnie `id` uczestnika – od 0.9.21 | wiersz informacji w oknie konferencji, np. „Ala dodaje: Ola”. Z `id` wyślij go przed `room-participant` – program nie dopisze wtedy własnego wiersza o wejściu albo wyjściu. Wiersze `join` i `leave` podlegają ustawieniu użytkownika. Starszy program odrzuca akcję |
-| `room-message` | 3 | `room`, `from`, `body`, `time` jak w `message`; `sent: true` zamiast `from` – własna z innego programu; od 0.9.2 `nick` jak w `room-participant` (nowa nazwa zmienia wpis na liście uczestników); od 0.9.6 `id` jak w `message` – granica starszych wiadomości | wiadomość w konferencji (okno pokoju, archiwum) |
+| `room-message` | 3 | `room`, `from`, `body`, `time` jak w `message`; `sent: true` zamiast `from` – własna z innego programu; od 0.9.2 `nick` jak w `room-participant` (nowa nazwa zmienia wpis na liście uczestników); od 0.9.6 `id` jak w `message` – granica starszych wiadomości; od 0.9.24 (`host.media`) `media` jak w `message` (niżej, „Pliki”) | wiadomość w konferencji (okno pokoju, archiwum) |
 | `room-left` | 3 | `room`, `reason` (może nie być) | sesja nie jest już w konferencji |
 | `room-subject` | 3 | `room`, `subject` (pusty – bez tematu; do 1024 znaków, znaki sterujące – spacja), `from` (login – kto zmienił; bez – sieć) | temat konferencji (od 0.9.6) – pasek „Temat:” okna pokoju; tytuł z `room-joined` to pierwszy temat |
 | `room-invitation` | 3 | `room`, `from`, `text` (może nie być) | zaproszenie – program pyta użytkownika (zdarzenie `room-invite-reply`); wtyczka, która wchodzi sama (ustawienie sieci), wysyła od razu `room-joined` |
@@ -964,6 +964,21 @@ wiadomością. Zły odnośnik nie gubi wiadomości (tylko wpis w dzienniku); sta
 Od programu 0.8.9 odnośnik może mieć też `"cookie": "nazwa=wartość"` – jedną parę ze znaków tokenu, do
 256 bajtów – wysyłaną nagłówkiem `Cookie` (np. Dysk GG wydaje plik tylko z ciasteczkiem strony pliku).
 
+Od programu 0.9.24 `media` działa też w `room-message` (bieżącej i z `time`) i w pozycjach `history-page`, z tymi
+samymi ograniczeniami. **Sprawdź listę `host.media` w zdarzeniu `start`** – akcje, w których program czyta to pole:
+`["message", "room-message", "history-page"]`; starszy program jej nie przysyła i zna `media` tylko w `message`. Dla
+niego zostaw adres w treści, bo wiadomość z samym obrazkiem i pustym `body` pomija. Zasady:
+
+- **Miejsce:** plik to osobny wiersz pod swoją wiadomością, od jej nadawcy i z jej czasem. Przy pustym `body` pierwszy
+  plik jest wierszem wiadomości i ma jej `id` (reakcje, odpowiedzi, wycofanie).
+- **Pobieranie:** wiadomość bieżąca – od razu; z `time` i z `history-page` – dopiero, gdy wiersz widać w oknie. Naraz
+  trwają 3 pobrania konta, a adres raz pobrany program ma w pamięci. Odnośnik powinien więc działać jeszcze jakiś czas po
+  wysłaniu strony.
+- **Powiadomienia:** obrazek z `time` albo z historii nie daje dźwięku, powiadomienia ani licznika.
+- **Błąd:** zły odnośnik nie gubi wiadomości. Gdy nie ma ona treści albo plik się nie pobrał, w miejscu pliku jest napis
+  „[obrazek niedostępny]” albo „[nagranie niedostępne]” (o rodzaju napisu decyduje rozszerzenie w `name`).
+- **`message`** działa jak dotąd: z pustym `body` jest pomijana w całości, a przy `sent: true` program `media` nie czyta.
+
 Certyfikat serwera, który nie przeszedł weryfikacji, kończy połączenie oknem „Weryfikacja certyfikatu” jak dla
 XMPP. Hasło konta trafia do wtyczki tylko w `connect` i nie jest zapisywane w logach. Identyfikatory kontaktów
 (`id`, `from`, `to`) to litery, cyfry, `.`, `_` i `-` (do 64 znaków); nazwy, grupy, opisy i treści program
@@ -1047,7 +1062,7 @@ nie musi sprawdzać wersji.
 | Zdarzenie / akcja | Pola | Działanie |
 |---|---|---|
 | zdarzenie `history-request` | `request`, `to` (kontakt) albo `room` (konferencja), `before` (`{time, id}` najstarszego pokazanego wiersza – `time` w sekundach, `id` albo `null`; `null` – rozmowa bez wierszy), `limit` (50) | prośba o najwyżej `limit` wiadomości starszych niż `before` |
-| akcja `history-page` | `request`, `items` (do 100, od najstarszej: `from` albo `sent: true`, `body`, `time`, `id`; w konferencji `nick`; obrazki jak w `message`; od 0.9.15 – z funkcją `reactions` – `reactions: {their: [...], mine: [...]}`: reakcje innych i własne, starszy program pole pomija), `more` (`true` – są jeszcze starsze) albo `error` (powód dla użytkownika) | wiersze nad pokazanymi; `more: false` – „Początek rozmowy” |
+| akcja `history-page` | `request`, `items` (do 100, od najstarszej: `from` albo `sent: true`, `body`, `time`, `id`; w konferencji `nick`; obrazki jak w `message`; od 0.9.24 (`host.media`) `media` jak w `room-message`; od 0.9.15 – z funkcją `reactions` – `reactions: {their: [...], mine: [...]}`: reakcje innych i własne, starszy program pole pomija), `more` (`true` – są jeszcze starsze) albo `error` (powód dla użytkownika) | wiersze nad pokazanymi; `more: false` – „Początek rozmowy” |
 
 `id` własnej wiadomości wysłanej z programu to identyfikator programu z `send-message` – w `before` może przyjść
 każdy z nich, a w `items` wtyczka podaje identyfikator programu, gdy go zna (program pomija wiadomości już
