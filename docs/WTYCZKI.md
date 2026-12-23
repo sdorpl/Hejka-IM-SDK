@@ -600,7 +600,7 @@ wiedzieć, czemu nic się nie otworzyło).
 
 | Nazwa | API | Dane | Kiedy |
 |---|---|---|---|
-| `start` (typ `start`) | 1 | `plugin {id, name, version}`, `settings`, `host {api, version, utc_offset}` (najnowsza wersja API i od 0.8.3 wersja programu – wtyczka może sprawdzić, czy program zna nowszą akcję, np. `http-request`; od 0.9.24 `media` – akcje, w których program czyta odnośniki do plików, niżej „Pliki”; od 0.9.3 `utc_offset` – strefa czasowa systemu w minutach od UTC, do daty i godziny z sieci; od 0.9.24 `styles` – rodzaje zakresów formatowania ponad pierwszy zestaw) | uruchomienie instancji |
+| `start` (typ `start`) | 1 | `plugin {id, name, version}`, `settings`, `host {api, version, utc_offset}` (najnowsza wersja API i od 0.8.3 wersja programu – wtyczka może sprawdzić, czy program zna nowszą akcję, np. `http-request`; od 0.9.24 `media` – akcje, w których program czyta odnośniki do plików, i `message_media` – czy w `message` także bez treści i z `sent`, niżej „Pliki”; od 0.9.3 `utc_offset` – strefa czasowa systemu w minutach od UTC, do daty i godziny z sieci; od 0.9.24 `styles` – rodzaje zakresów formatowania ponad pierwszy zestaw) | uruchomienie instancji |
 | `connect` | 1 | `login`, `password`, `status`, `description`, `server` (`{host, port}` albo `null` – domyślny sieci) | połączenie konta |
 | `set-status` | 1 | `status` (`available`, `chatty`, `away`, `extended_away`, `busy`; API 2 także `invisible`), `description` | zmiana własnego stanu |
 | `send-message` | 1 | `to` (login kontaktu), `body` (tekst); API 3 także `id` (identyfikator wiadomości – do `message-ack` i `message-error`; litery, cyfry, `-`, `_`, `.`, do 64 znaków; może nie być, np. przy wiadomości do grupy) | wiadomość z okna rozmowy |
@@ -977,7 +977,12 @@ niego zostaw adres w treści, bo wiadomość z samym obrazkiem i pustym `body` p
 - **Powiadomienia:** obrazek z `time` albo z historii nie daje dźwięku, powiadomienia ani licznika.
 - **Błąd:** zły odnośnik nie gubi wiadomości. Gdy nie ma ona treści albo plik się nie pobrał, w miejscu pliku jest napis
   „[obrazek niedostępny]” albo „[nagranie niedostępne]” (o rodzaju napisu decyduje rozszerzenie w `name`).
-- **`message`** działa jak dotąd: z pustym `body` jest pomijana w całości, a przy `sent: true` program `media` nie czyta.
+- **`message`** z treścią od rozmówcy działa jak dotąd (plik osobno, po pobraniu). Od 0.9.24 `media` działa w niej także
+  z pustym `body` i razem z `sent: true` – **sprawdź listę `host.message_media`** (`["empty", "sent"]`); starszy program
+  wiadomość z pustym `body` pomija w całości, a przy `sent: true` pola nie czyta, więc zostaw mu adres w treści. Program
+  pobiera te pliki od razu, także z `time`. Powiadomienie i lista rozmów pokazują „[obrazek]” albo „[nagranie]”, nie adres.
+  Z `time` i `sent: true` – bez dźwięku i powiadomienia. Sam obrazek z `id`, które rozmowa już ma, drugi raz się nie pokaże;
+  tak jak przy tekście nie odsyłaj wiadomości wysłanych z tego programu.
 
 Certyfikat serwera, który nie przeszedł weryfikacji, kończy połączenie oknem „Weryfikacja certyfikatu” jak dla
 XMPP. Hasło konta trafia do wtyczki tylko w `connect` i nie jest zapisywane w logach. Identyfikatory kontaktów
