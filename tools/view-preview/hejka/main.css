@@ -528,6 +528,18 @@ html.overlay-scrollbars #list::-webkit-scrollbar-thumb:hover { background: var(-
 }
 .online-only .group-vis { border-color: #2f7d32; background: radial-gradient(circle at 40% 35%, #8ee07a 0%, #2e9b33 100%); }
 .group-empty { margin: 8px; color: var(--hk-dim); }
+/* Przypięte rozmowy nad grupami (pinned.js): „#” pokoju w miejscu stanu, miejsce pod nazwą. */
+.pinned-hash { flex: none; width: 16px; color: var(--hk-dim); font-weight: bold; text-align: center; }
+.pinned-row { user-select: none; -webkit-user-select: none; }
+.pinned-row .contact-text { flex: 1; }
+.pinned-row .unread-count { align-self: center; }
+.pinned-row.off .contact-text, .pinned-row.off .pinned-hash, .pinned-row.muted .contact-name { opacity: 0.6; }
+.pinned-row.dragging { opacity: 0.5; }
+.pinned-row.drop-before { box-shadow: inset 0 2px 0 var(--hk-accent); }
+.pinned-row.drop-after { box-shadow: inset 0 -2px 0 var(--hk-accent); }
+.pinned-row:focus-visible, #pinned .group-head:focus-visible { outline: 1px dotted var(--hk-accent); outline-offset: -2px; }
+#pinned .unread-count.fresh { width: 8px; height: 8px; box-sizing: border-box; }
+.unread-count.quiet { background: var(--hk-accent-muted); }
 .group { margin-bottom: 4px; }
 .group-head { cursor: default; }
 
@@ -801,6 +813,9 @@ dialog.fix-dialog .help { margin: -6px 0 8px 22px; font-size: 11px; color: var(-
 .touch-modern .swipe-host { position: relative; }
 /* Tło wiersza kryjące: skórki dają `.contact:hover` półprzezroczyste i spod wiersza prześwitywał kolor akcji. */
 .touch-modern .swiping { position: relative; z-index: 1; background-color: var(--hk-bg) !important; will-change: transform; }
+/* Wiersz historii jest przygaszony kryciem – w ruchu przygasza się tylko treść, tło zostaje kryjące. */
+.touch-modern .msg.history.swiping { opacity: 1; }
+.touch-modern .msg.history.swiping > * { opacity: 0.6; }
 .touch-modern .swipe-back { transition: transform 0.18s cubic-bezier(0.3, 1.4, 0.5, 1); }
 .touch-modern .swipe-under { position: absolute; left: 0; right: 0; z-index: 0; display: flex; align-items: center;
   padding: 0 18px; overflow: hidden; color: #fff; font-weight: bold; background: linear-gradient(180deg, #3fae2f, #1d6418); }

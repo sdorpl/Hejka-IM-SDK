@@ -693,3 +693,9 @@ html.touch-modern .m-level > #details label.check input { width: 22px; height: 2
 .touch-modern .rail-line { flex: none; width: 32px; border-top: 1px solid var(--hk-line); }
 .touch-modern :is(.rail-badge, #conv-context-badge).fresh { min-width: 10px; width: 10px; height: 10px; padding: 0; }
 .touch-modern .ctx-sub { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--hk-dim); font-size: 13px; font-weight: normal; }
+
+/* Widżet reakcji nowego interfejsu telefonu (chat-quick.js): w treści rozmowy pod ostatnią odebraną wiadomością. */
+.touch-modern #messages > #msg-quick { position: static; width: fit-content; max-width: 100%; margin: 0 0 6px; border-radius: 22px;
+  box-shadow: none; }
+.touch-modern #msg-quick button { min-width: 44px; height: 44px; border-radius: 22px; font-size: 20px; }
+.touch-modern #msg-quick button:active { background: var(--hk-hover); }

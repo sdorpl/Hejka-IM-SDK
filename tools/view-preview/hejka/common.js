@@ -1259,9 +1259,17 @@ const Hejka = (() => {
       : h("span", { class: "emoticon", title: code }, item.text);
   }
 
+  // Wiersz z samym plikiem (`{media:…}`, `{media-wait:…}`) – napis, jak `media::MediaMark` w rdzeniu.
+  const MEDIA_LINE = /^\s*\{media(?::[0-9a-f]{40}\.(?:(png|jpg|gif|webp)|m4a|mp3|ogg|wav|aac|webm)|-wait:[0-9a-f]{40}\.(?:(image)|audio))\}\s*$/;
+  const mediaText = (s) => {
+    const m = MEDIA_LINE.exec(s);
+    return m ? (m[1] || m[2] ? tr("[obrazek]") : tr("[nagranie]")) : s;
+  };
   /** Znaczniki emoji sieci wtyczek (`{emoji:<id>:<nazwa>}`, od 0.9.23) jako `:nazwa:` – tam, gdzie jest sam tekst. */
-  const emojiText = (s) => (s && s.includes("{emoji:")
+  const plainEmoji = (s) => (s && s.includes("{emoji:")
     ? s.replace(/\{emoji:[a-z0-9_-]{1,32}:([A-Za-z0-9_~-]{1,32})\}/g, ":$1:") : s);
+  /** Treść wiersza jako sam tekst: bez znaczników emoji i plików. */
+  const emojiText = (text) => plainEmoji(text && mediaText(text));
 
   /** Adres sieci z wtyczki (`protocol.uri`, API 3), np. `gg:12345` – otwiera program (rdzeń sprawdza login). */
   const NET_SCHEME = /^[a-z][a-z0-9+.-]{1,31}$/;
@@ -1533,9 +1541,10 @@ const Hejka = (() => {
      * Przesunięcie poziome elementów `item` w `box` (wiersze listy): element idzie za palcem, spod niego
      * wychodzi tło akcji (`.swipe-under` z ikoną i napisem), po progu – wibracja, puszczenie wykonuje akcję,
      * inaczej sprężynowy powrót. `left` / `right` – {label, icon, cls, run(el)} albo funkcja zwracająca je
-     * dla elementu (null – bez akcji w tę stronę). Ruch pionowy oddaje przewijanie listy.
+     * dla elementu (null – bez akcji w tę stronę). Ruch pionowy oddaje przewijanie listy. `through` – ruch w stronę
+     * bez akcji zostaje dla okna (panel uczestników), wiersz stoi.
      */
-    function swipe(box, { item, left, right, enabled }) {
+    function swipe(box, { item, left, right, enabled, through = false }) {
       box.dataset.hkTouch = "pan-y"; // tylko pod `.touch-modern` (main.css)
       let s = null;
       const pick = (side, el) => (typeof side === "function" ? side(el) : side) || null;
@@ -1548,7 +1557,7 @@ const Hejka = (() => {
         s = null;
         if (!swipesOn() || !ev.isPrimary || ev.button !== 0 || inEdge(ev.clientX) || ev.hejkaEdge || editable(ev.target)) return;
         const el = ev.target instanceof Element ? ev.target.closest(item) : null;
-        if (!el || !box.contains(el) || (enabled && !enabled(el))) return;
+        if (!el || !box.contains(el) || sideways(ev.target) || (enabled && !enabled(el))) return;
         s = { el, id: ev.pointerId, x: ev.clientX, y: ev.clientY, dx: 0, locked: false, under: null, side: null, armed: false };
       });
       box.addEventListener("pointermove", (ev) => {
@@ -1567,6 +1576,7 @@ const Hejka = (() => {
         if (!s.locked) {
           if (Math.abs(dy) > SLOP && Math.abs(dy) >= Math.abs(dx)) { s = null; return; }
           if (Math.abs(dx) < SLOP + 2 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+          if (through && !pick(dx > 0 ? right : left, s.el)) { s = null; return; }
           s.locked = true;
           s.from = ev.clientX; // wiersz rusza spod palca od zera – bez przeskoku o próg
           s.width = s.el.offsetWidth;
@@ -1688,6 +1698,15 @@ const Hejka = (() => {
       box.addEventListener("pointercancel", end);
     }
 
+    /** Element (albo jego otoczenie) ma własny ruch w bok: galeria (`data-hk-sideways`) albo przewijanie w poziomie. */
+    function sideways(t) {
+      for (let el = t instanceof Element ? t : null; el && el !== document.body; el = el.parentElement) {
+        if (el.dataset.hkSideways !== undefined) return true;
+        if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+      }
+      return false;
+    }
+
     /** Element przeciągany naszym gestem: WebView nie liczy z ruchu rozpędu przewijania – inaczej następne
      *  stuknięcie (do ~0,5 s) tylko „zatrzymywało” ten rozpęd i nie dawało kliknięcia. Zwraca `el`. */
     function still(el) {
@@ -1787,9 +1806,11 @@ const Hejka = (() => {
      * gestem, `band` – szerokość pasa za skrajnymi 24 px. Skrajne 24 px też otwierają (nawigacja trzema przyciskami
      * nie ma tam gestu), ale panel rusza dopiero po `EDGE_HOLD` px: przy systemowym Wstecz dotyk zabiera wcześniej
      * system (`pointercancel`), a gest przerwany zawsze wraca do stanu sprzed ruchu. Zwraca `open()`, `close()`
-     * i `isOpen()` (stan docelowy – także w trakcie animacji).
+     * i `isOpen()` (stan docelowy – także w trakcie animacji). `anywhere(cel)` – otwieranie także spoza pasa, gdy ruch
+     * od początku idzie w stronę otwierania, a dotknięty element nie ma własnego przesunięcia w bok;
+     * z tych miejsc działa też zamykanie.
      */
-    function drawer({ side, layer, panels = () => [layer()], scrim = 0, width, show, hide, enabled, band = 36,
+    function drawer({ side, layer, panels = () => [layer()], scrim = 0, width, show, hide, enabled, anywhere, band = 36,
       body = document.body }) {
       const dir = side === "left" ? 1 : -1; // znak ruchu otwierającego
       const st = { p: 0, target: 0, anim: null, shown: false, w: 300 };
@@ -1877,8 +1898,9 @@ const Hejka = (() => {
             // Pole pisania bez fokusu nie blokuje szuflady; z fokusem palec przesuwa kursor i zaznaczenie.
             const field = editable(event.target);
             if (!swipesOn() || tap || (field && field === document.activeElement)) return cancel();
-            const opening = !st.shown && inBand(x0) && (!enabled || enabled());
-            const closing = st.shown && layer().contains(event.target);
+            const inside = () => !!anywhere && (x - x0) * dir > 0 && !sideways(event.target) && anywhere(event.target);
+            const opening = !st.shown && (!enabled || enabled()) && (inBand(x0) || inside());
+            const closing = st.shown && (layer().contains(event.target) || (!!anywhere && anywhere(event.target)));
             if (!opening && !closing) return cancel();
             st.anim?.stop();
             cancelHold();
@@ -1909,7 +1931,10 @@ const Hejka = (() => {
             release(speed.speed(event.timeStamp, x), f);
           }
         };
-        const config = { axis: "x", filterTaps: true, threshold: 10, pointer: { capture: false } };
+        // Oś z kilku pikseli, nie z pierwszej próbki (drgnięcie palca w dół blokowało cały gest). Pusty rodzaj wskaźnika
+        // ma dotyk bez rodzaju narzędzia (część sterowników, `adb input`) – bez progu biblioteka nie wybiera osi wcale.
+        const config = { axis: "x", axisThreshold: { mouse: 0, touch: 6, pen: 8, "": 6 }, filterTaps: true, threshold: 10,
+          pointer: { capture: false } };
         new DragGesture(body, handler, config);
       }
 

@@ -444,6 +444,7 @@ function listBlock(v, b) {
         "view-item-selected": !!it.selected, [`view-indent-${it.indent}`]: !!it.indent })}
       tabindex=${it.header ? -1 : 0} aria-current=${it.selected ? "true" : nothing}
       @click=${() => pick(it)}
+      @contextmenu=${(ev) => { if (it.menu) { ev.preventDefault(); openMenu(v, b.id, it, it.menu, ev.currentTarget); } }}
       @keydown=${(ev) => {
         if (ev.key === "Enter") pick(it);
         else if (b.reorder && !q && ev.altKey && (ev.key === "ArrowUp" || ev.key === "ArrowDown")) {
