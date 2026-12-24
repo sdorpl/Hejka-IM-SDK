@@ -203,11 +203,12 @@ Hejka.m = (() => {
   // ------------------------------------------------------------ K2: lista
   /**
    * Lista z wierszami ≥ 56 px. `row(item)` → {title, sub, icon, avatar (JID), open(), menu() → pozycje,
+   * glyph (znak zamiast ikony, np. „#”), room (ikona zastępuje awatar pokoju – wspólny kształt awatarów),
    * head (nagłówek arkusza akcji, jak w `Hejka.popup`), toggle: {checked, change(on), disabled}, disabled (wiersz
-   * wyszarzony, bez działania), extra (węzeł pod podtytułem, np. pasek postępu – R2), cls (dodatkowa klasa)}. Dotknięcie – `open`,
+   * wyszarzony, bez działania), badge (liczba albo „•” – nieprzeczytane), extra (węzeł pod podtytułem, np. pasek postępu – R2), cls (dodatkowa klasa)}. Dotknięcie – `open`,
    * a bez niego menu; przytrzymanie i „⋮” – menu. `empty` – {text, action: {label, run}} dla pustej listy
    * (akcja tylko wtedy, gdy poziom nie ma akcji głównej K3 z tym samym poleceniem).
-   * Zwraca {el, update(items)}.
+   * Nagłówek w środku listy: {section, open() – zwijanie, folded, count, cls}. Zwraca {el, update(items)}.
    */
   function list({ row, empty, label = "" } = {}) {
     const ul = listNode("m-list", label);
@@ -215,8 +216,15 @@ Hejka.m = (() => {
       const items = r.menu ? r.menu() : null;
       if (items && items.length) Hejka.popup(items, x, y, r.head ? { head: r.head } : {});
     };
+    const sectionView = (r) => (r.open
+      ? tpl`<li class=${`m-section m-section-fold ${r.cls || ""}`.trim()} role="button" tabindex="0" aria-expanded=${String(!r.folded)}
+        @click=${() => r.open()} @keydown=${(ev) => { if (ev.key === "Enter") r.open(); }}><span class="m-section-mark"
+        aria-hidden="true">${r.folded ? "▸" : "▾"}</span><span class="m-section-name">${r.section}</span>${r.count
+        ? tpl`<span class="m-section-count">${r.count}</span>` : nothing}</li>`
+      : tpl`<li class=${`m-section ${r.cls || ""}`.trim()}>${r.section}</li>`);
     const rowView = (item) => {
       const r = row(item);
+      if (r.section) return sectionView(r);
       const click = (ev) => {
         if (r.disabled) return;
         if (r.open) { r.open(); return; }
@@ -231,9 +239,10 @@ Hejka.m = (() => {
       return tpl`<li class=${["m-row", r.disabled ? "m-row-disabled" : "", r.cls || ""].filter(Boolean).join(" ")} role="button"
         tabindex=${r.disabled ? "-1" : "0"} aria-disabled=${r.disabled ? "true" : nothing} @click=${click} @contextmenu=${context}
         @keydown=${(ev) => { if (ev.key === "Enter") ev.currentTarget.click(); }}>
-        ${r.avatar ? Hejka.avatarNode(r.avatar, "avatar m-row-avatar") : rowIcon(r.icon)}
+        ${r.avatar ? Hejka.avatarNode(r.avatar, "avatar m-row-avatar") : rowIcon(r.icon, r.glyph, r.room)}
         ${rowText(r)}
         <div class="m-row-end">
+          ${r.badge ? tpl`<span class="m-badge" title=${r.badgeTitle || tr("Nieprzeczytane")}>${r.badge}</span>` : nothing}
           ${r.toggle ? tpl`<input type="checkbox" class="m-switch" role="switch" aria-label=${r.title} .checked=${live(!!r.toggle.checked)}
             ?disabled=${!!r.toggle.disabled} @click=${(ev) => ev.stopPropagation()} @change=${(ev) => r.toggle.change(ev.currentTarget.checked)}>` : nothing}
           ${r.menu ? moreView(tr("Więcej poleceń"), (x, y) => showMenu(r, x, y)) : nothing}
@@ -244,7 +253,8 @@ Hejka.m = (() => {
   }
 
   const listNode = (cls, label) => node(tpl`<ul class=${cls} role="list" aria-label=${label || nothing}></ul>`);
-  const rowIcon = (icon) => tpl`<span class="m-row-icon" data-icon=${icon || nothing} aria-hidden="true"></span>`;
+  const rowIcon = (icon, glyph, room) => tpl`<span class=${`m-row-icon${room ? " m-row-room" : ""}`} data-icon=${(!glyph && icon) || nothing}
+    aria-hidden="true">${glyph || nothing}</span>`;
   const rowText = (r) => tpl`<div class="m-row-text"><div class="m-row-title">${r.title}</div>${r.sub
     ? tpl`<div class="m-row-sub">${r.sub}</div>` : nothing}${r.extra || nothing}</div>`;
   /** Przycisk „⋮” wiersza; `open(x, y)` – menu przy przycisku. */

@@ -823,7 +823,7 @@ sieci) – program wysyła `room-create`, okno pokoju otwiera się po `room-join
 program pokazuje jako pytanie „Czy chcesz dołączyć?” bez okna dołączania (sieć nie zna pseudonimów ani haseł
 pokojów). Do konferencji, z której się wyszło, wraca się tylko z nowego zaproszenia. Temat, konfiguracja,
 uprawnienia i zniszczenie pokoju – w konferencjach sieci wtyczki ich nie ma (komunikat w oknie pokoju). Limity:
-do 32 konferencji i 32 zaproszeń naraz na konto, do 100 uczestników w akcji; akcje z konferencji, w której sesji
+do 128 konferencji (przed programem 0.9.26 – do 32) i 32 zaproszeń naraz na konto, do 100 uczestników w akcji; akcje z konferencji, w której sesji
 nie ma, są odrzucane.
 
 ### Lista pokoi (API 3, `room-list`, od 0.9.3)
@@ -864,8 +864,8 @@ dla `channel` i `thread` to identyfikator pokoju sieci – wybór wysyła `room-
 serwerów Discorda; tylko bez rodzica, wymaga zdolności `spaces`; starszy program odrzuca całą listę z folderem –
 wysyłaj go według `host.version`), `name` do 100 znaków (znaki sterujące – spacja), `parent` –
 węzeł **wcześniej** na liście: `space` bez rodzica albo (od 0.9.14) w `folder`, `category` – bez rodzica albo w `space`, `channel`
-i `voice` – bez rodzica, w `space` albo `category`, `thread` – w `channel`. Liczniki przycięte do 9999. Do 2000
-węzłów. Rodzaj bez zdolności, zły rodzic, powtórzony `id` – cała lista odrzucona (błąd akcji), poprzednie
+i `voice` – bez rodzica, w `space` albo `category`, `thread` – w `channel`. Liczniki przycięte do 9999. Do 5000
+węzłów (przed programem 0.9.26 – do 2000, dłuższa lista odrzucona w całości). Rodzaj bez zdolności, zły rodzic, powtórzony `id` – cała lista odrzucona (błąd akcji), poprzednie
 drzewo zostaje. `mentions` i `muted` bez zdolności program pomija. Po rozłączeniu drzewa nie ma – wtyczka
 wysyła je po połączeniu i przy każdej zmianie (nowa wiadomość w kanale, wyciszenie).
 

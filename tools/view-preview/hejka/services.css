@@ -136,6 +136,9 @@ body.waiting #buttons button { opacity: 0.6; }
 .view-tab-close { opacity: 0.6; }
 .view-tab-close:hover { opacity: 1; }
 .plugin-view { flex: 1 1 auto; padding: 8px; }
+/* Bloki widoku mają pełną wysokość, a przewija się widok: lista z `overflow: hidden` jako element kolumny flex
+   ściskała się poniżej treści i ucinała wiersze bez możliwości przewinięcia. */
+.plugin-view > * { flex-shrink: 0; }
 .view-list { list-style: none; margin: 0; padding: 0; }
 .view-item { display: flex; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 4px; cursor: pointer; }
 .view-item:hover, .view-item:focus { background: var(--hk-hover); outline: none; }

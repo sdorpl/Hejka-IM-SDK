@@ -35,6 +35,7 @@ html.touch-modern .addons-window #body .side .button { min-height: 44px; }
 
 /* appearance.css (appearance) */
 .mobile:where([data-hk-window="appearance"]) #bar .button { min-height: 40px; }
+.mobile .appearance-window .choice select { min-height: 44px; padding: 0 10px; font-size: 15px; }
 /* Nowy interfejs telefonu (etap 12d R5): zmiany zapisują się od razu – bez OK i Zastosuj, kolumny jedna pod drugą. */
 html.touch-modern:where([data-hk-window="appearance"]) #bar { display: none; }
 html.touch-modern .m-adopt #columns { flex-direction: column; }
@@ -214,6 +215,10 @@ html.mobile #console-send .button, html.mobile #console-send button { min-height
 /* Telefon: przyciski ≥ 44 px. */
 html.mobile .omemo-list li .button, html.mobile:where([data-hk-window="omemo"]) #bar .button { min-height: 44px; flex: 1 1 0; }
 
+/* Arkusz menu: polecenia z kafelków (`sheetQuick`), dolnego paska i okna „Dodatki” nie powtarzają się na liście. */
+.menu-sheet #compact-menu :is([data-action="message-to"], [data-action="add-contact"], [data-action="seek"], [data-action="room-join"],
+  [data-action="room-list"], [data-action="install-addon"], [data-action="message-to"] + hr) { display: none; }
+
 /* room.css (adhoc, cert, disco, favorites, impexp, plugin-dialog, plugin-view, register, room-config, room-create, room-join, search, tasks) */
 /* Telefon (360 px): pola i przyciski ≥ 44 px, stopka zawijana i rozciągnięta, zakładki i wiersze listy do dotknięcia,
    powiązania pokoju – lista nad przyciskami. Wspólne dla okien z `room-window` (pokoje, usługi, Ad-Hoc, certyfikat,
@@ -241,6 +246,16 @@ html.mobile :where(.room-window) .toolbar .button { min-height: 44px; min-width:
 html.mobile :where(.room-window) .addr { flex-wrap: wrap; }
 html.mobile dl.props { grid-template-columns: minmax(0, 1fr); }
 html.mobile dl.props dd { margin-bottom: 4px; }
+
+/* Pokoje rozmów w układzie telefonu (Dołącz, Nowy pokój, Konfiguracja): formularz K4 na całą szerokość. */
+html.touch-modern body.room-window.m-built { padding: 0; gap: 0; }
+.room-m { flex: none; }
+html.touch-modern .room-m label.check:has(.m-switch) { flex-direction: row-reverse; justify-content: space-between; }
+html.touch-modern .room-m label.check input.m-switch { width: 46px; height: 28px; margin: 0; }
+.room-m-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.room-m-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; color: var(--hk-fg); }
+.room-m-address { margin: -4px 0 16px; font-size: 14px; color: var(--hk-accent); overflow-wrap: anywhere; }
+.m-row-danger .m-row-title { color: var(--hk-error); }
 
 /* services.css (adhoc, cert, disco, favorites, impexp, plugin-dialog, plugin-view, popup, register, search, tasks) */
 /* Telefon (wąski ekran): panele jeden pod drugim zamiast obok siebie (wyszukiwanie – formularz nad
@@ -276,7 +291,6 @@ html.touch-modern .room-window .field select, html.touch-modern .room-window sel
 /* Telefon (nowy interfejs, etap 12d R2): formularz katalogu w kolumnie. */
 html.touch-modern .m-search-form { display: flex; flex-direction: column; gap: 8px; padding: 8px 16px; }
 html.touch-modern .m-search-form select, html.touch-modern .m-search-form input { min-height: 40px; }
-.mobile .view-item { min-height: 44px; }
 html.mobile .plugin-view label.field.field-check { min-height: 48px; }
 html.mobile .view-switch { width: 46px; height: 28px; border-radius: 14px; }
 html.mobile .view-switch::after { width: 22px; height: 22px; }
@@ -303,6 +317,11 @@ html.mobile :is(.view-card, .view-card-option, .view-list, .view-savebar, .view-
 html.mobile .view-section-nav { padding: 0; border: 0; background: none; }
 
 /* settings.css (settings) */
+/* Strona Ustawień na poziomie widoku przewija się tylko w pionie (jak `#pages` poza nowym interfejsem). */
+html.touch-modern:where([data-hk-window="settings"]) .m-level { overflow-x: hidden; }
+/* Nowy interfejs: pola Proxy pod nazwami, na całą szerokość. */
+html.touch-modern #page-proxy label.check { flex-direction: column; align-items: stretch; gap: 4px; margin-bottom: 10px; }
+html.touch-modern #page-proxy label.check :is(input, select) { flex: none; box-sizing: border-box; width: 100%; min-height: 44px; }
 /* Telefon: jedna kolumna (także gdy skórka ustala własną siatkę pulpitu). */
 .mobile .dashboard { grid-template-columns: minmax(0, 1fr); }
 /* Telefon: wąski pasek – sama ikona (podpis w aria-label i title). */
@@ -442,15 +461,32 @@ html[data-hk-opt-animations="off"] .pull-badge.busy > span { animation-duration:
 .m-row-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
   border-radius: 50%; background: var(--hk-avatar-bg); color: var(--hk-avatar-fg); }
 .m-row-icon[data-icon]::before { width: 22px; height: 22px; margin: 0; }
-.m-row-avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; }
+/* Awatar (i ikona pokoju zamiast niego) ma wspólny kształt programu – main.css, data-hk-avatar. */
+.m-row-avatar { flex: none; width: 40px; height: 40px; }
+.m-row-icon.m-row-room { border-radius: var(--hk-avatar-radius, 4px); }
 .m-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .m-row-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 16px; color: var(--hk-fg); }
 .m-row-sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; color: var(--hk-muted); }
 .m-row-end { flex: none; display: flex; align-items: center; }
+/* Jeden licznik nieprzeczytanych na telefonie: lista kontaktów, grupy, przypięte, Powiadomienia, Czaty. */
+.m-badge, .touch-modern :is(.unread-count:not(.fresh), .group-unread:not(:empty)) { flex: none; display: inline-grid; place-items: center;
+  box-sizing: border-box; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--hk-unread, #d92d20);
+  color: #fff; font-size: 13px; line-height: 1; font-weight: bold; }
+.touch-modern .unread-count.quiet { background: var(--hk-accent-muted); }
+.touch-modern .ev-list .unread-count.fresh { width: 10px; min-width: 0; height: 10px; padding: 0; border-radius: 50%; font-size: 0; }
+.m-badge { margin: 0 4px 0 8px; }
 .m-row-more { min-width: var(--hk-m-touch, 48px); min-height: var(--hk-m-touch, 48px); margin: 0; padding: 0; border: 0;
   border-radius: 50%; background: none; color: var(--hk-muted); font-size: 22px; }
 .m-row-chevron { padding: 0 12px 0 4px; font-size: 22px; color: var(--hk-dim); }
-.m-switch { width: 44px; height: 26px; margin: 0 12px 0 4px; accent-color: var(--hk-accent); }
+.m-switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 0 12px 0 4px;
+  border: 1px solid var(--hk-card-border); border-radius: 14px; background: var(--hk-bg); transition: background 0.15s; }
+.m-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--hk-muted); transition: left 0.15s; }
+.m-switch:checked { background: var(--hk-accent); border-color: var(--hk-accent); }
+.m-switch:checked::after { left: 20px; background: var(--hk-card); }
+.m-switch:disabled { opacity: 0.5; }
+/* Pola wyboru i suwaki w kolorze akcentu skórki w każdym oknie (wcześniej tylko w arkuszach i formularzach). */
+html.touch-modern input:is([type=checkbox], [type=radio], [type=range]) { accent-color: var(--hk-accent); }
 .m-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 48px 24px;
   text-align: center; font-size: 15px; color: var(--hk-dim); }
 .m-empty p { margin: 0; }
@@ -514,7 +550,12 @@ body.m-built:has(.m-level:not([hidden]) .m-primary-box) > .m-snack { bottom: cal
 /* Nagłówek sekcji listy. */
 .m-section { margin: 0; padding: 14px 16px 4px; font-size: 13px; font-weight: bold; text-transform: uppercase;
   letter-spacing: 0.04em; color: var(--hk-m-section-fg, var(--hk-accent)); }
-.m-section[hidden], .m-list[hidden] { display: none; }
+.m-section[hidden], .m-list[hidden], .m-primary-box[hidden] { display: none; }
+/* Nagłówek zwijany (np. serwer sieci w „Przeglądaj”): cel dotyku 48 px, z prawej liczba. */
+.m-section-fold { display: flex; align-items: center; gap: 8px; min-height: var(--hk-m-touch, 48px); padding: 0 16px; font-size: 14px;
+  text-transform: none; letter-spacing: 0; border-bottom: 1px solid var(--hk-line); cursor: default; }
+.m-section-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-section-count { flex: none; font-weight: normal; font-size: 13px; color: var(--hk-muted); }
 
 /* Warstwa na cały ekran (formularz K4, wybór kontaktu K6): nad widokami okna głównego, pod arkuszami. */
 .m-layer { position: fixed; inset: 0; z-index: 44; display: flex; flex-direction: column; background: var(--hk-bg);
@@ -609,7 +650,9 @@ html.touch-modern dialog.m-wizard details.advanced > summary { min-height: var(-
 .m-root .plugin-content .plugin-text { font-size: 15px; }
 .m-root .plugin-content .plugin-image { max-width: 100%; }
 .m-root .plugin-content #fields { margin: 0; padding: 0; border: 0; background: none; }
-.m-root .plugin-content { overflow: visible; }
+.m-root .plugin-content { overflow: visible; flex: 1 0 auto; }
+/* Przewija się cały poziom – tabela i pozostałe części okna mają pełną wysokość. */
+.m-root .plugin-content > :is(*, #table-box) { flex: none; }
 .m-root .plugin-content .symbols .symbol { min-height: var(--hk-m-touch, 48px); }
 .m-root .m-actions { position: sticky; bottom: 0; margin-top: auto; display: flex; flex-direction: column-reverse; gap: 8px;
   padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--hk-bg); border: 0; }
@@ -624,6 +667,8 @@ html.touch-modern dialog.m-wizard .buttons:not(:has(> :not([hidden], .m-wiz-nav)
 /* ------------------------------------------------------------ etap 12d R2 */
 /* K2 – wiersz z błędem (dodatek z błędem, transfer przerwany, źródło z błędem): podtytuł w kolorze błędu. */
 .m-row-error .m-row-sub { color: var(--hk-error); }
+/* Wiersz „wartość nad nazwą” (strona źródła): czerwona wartość, nie nazwa. */
+.m-row-error-value .m-row-title { color: var(--hk-error); }
 /* K2 – pasek postępu pod podtytułem (transfery). */
 .m-row-progress { width: 100%; height: 4px; margin-top: 4px; accent-color: var(--hk-accent); }
 .m-row:has(.m-row-progress) { max-height: none; }
@@ -640,6 +685,8 @@ html.touch-modern dialog.m-wizard .buttons:not(:has(> :not([hidden], .m-wiz-nav)
 html.touch-modern .m-level > #details { flex: none; max-height: none; overflow: visible; margin: 0; padding: 12px 16px 24px;
   background: none; border: 0; white-space: normal; display: flex; flex-direction: column; gap: 10px; font-size: 15px; }
 html.touch-modern .m-level > #details .title { font-size: 18px; color: var(--hk-accent); }
+/* Nazwa dodatku jest w pasku widoku. */
+html.touch-modern .m-level > #details > .title { display: none; }
 html.touch-modern .m-level > #details .facts dd { word-break: break-word; }
 html.touch-modern .m-level > #details .desc { white-space: pre-wrap; }
 html.touch-modern .m-level > #details .row { min-height: var(--hk-m-touch, 48px); }
@@ -661,6 +708,17 @@ html.touch-modern .m-level > #details label.check input { width: 22px; height: 2
 .m-adopt footer, .m-adopt .toolbar, .m-adopt nav, .m-adopt header { flex-wrap: wrap; gap: 6px; }
 .m-adopt footer .button, .m-adopt .toolbar .button { min-height: 44px; }
 .m-adopt .view-close, .m-adopt #close, .m-adopt #cancel { display: none; }
+/* Polecenie jest już w pasku widoku. */
+html.touch-modern:where([data-hk-window="disco"]) .m-adopt #refresh, html.touch-modern:where([data-hk-window="console"]) .m-adopt #clear { display: none; }
+/* Panele jeden pod drugim (Przeglądarka usług, Ad-Hoc): pełna wysokość, przewija się cały widok – panele z własnym
+   przewijaniem w stałej wysokości ekranu ściskały się do zera („Lista właściwości”). */
+.m-adopt:has(> .split) { flex: none; }
+.m-adopt > .split { flex: none; }
+.m-adopt > .split > .panel { flex: none !important; }
+.m-adopt > .split > .panel > .box { flex: none; min-height: 44px; }
+.m-adopt > .split .form-box:not(:has(#form > *)) { display: none; }
+/* Pusty napis stanu nie odsuwa przycisków stopki. */
+.m-adopt footer > .status:empty { display: none; }
 .m-install #head h1 { font-size: 20px; }
 .m-install #description { flex: none; min-height: 0; max-height: none; overflow: visible; }
 .m-install .warn { font-size: 13px; }
@@ -671,7 +729,7 @@ html.touch-modern .m-level > #details label.check input { width: 22px; height: 2
 .m-install .m-row-sub { white-space: normal; overflow-wrap: anywhere; }
 
 /* Sortowanie (okno główne) – warstwa z dwiema listami przestawianymi. */
-.m-sort .m-layer-body { display: flex; flex-direction: column; }
+:is(.m-sort, .rv-servers) .m-layer-body { display: flex; flex-direction: column; }
 /* K2 – wiersz z dłuższym tekstem zawijanym (np. błąd źródła powiadomień). */
 .m-row-wrap { max-height: none; }
 .m-row-wrap .m-row-title { white-space: normal; overflow-wrap: anywhere; }
@@ -681,7 +739,7 @@ html.touch-modern .m-level > #details label.check input { width: 22px; height: 2
    nad paskiem systemu. */
 .view-m-level { padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); }
 .view-m-group { margin: 0; padding: 14px 4px 4px; font-size: 13px; font-weight: bold; text-transform: uppercase;
-  letter-spacing: 0.04em; color: var(--hk-m-section-fg, var(--hk-accent)); }
+  letter-spacing: 0.04em; color: var(--hk-m-section-fg, var(--hk-muted)); }
 .view-m-row { display: flex; align-items: center; gap: 14px; min-height: var(--hk-m-row-height, 56px); padding: 6px 4px;
   border-bottom: 1px solid var(--hk-line); cursor: default; }
 .view-m-row:active { background: var(--hk-row-hover); }
@@ -696,26 +754,23 @@ html.touch-modern .m-level > #details label.check input { width: 22px; height: 2
 .m-root .plugin-view label.field.field-check { display: grid; min-height: 48px; }
 /* Zakładki podstrony widoku wtyczki – „chipy” przyklejone pod paskiem K0. */
 .view-m-level .view-subtabs { position: sticky; top: 0; z-index: 4; gap: 6px; margin: -8px -12px 10px; padding: 8px 12px;
-  background: var(--hk-card); }
+  background: var(--hk-bg); }
 .view-m-level .view-subtabs button { min-height: 40px; padding: 0 14px; border: 1px solid var(--hk-card-border); border-radius: 20px; }
-.view-m-level .view-subtabs button.active { border-color: var(--hk-accent); background: var(--hk-accent-muted); }
-.m-root .plugin-view label.view-perm { flex-direction: row; align-items: center; gap: 12px; }
-/* „Chipy” podstrony i listy działów jak w Powiadomieniach (skórka standardowa). */
-.view-m-level .view-subtabs { background: var(--hk-bg); }
-.view-m-level .view-subtabs button { border-bottom: 1px solid var(--hk-card-border); border-radius: 20px; }
 .view-m-level .view-subtabs button.active { background: var(--hk-accent); border-color: var(--hk-accent); color: var(--hk-bg-deep); font-weight: bold; }
-.view-m-group { color: var(--hk-m-section-fg, var(--hk-muted)); }
+.m-root .plugin-view label.view-perm { flex-direction: row; align-items: center; gap: 12px; }
 
 /* Okno rozmowy – szuflada rozmów (chat-drawer.js, etap 12d M4): wspólna lista z drugim wierszem, szyna z „Wszystkie
    rozmowy” nad przestrzeniami, licznik na „☰”. */
 .touch-modern #conv-context { position: relative; }
-.touch-modern #conv-context-badge { right: 0; bottom: auto; top: 2px; background: var(--hk-accent); color: var(--hk-bg); font-weight: bold; }
+/* Szuflada i nagłówek rozmowy: przytrzymanie i gest nie zaznaczają napisów (jak na listach okna głównego). */
+.touch-modern :is(#context, #conv-head) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.touch-modern #conv-context-badge { right: 0; bottom: auto; top: 2px; background: var(--hk-unread, #d92d20); color: #fff; font-weight: bold; }
 .touch-modern #conv-context-badge[hidden] { display: none; }
 .touch-modern #context-rail { width: 62px; }
 .touch-modern #context.with-rail #context-tree { width: min(68vw, 280px); }
 .touch-modern .rail-all { display: flex; align-items: center; justify-content: center; }
 .touch-modern .rail-all[data-icon]::before { width: 22px; height: 22px; margin: 0; }
-.touch-modern .rail-all .rail-badge { background: var(--hk-accent); color: var(--hk-bg); }
+.touch-modern :is(.rail-all .rail-badge, .ctx-badge) { background: var(--hk-unread, #d92d20); color: #fff; }
 .touch-modern .rail-line { flex: none; width: 32px; border-top: 1px solid var(--hk-line); }
 .touch-modern :is(.rail-badge, #conv-context-badge).fresh { min-width: 10px; width: 10px; height: 10px; padding: 0; }
 .touch-modern .ctx-sub { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--hk-dim); font-size: 13px; font-weight: normal; }
