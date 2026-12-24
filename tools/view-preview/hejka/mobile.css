@@ -777,6 +777,7 @@ html.touch-modern:where([data-hk-window="disco"]) .m-adopt #refresh, html.touch-
 
 /* Reakcje w dymku (chat.js, `reactionsNode`): duże przyciski; pole dotyku „☺+” sięga 44 px, choć przycisk ma 36. */
 .mobile .msg-reactions { gap: 8px; margin-top: 6px; }
+.mobile .poll-answer { min-height: 48px; align-content: center; }
 /* `top`: wysoki przycisk wydłuża ostatnią linię tylko w dół – nie rozsuwa wierszy tekstu nad sobą. */
 .mobile .msg-reactions.add-only { margin: 0 0 0 8px; vertical-align: top; }
 .mobile .msg-reactions button { min-height: 36px; padding: 0 10px; border-radius: 18px; font-size: 16px; }
