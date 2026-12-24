@@ -700,6 +700,7 @@ wiedzieć, czemu nic się nie otworzyło).
 | `vcard-saved` | 3 | – | sieć zapisała własną wizytówkę (`vcard-set`) – okno „Wizytówka” się zamyka; błąd – akcja `error` |
 | `avatar-saved` | 3 | – | sieć zapisała własny awatar (`avatar-set`, od 0.8.3) – program od razu pokazuje nowy obrazek (albo jego brak); tylko po `avatar-set`, raz; błąd – akcja `error` |
 | `message-ack` | 3 | `from` (kontakt), `id` (z `send-message`), `state` (`delivered` albo `read`) | znacznik doręczenia albo przeczytania przy wiadomości w oknie rozmowy – jak potwierdzenia XMPP |
+| `news-read` | 3 | `source`, `key` (jak w `news-item`), od 0.9.27, uprawnienie `news` | wpis „Powiadomień” tego konta przeczytano poza programem (np. w innym kliencie sieci) – znika z liczby nieprzeczytanych; nieznany albo już przeczytany wpis jest pomijany, a program nie odsyła po tej akcji zdarzenia `news-read` |
 | `read-elsewhere` | 3 | `from` (kontakt) albo `room` (konferencja, w której jesteśmy; inna – pominięta), od 0.9.3 | rozmowę przeczytano w innym programie na tym koncie (np. potwierdzenie przeczytania z serwera sieci) – karta i lista ostatnich bez znacznika nieprzeczytanych; program nie odsyła po nim `chat-read`/`room-read` |
 | `message-error` | 3 | `to`, `id`, `text` | wiadomość nie została wysłana – na razie komunikat programu (okno rozmowy nie ma jeszcze błędów przy pojedynczych wiadomościach) |
 | `attention` | 3 | `from` | kontakt prosi o uwagę – jak „Zwróć uwagę” w XMPP (dźwięk, potrząśnięcie okna według ustawień) |
@@ -1162,13 +1163,27 @@ Od programu 0.9.24 (następne wydanie po 0.9.23) zakres może mieć także:
 | `spoiler` | `true` | treść zakryta do kliknięcia; zakryta także w powiadomieniach i cytatach |
 | `link` | adres `http(s)://`, do 2048 znaków, bez odstępów, `<`, `>`, `"` | zakres jest napisem odnośnika; gdy udaje inny adres, program dopisuje prawdziwą domenę |
 | `block` | `code`, `quote`, `h1`, `h2`, `h3`, `small` | osobny akapit: blok kodu, cytat, nagłówek, drobny tekst (podaj cały wiersz albo wiersze) |
+| `room` (od 0.9.27) | identyfikator konferencji tej sieci jak w `room-joined`: 1–64 znaki – litery, cyfry, `.`, `_`, `-` | zakres jest odnośnikiem do konferencji; wymaga funkcji `rooms` |
 
 ```json
 "styles": [{ "start": 0, "end": 6, "link": "https://example.org" }, { "start": 7, "end": 20, "block": "quote" }]
 ```
 
+**Odnośnik do konferencji (`room`)** służy każdej sieci, w której rozmówcy wskazują sobie pokoje: `#kanał` w IRC,
+kanał albo wątek serwera, zaproszenie do pokoju. Kliknięcie przechodzi do otwartej konferencji, a gdy nie jest
+otwarta – wysyła `room-join` z tym identyfikatorem, więc podawaj tylko pokoje, do których wtyczka umie wejść;
+odmowę zgłasza `room-left` z `reason`. Nieobowiązkowe `message` (`id` wiadomości w tej konferencji, znaki jak
+w `room`) i `time` (jej czas, sekundy od 1970 r.) prowadzą do konkretnej wiadomości, także starszej, jeśli wtyczka
+obsługuje historię. Bez `room` te dwa pola to błąd akcji. W `body` zostaw zwykłą nazwę – widać ją w powiadomieniach.
+Program zapamiętuje te odnośniki w archiwum (pozostałych stylów nie) i pokazuje je także w cytatach.
+
+```json
+{ "from": "ala", "body": "Zapraszam na #kuchnia",
+  "styles": [{ "start": 13, "end": 21, "room": "kuchnia", "message": "m-81", "time": 1798106400 }] }
+```
+
 Zakresy mogą się zagnieżdżać. **Sprawdź listę `host.styles` w zdarzeniu `start`** (np. `["code", "spoiler", "link",
-"block"]`): starszy program nie podaje jej i takie zakresy po cichu pomija – spoiler byłby odkryty, a adres odnośnika
+"block", "room"]`): starszy program nie podaje jej i takie zakresy po cichu pomija – spoiler byłby odkryty, a adres odnośnika
 zginąłby – więc bez wpisu na liście zostaw w treści zwykły tekst. Od 0.9.24 `styles` działa też w `message-correct`,
 a w wiadomości z obrazkami dopisanymi na końcu style zostają. Pole pisania nowych stylów nie zna: `` ` ``, `||`
 i `[napis](adres)` przychodzą w `body` tak, jak je wpisano.
