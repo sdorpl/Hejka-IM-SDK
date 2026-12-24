@@ -1063,6 +1063,12 @@ w pokojach Jabbera ich nie ma):
 | `message-react` | `from` / `to` + `sent`, `id`, `reactions` (cały zestaw osoby, pusty – wycofane; emoji, do 20) | `react` | `to`, `id`, `reactions` (cały własny zestaw) |
 | `message` z `reply_to` | `reply_to` – `id` wiadomości, na którą to odpowiedź | `send-message` z `reply_to` | `reply_to` – `id` wiadomości |
 | `room-message` z `reply_to` (od 0.9.14) | jak wyżej, w konferencji | `room-send` z `reply_to` (od 0.9.14) | jak wyżej – odpowiedź z okna pokoju |
+| `history-message` i pozycja `history-page` z `reply_to` (od 0.9.26) | jak wyżej, w historii z serwera sieci | – | – |
+
+Cytat pokazuje treść wskazanej wiadomości z okna rozmowy, a od 0.9.26 także z archiwum programu; kliknięcie przechodzi
+do niej, w razie potrzeby po wczytaniu starszych (`history-request`). Gdy program jej nie zna, bierze początek z pierwszego
+wiersza treści `↪ kto: początek`, jeśli wtyczka go dołącza – ten wiersz znika wtedy z treści. Zły `reply_to` jest pomijany,
+wiadomość zostaje. Starszy program pomija pole w historii, więc wtyczka może je wysyłać bez sprawdzania wersji.
 
 W konferencji (od 0.9.6) zamiast `from`/`to` jest `room` – konferencja, w której sesja jest (inna – akcja
 odrzucona): bez `sent` – wiadomość uczestnika (`id` z `room-message`), z `sent: true` – własna (`id` z `room-send`
@@ -1077,7 +1083,7 @@ a odpowiedź idzie jako zwykłe `send-message`.
 
 **Historia z serwera sieci** (funkcja `history`): po połączeniu (gdy archiwum programu jest włączone) zdarzenie
 `history-sync` `{after}` – punkt z ostatniej synchronizacji (`null` – pierwsza). Wtyczka przysyła wiadomości
-`history-message` `{from | to, body, time, id}` (program dopisuje do archiwum te, których nie ma – po `id`, a od
+`history-message` `{from | to, body, time, id}`, od 0.9.26 także `reply_to` (sieć z `replies`) (program dopisuje do archiwum te, których nie ma – po `id`, a od
 0.9.21 własne także po treści i czasie z dokładnością do 120 s; starszy zapisze własną drugi raz, gdy sieć zna ją
 pod innym `id`). Można je przysłać także poza synchronizacją, np. po poleceniu użytkownika. Na
 końcu `history-done` `{last, ok}` – nowy punkt (do 256 znaków ASCII bez spacji), `ok: false` – serwer odmówił.
@@ -1091,12 +1097,12 @@ nie musi sprawdzać wersji.
 | Zdarzenie / akcja | Pola | Działanie |
 |---|---|---|
 | zdarzenie `history-request` | `request`, `to` (kontakt) albo `room` (konferencja), `before` (`{time, id}` najstarszego pokazanego wiersza – `time` w sekundach, `id` albo `null`; `null` – rozmowa bez wierszy), `limit` (50) | prośba o najwyżej `limit` wiadomości starszych niż `before` |
-| akcja `history-page` | `request`, `items` (do 100, od najstarszej: `from` albo `sent: true`, `body`, `time`, `id`; w konferencji `nick`; obrazki jak w `message`; od 0.9.24 (`host.media`) `media` jak w `room-message`; od 0.9.15 – z funkcją `reactions` – `reactions: {their: [...], mine: [...]}`: reakcje innych i własne, starszy program pole pomija), `more` (`true` – są jeszcze starsze) albo `error` (powód dla użytkownika) | wiersze nad pokazanymi; `more: false` – „Początek rozmowy” |
+| akcja `history-page` | `request`, `items` (do 100, od najstarszej: `from` albo `sent: true`, `body`, `time`, `id`; w konferencji `nick`; obrazki jak w `message`; od 0.9.24 (`host.media`) `media` jak w `room-message`; od 0.9.15 – z funkcją `reactions` – `reactions: {their: [...], mine: [...]}`: reakcje innych i własne, starszy program pole pomija; od 0.9.26 – z funkcją `replies` – `reply_to`), `more` (`true` – są jeszcze starsze) albo `error` (powód dla użytkownika) | wiersze nad pokazanymi; `more: false` – „Początek rozmowy” |
 
 `id` własnej wiadomości wysłanej z programu to identyfikator programu z `send-message` – w `before` może przyjść
 każdy z nich, a w `items` wtyczka podaje identyfikator programu, gdy go zna (program pomija wiadomości już
 pokazane – po `id`, a własne i bez `id` także po treści i czasie). Zła pozycja jest pomijana, odpowiedź na nieznaną
-prośbę – odrzucana. Strona jest tylko w oknie (karta mieści 500 wierszy) – do archiwum programu nie trafia.
+prośbę – odrzucana. Strona jest tylko w oknie (karta mieści 500 wierszy, po kliknięciu cytatu dawnej wiadomości – 1500) – do archiwum programu nie trafia.
 
 **Stan własny z sieci.** Akcja `own-status` `{status, description}` – stan konta zmieniony w innym programie
 (np. w kliencie WWW sieci): program pokazuje go jako stan tego konta i nie odsyła go do sieci; `unavailable`
