@@ -1344,6 +1344,40 @@ jak działanie użytkownika (np. `open-url` zaraz potem).
   ] } }
 ```
 
+### Od programu 0.9.26: powody błędów, ankiety, pisanie w pokoju, przejście do wiadomości, plik do wysłania, forum
+
+Bez nowych nazw w `protocol.features` – wtyczka rozpoznaje te możliwości po `host.version` w zdarzeniu `start`;
+starszy program odrzuca nieznane akcje albo pomija nieznane pola.
+
+| Co | Pola | Działanie |
+|---|---|---|
+| akcja `message-error` | `id`, `to` albo `room`, `text` | powód przy niewysłanej wiadomości (pod jej treścią w oknie rozmowy, także w konferencji); bez `id` – jak dotąd komunikat programu |
+| akcja `message-encrypted` | `id`, `to` albo `room` | własna wiadomość poszła zaszyfrowana – kłódka przy wierszu |
+| pole `encrypted` (`true`) | w `message`, `room-message` i pozycji `history-page` | wiadomość przyszła zaszyfrowana |
+| pole `poll` | w `message`, `room-message` i pozycji `history-page` | ankieta: `{ question, answers: [{ id, text, votes?, mine? }], multi?, closed?, ends? }` |
+| akcja `poll-update` | `from` / `room` / `to` + `sent`, `id`, `poll` | nowy stan ankiety wiadomości `id` (adres jak w `message-correct`) |
+| zdarzenie `poll-vote` | `to` albo `room`, `id`, `answers` | głos z okna: numery odpowiedzi, pusta lista – wycofanie głosu |
+| akcja `chat-state` z `room` | `room`, `from`, `state`, `nick?` | uczestnik konferencji pisze albo przestał („pisze…” w pokoju); własny stan jest pomijany |
+| zdarzenie `chat-state` z `room` | `room`, `state` | własny stan pisania; tylko gdy `room-joined` miało `typing: true` |
+| akcja `open` z `window: "message"` | `id` albo `room`, `message`, `time?` | przejście do wiadomości w rozmowie albo konferencji (w razie potrzeby po wczytaniu starszych) |
+| akcja `open-file` z `transfer: true` | `request`, `title`, `to` albo `room` | wybór pliku do wysłania (wymaga funkcji `files`) |
+
+Ankieta: pytanie do 300 znaków, od 1 do 25 odpowiedzi do 100 znaków, `id` odpowiedzi – liczba całkowita
+bez powtórzeń, liczniki głosów do 9 999 999, `ends` – sekundy od 1970 (UTC). Treść wiadomości zostaje zwykłym tekstem
+(archiwum, powiadomienia), okno rysuje w jej miejscu kartę. Zła ankieta nie gubi wiadomości – zostaje treść,
+a powód trafia do dziennika wtyczki; w `poll-update` zła ankieta odrzuca akcję. Głos bez `multi` – najwyżej jedna
+odpowiedź; program zaznacza własny głos od razu, a nowy stan i tak przychodzi z `poll-update`.
+
+`open-file` z `transfer` zostawia plik w programie: odpowiedź `open-file-reply` to `{ request, transfer, name, size }`
+(`transfer` – numer wysyłki, użyteczny w `http-request` jako `file`), `{ request }` – anulowano albo
+`{ request, error }`. Obowiązują te same zasady co przy zwykłym `open-file`: okno wolno otworzyć tylko do 60 s po poleceniu
+użytkownika i raz na polecenie – nie poluzowano tego (ochrona przed wtyczkami), więc wtyczka powinna zapytać
+o plik przed dalszymi pytaniami użytkownika i przed poleceniem bota.
+
+Drzewo kanałów: rodzaj węzła `forum` (kanał z samymi wątkami; wątki mogą być w nim jak w `channel`). Kliknięcie
+wysyła `room-join` z numerem forum; odpowiedź `room-left` bez `reason` oznacza, że wejście było ciche. Forum nie
+wymaga nowej zdolności, więc starszy program odrzuci całą listę z takim węzłem – wysyłaj go według `host.version`.
+
 ### Widoki – przewodnik (od programu 0.9.20)
 
 **Okno czy widok?** `dialog` – jedno pytanie, na które wtyczka czeka (potwierdzenie, hasło, kod); jedno naraz. Widok –
