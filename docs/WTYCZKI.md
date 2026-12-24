@@ -953,6 +953,48 @@ Emoji to stały identyfikator (`a-z`, `0-9`, `_`, `-`, do 32 znaków; obrazek po
 
 Podpowiedź pola pisania (`suggestions`) może mieć `emoji` – identyfikator obrazka przed etykietą.
 
+### Naklejki sieci (API 3)
+
+Bez wpisu w opisie wtyczki – program z naklejkami podaje w `start` pole `host.stickers`:
+`{ "formats": ["png", "apng", "gif", "webp", "lottie"], "max": 1048576 }`. Gdy pola nie ma, wysyłaj naklejkę jako tekst
+(np. `[naklejka: kot]`): starszy program pomija `stickers` i odrzuca `sticker-set`. Naklejka to stały identyfikator
+(`a-z`, `0-9`, `_`, `-`, do 64 znaków; plik pod nim się nie zmienia) i nazwa – dowolny tekst do 64 znaków.
+
+- **Odbiór:** pole `stickers` – do 4 pozycji `{ "id", "name" }` – w akcjach `message`, `room-message`, `message-correct`,
+  `history-message` i w pozycji `history-page`. `body` nadal musi być, ale może być puste. Znacznik w treści stawia
+  sam program; taki tekst wpisany przez rozmówcę zostaje zwykłym tekstem.
+  Przykład: `{ "from": "ola", "body": "", "stickers": [{ "id": "55", "name": "kot" }] }`. W powiadomieniach, cytatach
+  i przy kopiowaniu program pokazuje `[naklejka: nazwa]`.
+- **Wysyłanie:** naklejka wybrana w oknie przychodzi w zwykłym `send-message` albo `room-send` z polem `sticker`
+  (identyfikator) i pustym `body`; `id`, `reply_to` i `message-error` działają jak przy tekście. Program wysyła tylko naklejki
+  z zestawów podanych przez wtyczkę.
+
+| Akcja / zdarzenie | Argumenty | Opis |
+| --- | --- | --- |
+| akcja `sticker-set` | `set` (identyfikator jak kontaktu), `name` (do 100 znaków), `items` – do 500: `{ "id", "name", "tags"? }` (`tags` – słowa do szukania, do 200 znaków), `favorites: true` – zestaw ulubionych konta | zestaw do zakładki „Naklejki” okna wyboru, zastępuje poprzedni o tym `set`; pusta lista – usuwa (ulubione zostają puste). Do 200 zestawów i 20 000 naklejek na konto; zestawy żyją do zamknięcia programu – wysyłaj je po połączeniu |
+| zdarzenie `sticker-get` | `id` | program chce pokazać naklejkę, a nie ma jej pliku w pamięci |
+| akcja `sticker-image` | `id`, `data` – base64 (PNG, APNG, GIF, WebP albo Lottie w JSON, do 1 MiB; rodzaj po zawartości) albo `null` – brak | tylko po `sticker-get`. Program może poprosić o wiele plików naraz – wtyczka sama ogranicza liczbę pobrań. Lottie bez zasobów z sieci i czcionek |
+| zdarzenie `sticker-favorite` | `id`, `on` | „Dodaj/Usuń z ulubionych” w menu naklejki, gdy wtyczka podała zestaw z `favorites`; odpowiedz nowym `sticker-set` |
+
+### GIF-y (API 3)
+
+Bez wpisu w opisie wtyczki – program z GIF-ami podaje w `start` pole `host.gifs`:
+`{ "formats": ["gif", "webp", "png", "jpeg"], "max": 2097152 }`. Zakładka „GIF-y” pojawia się po akcji `gif-support`.
+Wybrany GIF program wysyła jako zwykłą wiadomość, której treścią jest jego `url`.
+
+| Akcja / zdarzenie | Argumenty | Opis |
+| --- | --- | --- |
+| akcja `gif-support` | `name` (do pola szukania, do 64 znaków), `favorites: true` – konto ma też ulubione | wysyłaj po połączeniu |
+| zdarzenie `gif-search` | `request`, `list` (`trending`, `search`, `favorites`), `query` (do 100 znaków, przy `search`) | program czeka 15 s; liczy się odpowiedź na ostatnią prośbę |
+| akcja `gif-results` | `request`, `items` – do 50: `{ "id", "url", "name", "width", "height" }` (`id` jak naklejki, `url` – `https://`) albo `error` – powód dla użytkownika | złe pozycje są pomijane |
+| zdarzenie `gif-get` | `id` | podgląd pozycji z wyników, gdy ją widać |
+| akcja `gif-image` | `id`, `data` – base64 (GIF, WebP, PNG albo JPEG do 2 MiB) albo `null` – brak (zostaje nazwa) | tylko po `gif-get` |
+| zdarzenie `gif-favorite` | `id`, `on` | menu GIF-a, gdy `favorites: true` |
+
+**Obrazek dosłany później:** w programie z `host.gifs` akcja `message-correct` z pustym `body` i polem `media` (jak w `message`)
+zastępuje treść wiadomości pierwszym plikiem – po pobraniu i bez znaku „poprawiona”. Gdy pobranie się nie uda albo wiadomość
+już poprawiono, treść zostaje. Z niepustym `body` pole `media` jest pomijane.
+
 ### Pary kluczy (API 3)
 
 Od programu 0.9.2. Interpreter WASM liczy klucz RSA-2048 kilkanaście sekund, a moduł nie ma
