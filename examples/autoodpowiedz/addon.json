@@ -3,10 +3,11 @@
   "kind": "plugin",
   "id": "autoodpowiedz",
   "name": "Autoodpowiedź",
-  "version": "1.0",
+  "version": "1.1.0",
   "author": "Hejka IM",
   "description": "Przykładowa wtyczka: gdy twój stan to „Nieobecny”, odpowiada rozmówcom ustawioną wiadomością. Liczy wysłane odpowiedzi (menu Program), wstawia odpowiedź w pole rozmowy (przycisk w oknie rozmów) i wysyła ją z menu kontaktu.",
   "license": "CC0-1.0",
+  "languages": { "en": "lang/en.json" },
   "plugin": {
     "api": 1,
     "script": "plugin.js",

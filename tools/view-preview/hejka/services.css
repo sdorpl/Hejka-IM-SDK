@@ -293,6 +293,8 @@ table.results tr.pickable:hover td { background: var(--hk-hover); }
 /* Szkielety okna wtyczki (`data-layout`) i bloki układu. */
 .view-header { display: flex; align-items: center; gap: 10px; padding: 4px 6px 10px; }
 .view-header img { flex: none; width: 40px; height: 40px; border-radius: 10px; object-fit: cover; }
+.view-header.with-banner { flex-wrap: wrap; }
+.view-header img.view-banner { flex: 0 0 100%; width: 100%; height: auto; max-height: 120px; border-radius: 8px; }
 .view-header-text { min-width: 0; }
 .view-header-text > * { display: block; overflow-wrap: anywhere; }
 .view-header-text .dim { font-size: 12px; }

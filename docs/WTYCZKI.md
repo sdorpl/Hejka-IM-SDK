@@ -118,6 +118,38 @@ i 2 – z własnym zestawem zdarzeń i akcji (niżej, „Wtyczki protokołowe (W
 
 Innych pól w części `plugin` być nie może (paczka zostanie odrzucona).
 
+### Tłumaczenia dodatku (od programu 0.9.29)
+
+Program działa po polsku i w innych językach (Ustawienia → Język). Dodatek każdego rodzaju może mieć własne
+tłumaczenia – sekcja `languages` na **najwyższym poziomie** `addon.json`, obok `plugin` (starszy program ją pomija
+i pokazuje teksty z opisu):
+
+```json
+"languages": { "en": "lang/en.json" }
+```
+
+```json
+{ "language": "en", "name": "English", "texts": {
+  "Autoodpowiedź: licznik": "Auto-reply: counter",
+  "Odpowiedziano: {n}": "Replies sent: {n}",
+  "{n} osoba|{n} osoby|{n} osób": { "one": "{n} person", "other": "{n} people" }
+} }
+```
+
+- Kluczem jest dosłowny **polski** tekst z opisu albo kodu, puste tłumaczenie zostawia tekst polski, a pola `{nazwa}`
+  muszą być te same. Polski nie ma pliku. Do 32 języków, plik do 512 KiB; język bez pliku – teksty polskie.
+- **Opis tłumaczy program**: `name`, `description` dodatku oraz `label`, `group`, `help`, `description` i `reason` w `plugin`,
+  `space_commands` i `location`. Identyfikatorów, wartości domyślnych i nazwy sieci (`protocol.name`) nie zmienia.
+  Paczka z błędnym plikiem albo tłumaczeniem niespełniającym limitów opisu nie daje się zainstalować.
+- **Teksty z kodu tłumaczy wtyczka**: JS – `hejka.tr("Odpowiedziano: {n}", { n })` i `hejka.trn(n, "{n} osoba", "{n} osoby",
+  "{n} osób")` (od zdarzenia `start`; w kodzie najwyższego poziomu skryptu katalogu jeszcze nie ma). Na starszym programie
+  tych funkcji brak: `const tr = hejka.tr || ((t, a = {}) => t.replace(/\{(\w+)\}/g, (x, k) => a[k] ?? x));`. WASM – pole
+  `texts` wiadomości `start` (`{ language, texts }`, brak – teksty z kodu); w Ruście `hejka_ui::Texts::from_start(&start)`
+  i `texts.tr("Brak {ip}", &[("ip", &ip)])`. Kod języka programu: `context.app.language` (JS), `host.language` (WASM).
+- Zmiana języka działa po ponownym uruchomieniu programu, więc katalog nie zmienia się w trakcie pracy wtyczki.
+- Pliki zbiera i uzupełnia `python3 -I tools/lang.py <katalog dodatku> en --name English` (z `--check` – sprawdza,
+  czy niczego nie brakuje).
+
 ## Uprawnienia
 
 | Uprawnienie | Daje |
@@ -171,6 +203,9 @@ hejka.insertText(konto, jid, tekst)   // = call("insert-text", { account, jid, t
 hejka.storage.get(klucz)              // = call("storage-get", { key }) → tekst albo null
 hejka.storage.set(klucz, wartość)     // = call("storage-set", { key, value }); null usuwa
 hejka.log(tekst)                      // = call("log", { text }) – dziennik programu i menedżer wtyczek
+// od programu 0.9.29 – tłumaczenia z paczki („Tłumaczenia dodatku”)
+hejka.tr(tekst, { pole: wartość }?)   // tekst w języku programu
+hejka.trn(n, "{n} osoba", "{n} osoby", "{n} osób", pola?)  // odmiana przez liczby
 // API 2
 hejka.contacts.list(konto?)           // = call("contacts-list", { account }) → [kontakt]
 hejka.contacts.get(konto, jid)        // = call("contact-get", …) → kontakt albo null
@@ -1352,7 +1387,7 @@ programowi, który je zna – sprawdź `host.version`):
 - `busy: "wait"` przy bloku – koło zamiast treści (np. do przyjścia listy), przy przycisku – po kliknięciu czeka
   zablokowany, aż przyślesz `view-open` albo `view-patch` tego widoku (najwyżej 30 s);
 - **szkielety okna** – `layout` w `view-open` (nieznany – `sections`); do każdego można dodać `header`
-  (`{ "title", "subtitle", "image" }`):
+  (`{ "title", "subtitle", "image" }`, od programu 0.9.29 także `banner` i pola wyglądu):
   - `sections` – domyślny: działy z bloków `section`;
   - `settings` – działy z nagłówkiem nad nimi (ustawienia serwera, konta), podstrony i pasek zapisu;
   - `form` – jedna kolumna (ustawienia dodatku, profil);
@@ -1437,6 +1472,53 @@ o plik przed dalszymi pytaniami użytkownika i przed poleceniem bota.
 Drzewo kanałów: rodzaj węzła `forum` (kanał z samymi wątkami; wątki mogą być w nim jak w `channel`). Kliknięcie
 wysyła `room-join` z numerem forum; odpowiedź `room-left` bez `reason` oznacza, że wejście było ciche. Forum nie
 wymaga nowej zdolności, więc starszy program odrzuci całą listę z takim węzłem – wysyłaj go według `host.version`.
+
+### Od programu 0.9.29: kłódka rozmowy, rozmowy grupowe, język, nagłówek widoku
+
+Wtyczka sieci rozpoznaje te możliwości po `host.version` albo polu `host.chat_encryption` w zdarzeniu `start`;
+starszy program odrzuca nieznaną akcję.
+
+| Co | Pola | Działanie |
+|---|---|---|
+| akcja `chat-encryption` | `to` albo `room`, `state`: `on` / `off` / `untrusted` / `none`, `text?` (do 200 znaków) | kłódka na pasku rozmowy: `on` – szyfrowana, `off` – jawna, choć sieć ma szyfrowanie, `untrusted` – klucz budzi wątpliwości (np. zmienił się), `none` – bez kłódki. `text` – podpowiedź; bez niej tekst programu |
+| zdarzenie `chat-encryption` | `to` albo `room` | użytkownik kliknął kłódkę – pokaż np. okno z numerem do porównania (`dialog`, `view-open`) |
+| pole `host.group_calls` | w `start` | najwięcej osób w rozmowie grupowej (niżej) |
+| pole `host.language` | w `start` | kod języka programu (`pl`, `en`) |
+| pole `texts` | w `start` | katalog tłumaczeń dodatku w tym języku („Tłumaczenia dodatku”) |
+
+Stan obowiązuje do końca sesji: po ponownym połączeniu podaj go od nowa. Wystarczy przy zmianie – program pamięta
+ostatni. Kłódka opisuje rozmowę, a nie wiadomości: te oznacza dalej `message-encrypted` i pole `encrypted`.
+
+**Rozmowy grupowe** w konferencjach. Każdy uczestnik łączy się z każdym, najwyżej 4 osoby. Wtyczka wie, kto jest
+w rozmowie, i przenosi sygnalizację; okno, urządzenia i media prowadzi program. Sekcja opisu **obok** `plugin`
+(starszy program ją pomija), dla sieci z funkcjami `calls` i `rooms`:
+
+```json
+"group_calls": { "max": 4 }
+```
+
+`max` – najwięcej osób razem z użytkownikiem, od 3 do 4. Program ma tę możliwość, gdy w `start` jest `host.group_calls`.
+
+| Zdarzenie (program → wtyczka) | Pola | Kiedy |
+|---|---|---|
+| `group-call-start` | `room`, `video` | użytkownik zaczyna rozmowę w konferencji |
+| `group-call-join` | `room`, `video` | użytkownik wchodzi do trwającej (z paska „Trwa grupowa rozmowa” albo po odebraniu zaproszenia) |
+| `group-call-leave` | `room` | użytkownik wyszedł; jej łącza już nie istnieją (bez `call-hangup`) |
+
+| Akcja (wtyczka → program) | Pola | Działanie |
+|---|---|---|
+| `group-call` | `room`, `active`, `video`, `participants` (identyfikatory osób w rozmowie **bez** użytkownika), `ring?` (identyfikator) | stan rozmowy w konferencji, także gdy użytkownika w niej nie ma. Wyślij przy każdej zmianie; `active: false` – już nie trwa. `ring` – ta osoba właśnie zaprasza: program dzwoni raz, więc podaj je tylko na początku rozmowy |
+| `group-call-peer` | `room`, `call` (poniżej 2³¹), `id`, `offer` | nowe łącze z uczestnikiem, gdy użytkownik jest w rozmowie. `offer: true` – ofertę tworzy program |
+| `group-call-ended` | `room`, `reason` | sieć zakończyła udział użytkownika (np. rozmowa jest pełna) albo odmówiła wejścia |
+
+Łącze działa dalej jak zwykła rozmowa o numerze `call`: `call-servers`, `call-sdp`, `call-candidate` w obie strony,
+`call-ended` od wtyczki, gdy osoba wyszła, i `call-hangup` od programu, gdy nie udało się z nią połączyć. Nie ma tu
+`call-incoming`, `call-accept` ani `call-proceed`: oferta idzie od razu po `group-call-peer`. Dokładnie jedna strona łącza
+dostaje `offer: true`, np. ta z mniejszym identyfikatorem. Jedna rozmowa grupowa sesji naraz; wyjście z konferencji
+i koniec sesji kończą udział.
+
+`header` widoku przyjmuje też `banner` (obraz tła nagłówka, `data:`, jak `image`) oraz `part`, `state`, `vars`, `hook`
+i `markers` – jak zwykły blok, więc skórka może ułożyć nagłówek po swojemu.
 
 ### Widoki – przewodnik (od programu 0.9.20)
 

@@ -1,0 +1,14 @@
+{
+  "language": "en",
+  "name": "English",
+  "texts": {
+    "Autoodpowiedź": "Auto-reply",
+    "Autoodpowiedź: licznik": "Auto-reply: counter",
+    "Odpowiadaj każdemu rozmówcy tylko raz": "Reply to each person only once",
+    "Odpowiadaj także w stanie „Oddalony”": "Also reply when I am “Away”",
+    "Przykładowa wtyczka: gdy twój stan to „Nieobecny”, odpowiada rozmówcom ustawioną wiadomością. Liczy wysłane odpowiedzi (menu Program), wstawia odpowiedź w pole rozmowy (przycisk w oknie rozmów) i wysyła ją z menu kontaktu.": "Example plugin: when your status is “Extended away”, it answers people with the message you set. It counts the replies (Program menu), puts the reply in the message box (button in the chat window) and sends it from the contact menu.",
+    "Treść odpowiedzi": "Reply text",
+    "Wysłane autoodpowiedzi: {count}": "Auto-replies sent: {count}",
+    "Wyślij autoodpowiedź": "Send auto-reply"
+  }
+}

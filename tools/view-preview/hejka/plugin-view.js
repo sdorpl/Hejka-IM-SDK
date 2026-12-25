@@ -647,12 +647,17 @@ function saveBar(v) {
     <button type="button" class="button primary" @click=${save}>${short ? tr("Zapisz") : tr("Zapisz zmiany")}</button></div>`;
 }
 
-/** Nagłówek okna (`header`): obrazek, tytuł, podtytuł. */
-function header(h) {
+/** Nagłówek okna (`header`): baner, obrazek, tytuł, podtytuł; z hookiem – układ z szablonu skórki albo wtyczki. */
+function header(v, h) {
   const { html, nothing } = Lit;
   if (!h) return nothing;
-  return html`<div class="view-header">${h.image ? html`<img src=${imageSrc(h.image)} alt="">` : nothing}
-    <div class="view-header-text"><strong>${h.title}</strong>${h.subtitle ? html`<span class="dim">${h.subtitle}</span>` : nothing}</div></div>`;
+  const image = h.image ? html`<img src=${imageSrc(h.image)} alt="">` : null;
+  const own = h.hook && hookNode(v, h.hook, "header", h.values, { image }, {});
+  return html`<div class="view-header${h.banner ? " with-banner" : ""}${own ? " view-hooked" : ""}"
+    data-hk-part=${h.part || nothing} data-hk-state=${h.state || nothing} ${varsRef(h.vars)}>
+    ${h.banner ? html`<img class="view-banner" src=${imageSrc(h.banner)} alt="">` : nothing}
+    ${own || html`${image || nothing}
+    <div class="view-header-text"><strong>${h.title}</strong>${h.subtitle ? html`<span class="dim">${h.subtitle}</span>` : nothing}</div>`}</div>`;
 }
 
 /** `master-detail`: na telefonie wybór elementu z listy otwiera szczegóły jako poziom. */
@@ -688,10 +693,10 @@ function wizard(v) {
 }
 
 /** Nawigacja sekcji z nagłówkami grup (komputer i telefon bez `touch-modern`). */
-function sectionNav(sections, s, pick) {
+function sectionNav(v, sections, s, pick) {
   const { html, nothing, classMap } = Lit;
   let last = "";
-  return html`<nav class="view-section-nav" role="tablist">${header(s.header)}${sections.map((x, i) => {
+  return html`<nav class="view-section-nav" role="tablist">${header(v, s.header)}${sections.map((x, i) => {
     const head = x.group && x.group !== last ? html`<h3 class="view-nav-group">${x.group}</h3>` : nothing;
     last = x.group || "";
     return html`${head}<button type="button" role="tab" aria-selected=${String(i === s.section)}
@@ -760,17 +765,17 @@ function subPage(v) {
     class="view-back" ?disabled=${!!s.backSent} @click=${() => goBack(v)}>‹ ${v.view.back}</button>
     <span class="dim" aria-hidden="true">/</span>` : nothing}<h2 class="view-section-title">${v.view.title}</h2></nav>`;
   if (!s.nav.length || !v.view.back) return html`${crumbs}${subBody(v)}${saveBar(v)}`;
-  return html`<div class="view-sections">${sectionNav(s.nav, s, (i) => goBack(v, i))}
+  return html`<div class="view-sections">${sectionNav(v, s.nav, s, (i) => goBack(v, i))}
     <section class="view-section">${crumbs}${subBody(v)}</section></div>${saveBar(v)}`;
 }
 
 function content(v) {
   const { html, nothing } = Lit;
   const { layout } = v.view;
-  if (layout === "wizard") return html`${header(v.view.header)}${wizard(v)}`;
+  if (layout === "wizard") return html`${header(v, v.view.header)}${wizard(v)}`;
   if (layout === "master-detail") {
     const d = v.view.detail;
-    return html`${header(v.view.header)}<div class="view-md"><div class="view-master">${v.view.blocks.map((b) => block(v, b))}</div>
+    return html`${header(v, v.view.header)}<div class="view-md"><div class="view-master">${v.view.blocks.map((b) => block(v, b))}</div>
       <section class="view-detail">${d && d.title ? html`<h2 class="view-section-title">${d.title}</h2>` : nothing}${detailBody(v)}</section>
       </div>${saveBar(v)}`;
   }
@@ -785,12 +790,12 @@ function sectioned(v) {
     s.nav = sections;
     s.header = v.view.header;
   }
-  if (!sections.length) return html`${header(v.view.header)}${head.map((b) => block(v, b))}`;
+  if (!sections.length) return html`${header(v, v.view.header)}${head.map((b) => block(v, b))}`;
   if (s.section >= sections.length) s.section = 0;
   const pick = (i) => { s.section = i; render(); $("#view").scrollTop = 0; };
   return html`${head.map((b) => block(v, b))}
     <div class="view-sections">
-      ${sectionNav(sections, s, pick)}
+      ${sectionNav(v, sections, s, pick)}
       <section class="view-section" role="tabpanel">
         <h2 class="view-section-title">${sections[s.section].title}</h2>
         ${sections[s.section].blocks.map((b) => block(v, b))}
@@ -878,7 +883,7 @@ function mobileLayout() {
     const { html, nothing, classMap } = Lit;
     const { head, sections } = split(v.view.blocks);
     const top = html`${list.length > 1 ? html`<nav class="view-tabs">${tabsRow()}</nav>` : nothing}
-      <p class="dim view-source">${sourceOf(v)}</p>${header(v.view.header)}`;
+      <p class="dim view-source">${sourceOf(v)}</p>${header(v, v.view.header)}`;
     if (v.view.steps) return html`${top}${wizard(v)}`;
     if (v.view.tabs) return html`${top}${subBody(v)}${saveBar(v)}`;
     let last = null;

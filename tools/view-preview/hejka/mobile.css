@@ -40,8 +40,8 @@ html.mobile:where([data-hk-window="blocked"]) #list li { min-height: 44px; displ
 .mobile #local-video, .mobile #local-frame { width: 30%; min-width: 0; max-width: 140px; aspect-ratio: 3 / 4; }
 
 /* chat.css (archive, chat) */
-html.touch-modern #stranger-bar { padding: 8px 10px; flex-wrap: wrap; }
-html.touch-modern #stranger-bar .add { min-height: 40px; padding: 0 16px; }
+html.touch-modern :is(#stranger-bar, #group-call-bar) { padding: 8px 10px; flex-wrap: wrap; }
+html.touch-modern :is(#stranger-bar, #group-call-bar) .add { min-height: 40px; padding: 0 16px; }
 html.touch-modern #stranger-bar .close { min-width: 40px; min-height: 40px; }
 /* Nowy interfejs telefonu: przytrzymanie wiadomości to arkusz akcji („Kopiuj” – cała treść); systemowe
    przytrzymanie WebView (400 ms, przed własnym) zaznaczało przy tym słowo z uchwytami. */
@@ -87,7 +87,7 @@ html.mobile #occupant-list li { min-height: 44px; padding: 0 0 0 12px; }
 html.mobile #occupant-list li .occ-nick { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* Telefon, niski ekran z klawiaturą (`data-hk-low`, common.js): zostają wiadomości, pole pisania i „Wyślij” –
    bez tematu pokoju, paska nieznajomego, zakładek, narzędzi i stopki; dolna część według treści. */
-html.mobile[data-hk-low]:where([data-hk-window="archive"], [data-hk-window="chat"]) :is(#room-head, #stranger-bar, #tabs, #toolbar, #chatbar) { display: none !important; }
+html.mobile[data-hk-low]:where([data-hk-window="archive"], [data-hk-window="chat"]) :is(#room-head, #stranger-bar, #group-call-bar, #tabs, #toolbar, #chatbar) { display: none !important; }
 html.mobile[data-hk-low]:where([data-hk-window="archive"], [data-hk-window="chat"]) #bottom { height: auto; border-top-width: 1px; }
 html.mobile[data-hk-low]:where([data-hk-window="archive"], [data-hk-window="chat"]) #input { flex: none; min-height: 40px; max-height: 40vh; }
 html.mobile[data-hk-low]:where([data-hk-window="archive"], [data-hk-window="chat"]) #messages { min-height: 32px; }

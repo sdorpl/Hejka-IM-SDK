@@ -16,6 +16,7 @@ Licencja: GPL-3.0-or-later (`LICENSE`).
 | `examples/` | działające przykłady – wtyczki JS (API 1–3) i wtyczki protokołowe WASM w Ruście |
 | `tools/pack-addon.py` | pakowanie katalogu dodatku w paczkę `.hjk` |
 | `tools/sdk-site.py` | generowanie `docs/sdk.html` z `docs/WTYCZKI.md` (`--check` – czy aktualna) |
+| `tools/lang.py` | zbieranie tekstów dodatku do `lang/<kod>.json` (tłumaczenia, od programu 0.9.29; `--check`) |
 
 ## Dwa rodzaje wtyczek
 

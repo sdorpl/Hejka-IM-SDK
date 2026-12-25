@@ -15,6 +15,10 @@
 //! # Ok::<(), hejka_ui::Error>(())
 //! ```
 
+mod texts;
+
+pub use texts::Texts;
+
 use std::collections::HashSet;
 
 use serde_json::{Map, Value, json};

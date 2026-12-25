@@ -3,6 +3,9 @@
 // – domyślnie każdemu rozmówcy raz, dopóki nie wrócisz.
 "use strict";
 
+// Tłumaczenia z lang/en.json (program od 0.9.29); starszy program – tekst z kodu.
+const tr = hejka.tr || ((text, args = {}) => text.replace(/\{(\w+)\}/g, (all, k) => args[k] ?? all));
+
 let status = "available";
 let count = 0;
 const replied = new Set();
@@ -34,7 +37,7 @@ hejka.on("message-in", async (m) => {
 
 hejka.on("command", async (c) => {
   if (c.command === "licznik") {
-    await hejka.notify(`Wysłane autoodpowiedzi: ${count}`);
+    await hejka.notify(tr("Wysłane autoodpowiedzi: {count}", { count }));
   } else if (c.command === "wyslij") {
     await hejka.sendMessage(c.jid, hejka.settings.tekst, c.account);
   } else if (c.command === "wstaw") {

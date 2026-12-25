@@ -2066,12 +2066,10 @@ const Hejka = (() => {
   })();
 
   // ---------------------------------------------------------------- bajty plików do programu
-  /** Treść wywołania z zawartością pliku (`invoke(cmd, await fileBody(blob), …)`). Na komputerze surowe
-   *  bajty; na Androidzie IPC idzie jako JSON i `Uint8Array` stawał się obiektem „indeks → bajt”
-   *  (~10 bajtów na bajt pliku) – tam base64 z natywnego `FileReader` (program: `invoke_bytes`). */
-  const ANDROID = /Android/i.test(navigator.userAgent);
+  /** Treść wywołania z zawartością pliku (`invoke(cmd, await fileBody(blob), …)`): base64 z natywnego `FileReader`.
+   *  Polecenia idą mostem `postMessage` (CSP okien nie dopuszcza adresu IPC, żeby nie miały go wtyczki), a ten
+   *  przenosi tekst – `Uint8Array` stawałby się obiektem „indeks → bajt” (program: `invoke_bytes`). */
   function fileBody(blob) {
-    if (!ANDROID) return blob.arrayBuffer().then((b) => new Uint8Array(b));
     return new Promise((resolve, reject) => {
       const r = new FileReader();
       r.onload = () => {
