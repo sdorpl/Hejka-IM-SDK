@@ -191,6 +191,14 @@ impl Field {
         ))
     }
 
+    /// Hasło (od programu 0.9.30): zamaskowane, zawsze puste na początku.
+    #[must_use]
+    pub fn password(name: &str, label: &str) -> Self {
+        Self(object(
+            json!({ "name": name, "label": label, "password": true }),
+        ))
+    }
+
     /// Przełącznik; wartość `"1"` albo `""`.
     #[must_use]
     pub fn check(name: &str, label: &str, on: bool) -> Self {
@@ -525,6 +533,51 @@ pub fn close(view: &str) -> Value {
     action("view-close", json!({ "view": view }))
 }
 
+/// Identyfikator widoku, który jest oknem konta (sekcja `account` opisu, od programu 0.9.30).
+pub const ACCOUNT_VIEW: &str = "account";
+
+/// Dane konta do zapisania z okna konta; pole `None` – bez zmian.
+#[derive(Clone, Default)]
+pub struct AccountSave<'a> {
+    /// Wymagany dla nowego konta.
+    pub login: Option<&'a str>,
+    pub password: Option<&'a str>,
+    /// `Some(None)` – domyślny serwer sieci.
+    pub server: Option<Option<(&'a str, u16)>>,
+    pub auto_connect: Option<bool>,
+    /// Połączyć (`true`) albo rozłączyć (`false`) po zamknięciu okna.
+    pub connect: Option<bool>,
+}
+
+/// Akcja `account-save` – tylko w odpowiedzi na przycisk w oknie konta; wynik w zdarzeniu `account-saved`.
+#[must_use]
+pub fn account_save(save: &AccountSave<'_>) -> Value {
+    let mut args = Map::new();
+    if let Some(v) = save.login {
+        args.insert("login".into(), json!(v));
+    }
+    if let Some(v) = save.password {
+        args.insert("password".into(), json!(v));
+    }
+    if let Some(v) = save.server {
+        let v = v.map(|(host, port)| json!({ "host": host, "port": port }));
+        args.insert("server".into(), json!(v));
+    }
+    if let Some(v) = save.auto_connect {
+        args.insert("auto_connect".into(), json!(v));
+    }
+    if let Some(v) = save.connect {
+        args.insert("connect".into(), json!(v));
+    }
+    action("account-save", Value::Object(args))
+}
+
+/// Akcja `account-delete` – o usunięcie pyta jeszcze program; wynik w zdarzeniu `account-deleted`.
+#[must_use]
+pub fn account_delete() -> Value {
+    action("account-delete", json!({}))
+}
+
 #[derive(Default)]
 struct Count {
     blocks: usize,
@@ -792,6 +845,34 @@ mod tests {
             patch("v", [Block::text("x").id("t")]).unwrap()["name"],
             "view-patch"
         );
+    }
+
+    #[test]
+    fn account_window() {
+        let f = Field::password("password", "Hasło").required();
+        let v = View::new(ACCOUNT_VIEW, "Konto")
+            .block(Block::fields([f]))
+            .open()
+            .unwrap();
+        let f = &v["args"]["blocks"][0]["fields"][0];
+        assert_eq!((&f["password"], &f["value"]), (&json!(true), &Value::Null));
+        let save = AccountSave {
+            login: Some("ola"),
+            server: Some(None),
+            ..Default::default()
+        };
+        let a = account_save(&save);
+        assert_eq!(a["args"], json!({ "login": "ola", "server": null }));
+        let save = AccountSave {
+            server: Some(Some(("a.pl", 5))),
+            connect: Some(true),
+            ..Default::default()
+        };
+        assert_eq!(
+            account_save(&save)["args"],
+            json!({ "server": { "host": "a.pl", "port": 5 }, "connect": true })
+        );
+        assert_eq!(account_delete()["name"], "account-delete");
     }
 
     #[test]

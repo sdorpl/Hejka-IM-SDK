@@ -2244,14 +2244,37 @@ const Hejka = (() => {
   function protocolLinkFields(p, kinds) {
     const labels = { register: tr("Załóż nowe konto {name}…", { name: p.name }), password: tr("Nie pamiętam hasła…"),
       account: tr("Moje konto na stronie sieci…") };
-    return kinds.filter((k) => (p.links || []).includes(k))
+    return kinds.filter((k) => (p.links || []).includes(k) || (k === "register" && ownAccountWindow(p, k)))
       .map((k) => ({ type: "link", kind: k, label: labels[k], onclick: () => (k === "register" ? registerAccount(p) : protocolLink(p, k)) }));
+  }
+
+  /** Czy wtyczka sieci ma własne okno konta `window` (`add`, `register`, `edit`, `password`, `remove`; od 0.9.30). */
+  const ownAccountWindow = (p, window) => !!p && p.enabled && (p.account_windows || []).includes(window);
+
+  /** Okno konta wtyczki zamiast okna programu – czeka, aż się zamknie. `status`: `saved` (z `account`), `closed` albo
+   *  `default` – pokaż okno programu (wtyczka nie ma własnego albo zawiodła, a użytkownik się zgodził). */
+  async function accountWindow(p, window, account = null) {
+    if (!ownAccountWindow(p, window)) return { status: "default" };
+    let r;
+    try {
+      r = await invoke("account_window", { window, protocol: account === null ? p.id : null, account });
+    } catch (e) {
+      notice(e);
+      return { status: "closed" };
+    }
+    if (r.status !== "failed") return r;
+    const go = await confirm(tr("Okno konta {name}", { name: p.name }),
+      tr("Wtyczka nie pokazała okna konta: {error}. Czy otworzyć okno programu?", { error: r.error }));
+    return { status: go ? "default" : "closed" };
   }
 
   /** Rejestracja w sieci z wtyczki (wzór: okno rejestracji wtyczki sieci GG). Konto zakłada się na
    *  stronie sieci (dane i potwierdzenie telefonem – nie da się tego zrobić w programie); potem
    *  numer i hasło trafiają do Hejki. Zwraca identyfikator dodanego konta albo null. */
   async function registerAccount(p) {
+    const own = await accountWindow(p, "register");
+    if (own.status !== "default") return own.status === "saved" ? own.account : null;
+    if (!(p.links || []).includes("register")) return null;
     let id = null;
     // „Numer GG” → „numer GG” (tylko pierwsza litera – skróty w etykiecie zostają).
     const what = p.login.label.charAt(0).toLowerCase() + p.login.label.slice(1);
@@ -2288,7 +2311,7 @@ const Hejka = (() => {
   return { setNoticeSink, noticeBar, openEvent, moreButton, moreFire, onBack, touch, sheet, closeSheet, refreshIcons, iconUrl, setFrameIcon, invoke, listen, $, h, pickPackage, fileBody, STATES, stateName, CHAT_STATES, notice, position, node, ask, askForm, focusField, confirm, popup, closePopups, back, time,
     smartDate, emoticons, withEmoticons, emoticonNode, emojiText, skinReady, fragment, hook, setPluginStyles, hasTemplate, onTemplates, defineSkeleton,
     avatarNode, fillAvatar, onAvatars, netOf, protocolOf, accountLogin, accountName, accountShort, roomProtocolOf, hasFeature, stateDot, loadProtocols, protocolsReady,
-    protocolLink, protocolLinkFields, registerAccount,
+    protocolLink, protocolLinkFields, registerAccount, ownAccountWindow, accountWindow,
     protocols: () => protocols };
 })();
 // Systemowe Wstecz w widoku (Android): okno główne woła Wstecz ramki (views.js), żeby najpierw zamknąć jej arkusz,

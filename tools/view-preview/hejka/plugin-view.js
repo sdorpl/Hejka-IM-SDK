@@ -294,7 +294,7 @@ function field(v, f, bar) {
     ? html`<textarea maxlength=${f.max} placeholder=${f.placeholder || nothing} aria-required=${f.required ? "true" : nothing}
         .value=${Lit.live(value)} @input=${onInput}
         @change=${(e) => set(e.target.value, true)}></textarea>`
-    : html`<input type="text" autocomplete="off" maxlength=${f.max} placeholder=${f.placeholder || nothing}
+    : html`<input type=${f.password ? "password" : "text"} autocomplete=${f.password ? "new-password" : "off"} maxlength=${f.max} placeholder=${f.placeholder || nothing}
         aria-required=${f.required ? "true" : nothing} .value=${Lit.live(value)}
         @input=${onInput} @change=${(e) => set(e.target.value, true)}>`;
   return html`<label class=${classMap({ field: true, "view-changed": changed, "view-missing": missing })}>
@@ -1000,6 +1000,12 @@ document.addEventListener("keydown", (ev) => {
 });
 $("#refresh").addEventListener("click", () => refresh(list.find((x) => keyOf(x) === active)));
 listen("plugin-views", (payload) => load({ payload }));
+// Okno konta wtyczki (`account-delete`): o usunięcie pyta zawsze program, swoimi słowami.
+listen("account-delete-ask", async ({ session, jid }) => {
+  const yes = await Hejka.confirm(tr("Usuń konto"),
+    tr("Czy na pewno usunąć konto {jid} z programu?", { jid: Hejka.accountLogin(jid) }), tr("Usuń"), tr("Anuluj"));
+  invoke("account_delete_answer", { session, yes: !!yes }).catch(notice);
+});
 // Zmiana skórki (także podgląd kolorystyki) i dodatków – okna wtyczek na żywo.
 for (const ev of ["skin-changed", "addons-changed"]) listen(ev, () => loadStyles(true).then(render));
 Hejka.m.whenActive(mobileLayout);

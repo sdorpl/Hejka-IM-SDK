@@ -8,6 +8,8 @@
 //! testowy steruje wszystkimi akcjami API, a test widzi wszystkie zdarzenia.
 //!
 //! Wtyczka odpowiada w wersji API z wiadomości `start` (ten sam moduł działa jako API 1 i 2).
+//! Okna konta (API 3, sekcja `account` opisu, od programu 0.9.30) pokazuje sama wtyczka – [`Relay::account_window`];
+//! z ustawieniem `account_relay` steruje nimi serwer testowy.
 //! Serwer: z konta (`connect.server`), inaczej z ustawień `host` / `port`.
 
 use base64::Engine;
@@ -28,6 +30,8 @@ pub struct Relay {
     buf: Vec<u8>,
     /// Wiersze czekające na otwarcie gniazda.
     pending: Vec<String>,
+    /// Własne okno konta: rodzaj i dane konta z `account-window`; `None` – okna nie ma.
+    account: Option<(String, Value)>,
 }
 
 impl Relay {
@@ -48,6 +52,108 @@ impl Relay {
         }
     }
 
+    /// Połączenie z serwerem: z konta, inaczej z ustawień.
+    fn dial(&self, server: Option<&Value>) -> Value {
+        let server = server.filter(|s| !s.is_null());
+        let host = server
+            .and_then(|s| s.get("host"))
+            .or_else(|| self.settings.get("host"))
+            .and_then(Value::as_str)
+            .unwrap_or("demo.example.net");
+        let port = server
+            .and_then(|s| s.get("port"))
+            .or_else(|| self.settings.get("port"))
+            .and_then(Value::as_u64)
+            .unwrap_or(7000);
+        let local = host == "localhost" || host.starts_with("127.");
+        self.action(
+            "socket-open",
+            json!({ "socket": SOCKET, "host": host, "port": port, "tls": !local }),
+        )
+    }
+
+    /// Własne okno konta: zwykły widok `account` z polami, jakich potrzebuje sieć; `error` – uwaga nad polami.
+    fn account_window(&self, error: Option<&str>) -> Option<Value> {
+        let (window, account) = self.account.as_ref()?;
+        let text = |key: &str| account.get(key).and_then(Value::as_str).unwrap_or("");
+        let server = |key: &str| match &account["server"][key] {
+            Value::String(s) => s.clone(),
+            Value::Number(n) => n.to_string(),
+            _ => String::new(),
+        };
+        let login = json!({ "name": "login", "label": "Login", "value": text("login"), "max": 32, "required": true });
+        let secret = |name: &str, label: &str| json!({ "name": name, "label": label, "password": true, "max": 200 });
+        let (title, fields, button) = match window.as_str() {
+            "remove" => ("Usuń konto Przekaźnika", vec![], "Usuń konto…"),
+            "password" => (
+                "Zmień hasło Przekaźnika",
+                vec![
+                    secret("password", "Nowe hasło"),
+                    secret("again", "Powtórz hasło"),
+                ],
+                "Zmień hasło",
+            ),
+            _ => (
+                "Konto Przekaźnika",
+                vec![
+                    login,
+                    secret("password", "Hasło"),
+                    json!({ "name": "host", "label": "Serwer", "value": server("host"), "max": 253,
+                        "placeholder": "domyślny" }),
+                    json!({ "name": "port", "label": "Port", "value": server("port"), "max": 5 }),
+                ],
+                "Zapisz konto",
+            ),
+        };
+        let mut blocks = Vec::new();
+        if let Some(e) = error {
+            blocks.push(json!({ "kind": "notice", "tone": "error", "text": e }));
+        }
+        if fields.is_empty() {
+            blocks.push(json!({ "kind": "text",
+                "text": format!("Konto {} zniknie z programu.", text("login")) }));
+        } else {
+            blocks.push(json!({ "kind": "fields", "fields": fields }));
+        }
+        blocks.push(
+            json!({ "kind": "buttons", "buttons": [{ "id": "go", "label": button, "primary": true,
+            "danger": window == "remove" }] }),
+        );
+        Some(self.action(
+            "view-open",
+            json!({ "view": "account", "title": title, "layout": "form", "blocks": blocks }),
+        ))
+    }
+
+    /// Przycisk okna konta: zapis albo usunięcie. Program sprawdza dane jeszcze raz i odpowiada `account-saved`.
+    fn account_button(&mut self, values: &Value) -> Option<Value> {
+        let value = |key: &str| values.get(key).and_then(Value::as_str).unwrap_or("").trim();
+        // Hasła nie przycinamy – spacja może być jego częścią.
+        let password = values.get("password").and_then(Value::as_str).unwrap_or("");
+        let (window, account) = self.account.as_mut()?;
+        let mut save = json!({});
+        match window.as_str() {
+            "remove" => return Some(self.action("account-delete", json!({}))),
+            "password" if password.is_empty() || values["again"] != password => {
+                return self.account_window(Some("Wpisz dwa razy to samo hasło."));
+            }
+            "password" => {}
+            _ => {
+                let server = match (value("host"), value("port").parse::<u16>()) {
+                    ("", _) => Value::Null,
+                    (host, port) => json!({ "host": host, "port": port.unwrap_or(7000) }),
+                };
+                // Po błędzie okno pokazuje to, co wpisał użytkownik.
+                *account = json!({ "login": value("login"), "server": server });
+                save = account.clone();
+            }
+        }
+        if !password.is_empty() {
+            save["password"] = json!(password);
+        }
+        Some(self.action("account-save", save))
+    }
+
     /// Wiadomość programu → akcje wtyczki.
     pub fn handle(&mut self, msg: &Value) -> Vec<Value> {
         let mut out = Vec::new();
@@ -64,25 +170,37 @@ impl Relay {
         let data = msg.get("data").cloned().unwrap_or(Value::Null);
         match name {
             "connect" => {
-                let server = data.get("server").filter(|s| !s.is_null());
-                let host = server
-                    .and_then(|s| s.get("host"))
-                    .or_else(|| self.settings.get("host"))
-                    .and_then(Value::as_str)
-                    .unwrap_or("demo.example.net")
-                    .to_owned();
-                let port = server
-                    .and_then(|s| s.get("port"))
-                    .or_else(|| self.settings.get("port"))
-                    .and_then(Value::as_u64)
-                    .unwrap_or(7000);
-                let local = host == "localhost" || host.starts_with("127.");
                 out.push(self.action("connection", json!({ "state": "connecting" })));
-                out.push(self.action(
-                    "socket-open",
-                    json!({ "socket": SOCKET, "host": host, "port": port, "tls": !local }),
-                ));
+                out.push(self.dial(data.get("server")));
                 self.forward(json!({ "event": "connect", "data": data }), &mut out);
+            }
+            // Bez połączenia (nowe albo rozłączone konto) oknem steruje serwer testowy z ustawień.
+            "account-window" if self.settings["account_relay"] == true => {
+                if !self.open {
+                    out.push(self.dial(data["account"].get("server")));
+                }
+                self.forward(json!({ "event": name, "data": data }), &mut out);
+            }
+            "account-window" => {
+                let window = data["window"].as_str().unwrap_or("add").to_owned();
+                self.account = Some((window, data["account"].clone()));
+                out.extend(self.account_window(None));
+            }
+            "view-event" if self.account.is_some() && data["view"] == "account" => {
+                if data["action"] == "go" {
+                    out.extend(self.account_button(&data["values"]));
+                }
+            }
+            "view-closed" if self.account.is_some() && data["view"] == "account" => {
+                self.account = None;
+            }
+            "account-saved" | "account-deleted" if self.account.is_some() => {
+                if data["ok"] == true {
+                    self.account = None;
+                    out.push(self.action("view-close", json!({ "view": "account" })));
+                } else if data["refused"] != true {
+                    out.extend(self.account_window(data["error"].as_str()));
+                }
             }
             "socket-open" => {
                 self.open = true;
@@ -197,6 +315,57 @@ mod tests {
 
     fn ev(name: &str, data: Value) -> Value {
         json!({ "api": 2, "type": "event", "name": name, "data": data })
+    }
+
+    #[test]
+    fn own_account_window() {
+        let mut r = Relay::default();
+        r.handle(&json!({ "api": 3, "type": "start", "settings": {} }));
+        let out = r.handle(&ev(
+            "account-window",
+            json!({ "window": "add", "account": null }),
+        ));
+        assert_eq!(
+            (&out[0]["name"], &out[0]["args"]["view"]),
+            (&json!("view-open"), &json!("account"))
+        );
+        let click = |values: Value| {
+            ev(
+                "view-event",
+                json!({ "view": "account", "action": "go", "values": values }),
+            )
+        };
+        let out = r.handle(&click(
+            json!({ "login": " ola ", "password": " x ", "host": "", "port": "" }),
+        ));
+        assert_eq!(out[0]["name"], "account-save");
+        assert_eq!(
+            out[0]["args"],
+            json!({ "login": "ola", "password": " x ", "server": null })
+        );
+        // Błąd programu – okno z uwagą i wpisanym loginem.
+        let out = r.handle(&ev(
+            "account-saved",
+            json!({ "ok": false, "error": "zajęte" }),
+        ));
+        assert_eq!(out[0]["args"]["blocks"][0]["text"], "zajęte");
+        assert_eq!(out[0]["args"]["blocks"][1]["fields"][0]["value"], "ola");
+        let out = r.handle(&ev("account-saved", json!({ "ok": true })));
+        assert_eq!(out[0]["name"], "view-close");
+        // Zmiana hasła: różne hasła – bez zapisu.
+        r.handle(&ev(
+            "account-window",
+            json!({ "window": "password", "account": { "login": "ola" } }),
+        ));
+        let out = r.handle(&click(json!({ "password": "a", "again": "b" })));
+        assert_eq!(out[0]["name"], "view-open");
+        let out = r.handle(&click(json!({ "password": "a", "again": "a" })));
+        assert_eq!(out[0]["args"], json!({ "password": "a" }));
+        r.handle(&ev(
+            "account-window",
+            json!({ "window": "remove", "account": { "login": "ola" } }),
+        ));
+        assert_eq!(r.handle(&click(json!({})))[0]["name"], "account-delete");
     }
 
     #[test]

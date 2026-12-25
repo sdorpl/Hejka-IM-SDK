@@ -6,6 +6,7 @@
   "version": "1.0",
   "description": "Przykładowa sieć: zdarzenia programu do serwera wierszami JSON, wiersze serwera jako akcje.",
   "license": "GPL-3.0-or-later",
+  "account": { "windows": ["add", "edit", "password", "remove"] },
   "plugin": {
     "api": 3,
     "module": "przekaznik.wasm",

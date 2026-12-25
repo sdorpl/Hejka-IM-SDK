@@ -1556,6 +1556,64 @@ ponowić na innym serwerze – usuń ją `{parts, drop: true}`. Zła porcja albo
 albo ✓✓ (`read`). Program nie liczy osób: kiedy uznać wiadomość za doręczoną, decyduje wtyczka (np. gdy mają ją
 wszyscy). `read` obejmuje też wcześniejsze własne wiadomości, jak w rozmowie prywatnej.
 
+### Od programu 0.9.30: własne okna konta
+
+Wtyczka sieci może zastąpić okna programu dotyczące konta własnymi, z takimi polami, jakich potrzebuje jej sieć. Sekcja
+opisu **obok** `plugin` (starszy program ją pomija i pokazuje swoje okna):
+
+```json
+"account": { "windows": ["add", "register", "edit", "password", "remove"] }
+```
+
+Podaj tylko okna, które wtyczka naprawdę pokazuje – pozostałe zostają programu.
+
+| Okno | Zastępuje |
+|---|---|
+| `add` | formularz nowego konta tej sieci w „Dodaj konto” |
+| `register` | „Załóż nowe konto…” (także gdy sieć nie podaje strony rejestracji) |
+| `edit` | „Edycja” konta |
+| `password` | „Zmień hasło” i „Zmień hasło na serwerze…” |
+| `remove` | okno „Usuń” |
+
+Możliwość rozpoznasz po polu `host.account_windows` w `start` (lista rodzajów okien, które zna program).
+
+**Przebieg.** Użytkownik otwiera okno, a wtyczka dostaje zdarzenie `account-window` i odpowiada zwykłym `view-open`
+z widokiem o identyfikatorze `account` („Okno wtyczki”, „Widoki – przewodnik”). Do tego czasu program pokazuje okno
+z informacją o czekaniu. Gdy wtyczka nie pokaże widoku w 10 s albo zawiedzie, program zaproponuje własne okno.
+
+| Zdarzenie (program → wtyczka) | Pola | Kiedy |
+|---|---|---|
+| `account-window` | `window`, `view` (`"account"`), `account`: `null` (nowe konto) albo `{ login, password, server, auto_connect }` | użytkownik otworzył okno konta. `password` – `null`, gdy nie jest zapamiętane; `server` – `{ host, port }` albo `null` |
+| `account-saved` | `ok`, `error?` | wynik `account-save` |
+| `account-deleted` | `ok`, `refused?`, `error?` | wynik `account-delete`; `refused: true` – użytkownik odmówił w pytaniu programu |
+
+| Akcja (wtyczka → program) | Pola | Działanie |
+|---|---|---|
+| `account-save` | `login`, `password?`, `server?` (`{ host, port }` albo `null` – domyślny), `auto_connect?`, `connect?` | zapisuje konto. Nowe konto wymaga `login`; w istniejącym brak pola oznacza „bez zmian”. `connect` – połączyć (`true`) albo rozłączyć (`false`) po zamknięciu okna; bez niego nowe konto łączy się zgodnie z `auto_connect` |
+| `account-delete` | – | usuwa konto z programu. Program zawsze pyta jeszcze sam |
+
+**Sesja konfiguracji.** Połączone konto dostaje `account-window` w swojej sesji. Gdy konta jeszcze nie ma albo nie jest
+połączone, program uruchamia osobną sesję modułu: `start`, a po nim `account-window` **zamiast** `connect`. Działają
+w niej sieć, HTTP, WebSocket, zegary, okna i magazyn (`store-*`) – według uprawnień dodatku. Nie działają rozmowy,
+kontakty, konferencje ani `connection`. To, co wtyczka zapisze w magazynie (np. klucze z parowania), przechodzi na konto po
+`account-save`, a bez zapisu znika. Zamknięcie okna kończy tę sesję, dlatego konto łączy się dopiero potem, w nowej.
+
+**Zasady.**
+
+- `account-save` i `account-delete` działają tylko po przycisku, który użytkownik kliknął w tym oknie – raz na
+  kliknięcie, najpóźniej 10 minut po nim. Gdy czekasz na serwer dłużej, pokaż przycisk „Zakończ”.
+- Wtyczka zapisuje tylko konta własnej sieci. `login` sprawdza program według `protocol.login`.
+- Po `account-saved` z `ok: true` zamknij okno (`view-close`); przy `ok: false` pokaż `error` i zostaw dane.
+- Konto bez zapamiętanego hasła się nie łączy. Sieć, która hasła nie używa, zapisuje w `password` dowolny niepusty
+  znacznik (np. `"-"`) – użytkownik nie musi go wtedy wymyślać.
+
+**Pole hasła.** Pole widoku z `password: true` jest zamaskowane, zawsze puste na początku (`value` jest pomijane), a jego
+wartość przychodzi bez przycinania i nie trafia do dziennika. Nie łączy się z `send`, `multiline`, `options` i innymi
+rodzajami pól. Działa w każdym widoku, nie tylko w oknie konta.
+
+Przykład: `examples/przekaznik/`. Budowniczy w Ruście: `Field::password`, `ACCOUNT_VIEW`, `account_save`,
+`account_delete`.
+
 ### Widoki – przewodnik (od programu 0.9.20)
 
 **Okno czy widok?** `dialog` – jedno pytanie, na które wtyczka czeka (potwierdzenie, hasło, kod); jedno naraz. Widok –
