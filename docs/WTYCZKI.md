@@ -515,7 +515,7 @@ komunikatem „ta funkcja nie jest jeszcze dostępna”.
 }
 ```
 
-- `module` zamiast `script` (jedno z dwóch); plik binarny WebAssembly do 8 MiB.
+- `module` zamiast `script` (jedno z dwóch); plik binarny WebAssembly do 16 MiB (do programu 0.9.30 – 8 MiB).
 - `protocol.name` – nazwa sieci w oknach; `domain` – część identyfikatora konta i kontaktów (`login@domain`,
   jedna etykieta DNS bez kropek, do 32 znaków); `login` – etykieta pola, `digits` (tylko cyfry, zera na początku
   pomijane), `max` – najdłuższy login; od 0.9.2 `email: true` – login jak e-mail albo numer telefonu (litery,

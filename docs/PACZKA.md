@@ -48,7 +48,7 @@ nie musi robić; polecenia z ikoną programu (`icon: "search"`) zmieniają się 
 
 ## Ograniczenia paczki
 
-Paczka do 32 MiB, do 512 plików, plik po rozpakowaniu do 8 MiB, całość do 64 MiB. Ścieżki tylko względne:
+Paczka do 32 MiB, do 512 plików, plik po rozpakowaniu do 16 MiB (do programu 0.9.30 – 8 MiB), całość do 64 MiB. Ścieżki tylko względne:
 bez `..`, liter dysków, plików ukrytych (z kropką na początku), nazw urządzeń Windows (`con`, `nul`, `com1`…)
 i plików różniących się tylko wielkością liter; w nazwach litery, cyfry, `.`, `_`, `-` i spacja. ZIP bez
 szyfrowania i bez ZIP64, metody „bez kompresji” albo deflate. Paczka, która nie spełnia tych warunków albo
