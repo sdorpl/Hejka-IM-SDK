@@ -152,7 +152,7 @@ Innych pól w części `plugin` być nie może (paczka zostanie odrzucona).
 | `tabs.write` (API 2) | akcje `tab-open`, `tab-close`, `tab-focus` |
 | `sound` (API 2) | akcja `play-sound` |
 | `messages.filter` (API 2) | filtry wiadomości `hejka.filter` (akcja `filter-register`) – zmiana treści przed wysłaniem i przed wyświetleniem, zatrzymanie wysłania |
-| `http` (API 2) | akcje `http-get` i `http-post` – tylko hosty z listy `http`; jedno uprawnienie na pobieranie i wysyłanie (decyzja 2026-12-09), instalator pokazuje je jako „Pobieranie i wysyłanie danych” |
+| `http` (API 2) | akcje `http-get`, `http-post` i (API 3, od 0.9.28) `http-request` – tylko hosty z listy `http`; jedno uprawnienie na pobieranie i wysyłanie (decyzja 2026-12-09), instalator pokazuje je jako „Pobieranie i wysyłanie danych” |
 
 Bez uprawnień wtyczka dostaje `start`, `command` (kliknięcie jej polecenia) i `settings`, może pisać do dziennika
 (`log`) i zmieniać swoje polecenia (`command-update`).
@@ -201,6 +201,8 @@ hejka.hook(nazwa, (dane, od) => …)    // zaczep na wiadomości innych wtyczek 
 hejka.hookSend(nazwa, dane)           // = call("hook-send", { name, data }) → liczba odbiorców
 hejka.news.source(źródło, nazwa, ikona?)  // = call("news-source", …) – źródło powiadomień
 hejka.news.item(źródło, { title, text?, time?, url? })  // = call("news-item", …) → numer wpisu albo null
+// od programu 0.9.28 (http)
+hejka.http.request(adres, { method?, headers?, body?, max? })  // = call("http-request", …) → { status, headers, body }
 // od programu 0.9.10 (files.upload)
 hejka.upload.send(wysyłka, adres, { method?, field?, form?, headers?, max? })  // = call("file-upload-send", …) → { status, type, body }
 hejka.upload.done(wysyłka, odnośnik, tekst?)  // = call("file-upload-done", { upload, url, text })
@@ -288,6 +290,7 @@ Stany: `available` (Połączony), `chatty` (Wolny), `away` (Oddalony), `extended
 | `play-sound` (API 2) | `sound`: `message_first`, `message_in`, `message_out`, `room_in`, `room_out`, `attention`, `contact_online`, `auth_request`, `notification`, `transfer`, `transfer_end` | `sound` | dźwięk zestawu wybranego przez użytkownika, wg ustawień dźwięków (wyciszenia, odstęp 2 s) |
 | `http-get` (API 2) | `url` (`https://`, host z listy `http`), `max?` (bajty, domyślnie 64 KiB, najwięcej 256 KiB) | `http` | pobranie przez rdzeń (pośrednik z ustawień, weryfikacja certyfikatu, bez adresów lokalnych, przekierowanie = błąd, odpowiedź inna niż 2xx = błąd); wynik `{ url, type, body }` (tekst UTF-8) |
 | `http-post` (API 2) | `url` jak w `http-get`, `body?` (tekst, do 12 KiB), `type?` (`typ/podtyp`, opcjonalnie `; charset=…`; domyślnie `text/plain; charset=utf-8`), `max?` jak w `http-get` | `http` | wysłanie treści żądaniem `POST` (wzór `URLPost`) – zasady jak w `http-get`; wynik `{ url, type, body }` |
+| `http-request` (API 3, od 0.9.28) | `url` i `max?` jak w `http-get`, `method?` (`GET` – domyślnie – `POST`, `PUT`, `PATCH`, `DELETE`), `headers?` (obiekt, do 16: `Authorization`, `Accept`, `Accept-Language`, `Content-Language`, `Content-Type`, `If-Match`, `If-None-Match`, `User-Agent`, `Origin`, `Referer`, `Range` i `X-*` poza `X-Forwarded-*` i `X-Real-IP`; wartości bez znaków sterujących, do 4 KiB), `body?` (tekst, do 12 KiB; nie przy `GET`) | `http` | żądanie do usługi – adres i granice jak w `http-get`, ale odpowiedź **z każdym kodem**, także 3xx–5xx (ocenia wtyczka): `{ status, headers, body }`; `headers` – nazwy małymi literami: `content-type`, `location`, `etag`, `retry-after`, `last-modified`, `content-range`, `x-*`. Błąd akcji – tylko połączenie, limit czasu albo za duża odpowiedź. Wartości nagłówków (tokeny) nie trafiają do komunikatów ani dziennika. Starszy program: sprawdź `typeof hejka.http.request === "function"` |
 
 | `accounts-list` (API 3) | – | `status.read` | konta programu (wyżej, „Konto”) |
 | `attention-send` (API 3) | `account`, `jid` | `messages.send` | prośba o uwagę (XEP-0224) jak przycisk w oknie rozmowy: tylko kontakt (nie pokój), tylko konta Jabber, opcja „Pozwalaj innym na proszenie o moją uwagę” (Ustawienia → Rozmowa) włączona, najwyżej raz na 10 s do kontaktu; komunikat „Wysłano prośbę o uwagę.” w rozmowie (karta otwiera się w tle) |
