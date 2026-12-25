@@ -731,13 +731,13 @@ wiedzieć, czemu nic się nie otworzyło).
 | `storage-get` / `storage-set` | 2 | `key`; `value` (tekst albo `null` – usunięcie) | dane wtyczki (uprawnienie `storage`, te same limity co dla wtyczek JS); odczyt – zdarzenie `storage` |
 | `http-get` | 2 | `request` (własny numer), `url`, `max` (bajty, domyślnie 256 KiB, do 1 MiB) | pobranie `https://` z hostów `plugin.http` (uprawnienie `http`; `http://` – tylko z hostów `plain`, bez portu), bez przekierowań i adresów lokalnych; wynik – zdarzenie `http-response` |
 | `http-post` | 2 | jak `http-get` oraz `body` (tekst, do 64 KiB) i `type` (domyślnie `text/plain; charset=utf-8`) | wysłanie treści żądaniem `POST` – zasady jak w `http-get`; wynik – zdarzenie `http-response` |
-| `http-request` | 3 | `request` (własny numer), `method` (`GET`, `POST`, `PUT`, `DELETE`; od 0.9.4 także `PATCH`), od 0.9.4 `cookies: true` – ciasteczka ze słoika sesji (niżej), `url` (jak w `http-get`), `headers` (obiekt, do 16: `Authorization`, `Accept`, `Accept-Language`, `Content-Language`, `Content-Type`, `If-Match`, `If-None-Match`, `User-Agent` (od 0.8.6 – zastępuje domyślny „Hejka IM”, np. usługa sprawdzająca klienta sieci) od 0.9.2 `Origin` i `Referer` (strona logowania sieci), od 0.9.3 `Range` (jeden przedział `bytes=od-[do]` – plik porcjami, odpowiedź niesie `Content-Range`) i `X-*` poza `X-Forwarded-*` i `X-Real-IP`; wartości bez znaków sterujących, do 4 KiB), treść – najwyżej jedno z: `body` (tekst), `form` (obiekt albo lista par `[nazwa, wartość]` – formularz `application/x-www-form-urlencoded`, do 64 pól), `data` (base64) – do 4 MiB, `file` (numer transferu z `file-send`, sieć z `files`; plik do 100 MiB czyta program – wtyczka nie dostaje treści, transfer kończy jej `file-done` albo `file-error`); `max` jak w `http-get`; od 0.9.14 `save` (numer przyjętego odbioru z `file-offer`, sieć z `files`, tylko `GET`) – treść odpowiedzi 2xx program zapisuje wprost do pliku odbioru, bez limitu `max` (do brakującej reszty zgłoszonego rozmiaru), wtyczka nie dostaje jej w `data`; w czasie zapisu `file-data` tego transferu jest odrzucane | żądanie do usługi sieci (np. z tokenem sesji) – zasady adresu jak w `http-get` (hosty `plugin.http`, bez przekierowań i adresów lokalnych); `Authorization` tylko po `https://`; `GET` bez treści; wartości nagłówków nie trafiają do komunikatów ani dziennika. Wynik – `http-response` z kodem i nagłówkami także przy 3xx–5xx |
+| `http-request` | 3 | `request` (własny numer), `method` (`GET`, `POST`, `PUT`, `DELETE`; od 0.9.4 także `PATCH`), od 0.9.4 `cookies: true` – ciasteczka ze słoika sesji (niżej), `url` (jak w `http-get`), `headers` (obiekt, do 16: `Authorization`, `Accept`, `Accept-Language`, `Content-Language`, `Content-Type`, `If-Match`, `If-None-Match`, `User-Agent` (od 0.8.6 – zastępuje domyślny „Hejka IM”, np. usługa sprawdzająca klienta sieci) od 0.9.2 `Origin` i `Referer` (strona logowania sieci), od 0.9.3 `Range` (jeden przedział `bytes=od-[do]` – plik porcjami, odpowiedź niesie `Content-Range`) i `X-*` poza `X-Forwarded-*` i `X-Real-IP`; wartości bez znaków sterujących, do 4 KiB), treść – najwyżej jedno z: `body` (tekst), `form` (obiekt albo lista par `[nazwa, wartość]` – formularz `application/x-www-form-urlencoded`, do 64 pól), `data` (base64) – do 4 MiB, `file` (numer transferu z `file-send`, sieć z `files`; plik do 100 MiB czyta program – wtyczka nie dostaje treści, transfer kończy jej `file-done` albo `file-error`), od 0.9.29 `parts` (treść z porcji `http-part`, do 64 MiB); `max` jak w `http-get`; od 0.9.14 `save` (numer przyjętego odbioru z `file-offer`, sieć z `files`, tylko `GET`) – treść odpowiedzi 2xx program zapisuje wprost do pliku odbioru, bez limitu `max` (do brakującej reszty zgłoszonego rozmiaru), wtyczka nie dostaje jej w `data`; w czasie zapisu `file-data` tego transferu jest odrzucane | żądanie do usługi sieci (np. z tokenem sesji) – zasady adresu jak w `http-get` (hosty `plugin.http`, bez przekierowań i adresów lokalnych); `Authorization` tylko po `https://`; `GET` bez treści; wartości nagłówków nie trafiają do komunikatów ani dziennika. Wynik – `http-response` z kodem i nagłówkami także przy 3xx–5xx |
 | `open-url` | 3 | `url` (`https://`, do 2048 znaków, bez odstępów) | strona w przeglądarce systemu (np. zalogowana strona konta sieci) – od programu 0.8.3, **tylko do 60 s po poleceniu użytkownika (`command`) albo jego odpowiedzi w oknie wtyczki (`dialog-reply`) i raz na takie działanie**; inaczej odrzucona |
 | `open` | 3 | `window` (`chat` – rozmowa na wierzchu, także z kimś spoza listy; `vcard` – wizytówka; `add-contact` – okno „Dodaj kontakt” z wpisanym adresem, użytkownik zatwierdza sam), `id` (login kontaktu tej sieci) | okno programu dla kontaktu tej sieci – od 0.8.3, zasady jak `open-url` (jedno na działanie użytkownika) |
 | `vcard` | 3 | `id`, `card` – pola wizytówki (od 0.9.14 także `roles` – do 20 nazw ról osoby w konferencji z `vcard-get`, do 64 znaków, tylko do odczytu): `full_name`, `nickname`, `given`, `middle`, `family`, `cell_phone`, `url`, `role`, `birthday`, `emails` (lista), `description`, `org_name`, `org_unit`, `title`, `home` i `work` (`street`, `extra`, `locality`, `region`, `postcode`, `country`, `phone`, `fax`); brak `card` – pusta. Od 0.9.21 obok `card` (starszy program pomija): `extra` – do 16 pól własnych sieci `{id, label, value, editable}` (`id` do 32 znaków, `label` do 64; `editable: true` – użytkownik może zmienić we własnej wizytówce) i `gallery` – do 16 zdjęć `{url, label, headers}` (`https://` z hostów `plugin.http`, nagłówki jak w `http-request`, do 4 MiB każde; pobiera je program, niedostępne pomija) | wizytówka do okna „Wizytówka”; nieznane pole – odrzucona; program przycina pola i usuwa znaki sterujące |
 | `vcard-saved` | 3 | – | sieć zapisała własną wizytówkę (`vcard-set`) – okno „Wizytówka” się zamyka; błąd – akcja `error` |
 | `avatar-saved` | 3 | – | sieć zapisała własny awatar (`avatar-set`, od 0.8.3) – program od razu pokazuje nowy obrazek (albo jego brak); tylko po `avatar-set`, raz; błąd – akcja `error` |
-| `message-ack` | 3 | `from` (kontakt), `id` (z `send-message`), `state` (`delivered` albo `read`) | znacznik doręczenia albo przeczytania przy wiadomości w oknie rozmowy – jak potwierdzenia XMPP |
+| `message-ack` | 3 | `from` (kontakt; od 0.9.29 albo `room` – konferencja), `id` (z `send-message` albo `room-send`), `state` (`delivered` albo `read`) | znacznik doręczenia albo przeczytania przy wiadomości w oknie rozmowy – jak potwierdzenia XMPP |
 | `news-read` | 3 | `source`, `key` (jak w `news-item`), od 0.9.27, uprawnienie `news` | wpis „Powiadomień” tego konta przeczytano poza programem (np. w innym kliencie sieci) – znika z liczby nieprzeczytanych; nieznany albo już przeczytany wpis jest pomijany, a program nie odsyła po tej akcji zdarzenia `news-read` |
 | `read-elsewhere` | 3 | `from` (kontakt) albo `room` (konferencja, w której jesteśmy; inna – pominięta), od 0.9.3 | rozmowę przeczytano w innym programie na tym koncie (np. potwierdzenie przeczytania z serwera sieci) – karta i lista ostatnich bez znacznika nieprzeczytanych; program nie odsyła po nim `chat-read`/`room-read` |
 | `message-error` | 3 | `to`, `id`, `text` | wiadomość nie została wysłana – na razie komunikat programu (okno rozmowy nie ma jeszcze błędów przy pojedynczych wiadomościach) |
@@ -1126,6 +1126,8 @@ klucze szyfrowania rozmów. `store-get` `{key}` → zdarzenie `store` `{key, val
 (`null` – usunięcie); `store-keys` `{prefix}` → zdarzenie `store-keys` `{prefix, keys}`. Klucz: litery, cyfry
 i `. _ - : /`, do 128 znaków; wartość – tekst do 256 KiB; razem do 4096 kluczy i 4 MiB. Program zapisuje plik
 co najwyżej raz na 2 s i na końcu sesji; uszkodzonego pliku nie nadpisuje (akcje kończą się błędem).
+Od 0.9.29 o zapis można poprosić od razu i poczekać na potwierdzenie (`store-sync`, „Od programu 0.9.29”). Program
+0.9.4–0.9.28 z powodu błędu zapisywał ten plik dopiero na końcu sesji.
 
 **Identyfikatory wiadomości.** Akcja `message` może mieć `id` (identyfikator w sieci: litery, cyfry i `. _ -`, do
 64 znaków) – program pamięta go przy wierszu rozmowy i podaje w poprawkach,
@@ -1519,6 +1521,40 @@ i koniec sesji kończą udział.
 
 `header` widoku przyjmuje też `banner` (obraz tła nagłówka, `data:`, jak `image`) oraz `part`, `state`, `vars`, `hook`
 i `markers` – jak zwykły blok, więc skórka może ułożyć nagłówek po swojemu.
+
+### Od programu 0.9.29: potwierdzony zapis, nagranie z treści, wysyłka w porcjach, znaczniki w konferencji
+
+Możliwości dla sieci, które same szyfrują rozmowy i pliki (np. WhatsApp). Każdą rozpoznasz po polu `host` w zdarzeniu
+`start`; starszy program pola nie przysyła i odrzuca nieznaną akcję.
+
+| Pole `host` | Co daje |
+|---|---|
+| `store_sync: true` | akcja `store-sync` `{request}` → zdarzenie `store-saved` `{request, ok, error?}` |
+| `media_data` (bajty) | pozycja `media` z `data` zamiast `url` |
+| `http_parts` (bajty) | akcja `http-part` i pole `parts` w `http-request` |
+| `room_acks: true` | `message-ack` z `room` |
+
+**Potwierdzony zapis magazynu.** `store-set` zmienia dane w pamięci programu, a plik powstaje później. Gdy utrata
+zmiany psuje rozmowę (np. cofnięty klucz szyfrowania), po `store-set` wyślij `store-sync` i zaczekaj na `store-saved`:
+`ok: true` oznacza, że na dysku jest wszystko, co zapisano przed prośbą. Pierwszy zapis idzie od razu, następne
+co najmniej 200 ms później, a prośby z tego czasu program łączy w jeden zapis. Naraz czeka do 64 próśb. Nie czekaj po
+kolei na każdą wiadomość: odkładaj ramki na listę i zwalniaj je razem po potwierdzeniu. Przy `ok: false` (np. pełny dysk)
+zmiany zostają w pamięci i program spróbuje ponownie.
+
+**Plik `media` podany treścią.** Zamiast adresu `{ "name": "glos.ogg", "data": "<base64>" }`, do 4 MiB – dla plików,
+których program sam nie odszyfruje. Działa wszędzie tam, gdzie `media` (`message`, `room-message`, `history-page`,
+`message-correct`), z tymi samymi limitami i rozpoznaniem po zawartości. Nagranie dostaje odtwarzacz w rozmowie od razu,
+bez pytania o przyjęcie pliku. `url` i `data` razem to błąd; zła treść nie gubi wiadomości.
+
+**Treść żądania w porcjach.** `http-part` `{parts, data}` dokłada bajty (base64) do treści o numerze `parts`, a
+`http-request` z tym samym `parts` ją wysyła. Służy plikom, które wtyczka zmienia po drodze (szyfruje), więc
+`file` nie wystarcza. Granice: 64 MiB razem i 2 treści naraz na sesję. Po żądaniu treść zostaje, żeby można było je
+ponowić na innym serwerze – usuń ją `{parts, drop: true}`. Zła porcja albo przekroczony limit usuwa całą treść, więc
+żądanie skończy się błędem zamiast wysłać część pliku.
+
+**Znaczniki w konferencji.** `message-ack` z `room` i `id` z `room-send` stawia przy własnej wiadomości ✓ (`delivered`)
+albo ✓✓ (`read`). Program nie liczy osób: kiedy uznać wiadomość za doręczoną, decyduje wtyczka (np. gdy mają ją
+wszyscy). `read` obejmuje też wcześniejsze własne wiadomości, jak w rozmowie prywatnej.
 
 ### Widoki – przewodnik (od programu 0.9.20)
 
