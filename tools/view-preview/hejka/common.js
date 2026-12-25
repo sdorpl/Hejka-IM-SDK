@@ -1262,9 +1262,13 @@ const Hejka = (() => {
   // (tekst – węzły tekstowe, emotki – <img> z adresem data: albo <span> ze znakiem).
   let emots = null;
   let emotsLoading = null;
+  let emotsKey = "";
+  let emotsVersion = 0; // rośnie tylko, gdy zestawy albo opcje emotikonów naprawdę się zmieniły
   function loadEmoticons() {
     emots = null;
     emotsLoading = invoke("emoticons_view").then((v) => {
+      const next = JSON.stringify(v);
+      if (next !== emotsKey) { emotsKey = next; emotsVersion += 1; }
       const map = new Map();
       for (const set of v.sets) {
         for (const item of set.items) {
@@ -1281,6 +1285,7 @@ const Hejka = (() => {
     }).catch(() => (emots = { in_chat: false, in_descriptions: false, strict: false, insert: "auto", sets: [], map: new Map(), starts: new Map() }));
     return emotsLoading;
   }
+  const emoticonsVersion = () => emotsVersion;
   const emoticons = () => (emots ? Promise.resolve(emots) : emotsLoading || loadEmoticons());
   listen("settings-changed", loadEmoticons);
   listen("addons-changed", loadEmoticons);
@@ -2105,7 +2110,8 @@ const Hejka = (() => {
 
   // ---------------------------------------------------------------- awatary
   // Przypisanie „adres → skrót” z programu i obrazki (adresy data:) w pamięci okna; zmiana –
-  // zdarzenie „avatars-changed”, po którym okna odświeżają swoje awatary (onAvatars).
+  // zdarzenie „avatars-changed” (lista zmienionych adresów albo null – wszystkie), po którym okna odświeżają
+  // te awatary (onAvatars).
   const avatars = { map: null, images: new Map(), loading: null, subs: new Set() };
 
   function loadAvatars() {
@@ -2120,11 +2126,23 @@ const Hejka = (() => {
   /** Awatar adresu `jid` jako element z obrazkiem w tle; bez awatara – klasa „empty” (znak skórki). */
   function avatarNode(jid, cls) {
     const el = h("span", { class: `${cls || ""} avatar-img empty`.trim(), "aria-hidden": "true" });
+    lazyAvatars.add(el);
     fillAvatar(el, jid);
     return el;
   }
 
-  async function fillAvatar(el, jid) {
+  // Awatary list i rozmów: obrazek dopiero, gdy element widać – schowany przez opcje („tylko zaznaczony”) albo
+  // daleko na liście nie pobiera obrazka. Klasa „empty” od razu, bo według niej opcje chowają element.
+  const lazyAvatars = new WeakSet();
+  const avatarSeen = new IntersectionObserver((list) => {
+    for (const e of list) {
+      if (!e.isIntersecting) continue;
+      avatarSeen.unobserve(e.target);
+      fillAvatar(e.target, e.target.dataset.avatarJid, true);
+    }
+  });
+
+  async function fillAvatar(el, jid, seen) {
     el.dataset.avatarJid = jid || "";
     await loadAvatars();
     if (el.dataset.avatarJid !== (jid || "")) return; // w międzyczasie inny adres
@@ -2135,6 +2153,13 @@ const Hejka = (() => {
       return;
     }
     let url = avatars.images.get(hash);
+    if (!url && !seen && lazyAvatars.has(el)) {
+      el.classList.remove("empty");
+      el.style.backgroundImage = "";
+      avatarSeen.unobserve(el); // ponowna obserwacja zgłasza element także wtedy, gdy już go widać
+      avatarSeen.observe(el);
+      return;
+    }
     if (!url) {
       url = await invoke("avatar_image", { hash }).catch(() => null);
       if (url) avatars.images.set(hash, url);
@@ -2145,11 +2170,14 @@ const Hejka = (() => {
 
   function onAvatars(f) { avatars.subs.add(f); }
 
-  listen("avatars-changed", () => {
+  listen("avatars-changed", (jids) => {
     avatars.loading = null;
+    const changed = Array.isArray(jids) ? new Set(jids) : null;
     // Elementy z awatarem (data-avatar-jid) odświeżane same; onAvatars – dla okien, które chcą więcej.
     loadAvatars().then(() => {
-      document.querySelectorAll("[data-avatar-jid]").forEach((el) => fillAvatar(el, el.dataset.avatarJid));
+      document.querySelectorAll("[data-avatar-jid]").forEach((el) => {
+        if (!changed || changed.has(el.dataset.avatarJid)) fillAvatar(el, el.dataset.avatarJid);
+      });
       avatars.subs.forEach((f) => f());
     });
   });
@@ -2309,7 +2337,7 @@ const Hejka = (() => {
   listen("addons-changed", loadProtocols);
 
   return { setNoticeSink, noticeBar, openEvent, moreButton, moreFire, onBack, touch, sheet, closeSheet, refreshIcons, iconUrl, setFrameIcon, invoke, listen, $, h, pickPackage, fileBody, STATES, stateName, CHAT_STATES, notice, position, node, ask, askForm, focusField, confirm, popup, closePopups, back, time,
-    smartDate, emoticons, withEmoticons, emoticonNode, emojiText, skinReady, fragment, hook, setPluginStyles, hasTemplate, onTemplates, defineSkeleton,
+    smartDate, emoticons, emoticonsVersion, withEmoticons, emoticonNode, emojiText, skinReady, fragment, hook, setPluginStyles, hasTemplate, onTemplates, defineSkeleton,
     avatarNode, fillAvatar, onAvatars, netOf, protocolOf, accountLogin, accountName, accountShort, roomProtocolOf, hasFeature, stateDot, loadProtocols, protocolsReady,
     protocolLink, protocolLinkFields, registerAccount, ownAccountWindow, accountWindow,
     protocols: () => protocols };
