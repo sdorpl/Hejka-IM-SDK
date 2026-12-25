@@ -63,7 +63,7 @@ body.toast { margin: 0; padding: 8px 10px; display: flex; flex-direction: column
 .box.notes .wait { color: var(--hk-dim); }
 /* Okno wtyczki protokołowej (plugin-dialog.html). */
 .plugin-text { white-space: pre-wrap; }
-.plugin-image { max-width: 100%; max-height: 120px; align-self: flex-start; image-rendering: auto; }
+.plugin-image { max-width: 100%; max-height: clamp(120px, calc(100vh - 190px), 440px); object-fit: contain; flex: none; align-self: flex-start; image-rendering: auto; }
 #table-box { flex: 1 1 0; min-height: 80px; overflow: auto; }
 .plugin-content { display: flex; flex-direction: column; gap: 6px; min-height: 0; flex: 0 1 auto; overflow: auto; }
 /* Nowa zawartość okna (np. karta po losowaniu) wchodzi płynnie; czekanie na wtyczkę – przyciski wyłączone. */
