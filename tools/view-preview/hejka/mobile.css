@@ -2,36 +2,9 @@
    przy tej samej wadze wygrywa komponent. Selektor pasujący też do innych okien ma `:where([data-hk-window=…])` –
    zawęża bez zmiany wagi (skórki nadpisują go jak dotąd). Reguły okna głównego i części wspólnych: main.css. */
 
-/* addons.css (addons, install) */
-/* Telefon: nie ma czego upuszczać na okno – zostaje sam przycisk instalacji z pliku. */
-.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #bar .hint { visibility: hidden; }
-/* Telefon: lista dodatków niska, przyciski pod nią w rzędzie, strona wtyczki z większymi celami dotyku. */
-.mobile .plugin-kind #body { flex: none; flex-direction: column; gap: 6px; }
-.mobile .plugin-kind #list { max-height: 96px; }
-.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #body .side { flex-direction: row; }
-.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #body .side .button { flex: 1 1 0; min-height: 40px; }
-.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #details .row { min-height: 44px; }
-.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #details input.switch { width: 44px; height: 24px; border-radius: 12px; }
-.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #details input.switch::after { width: 18px; height: 18px; }
-.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #details input.switch:checked::after { left: 22px; }
-.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #details .button.action { align-self: stretch; min-height: 44px; text-align: center; }
-.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #details .row.field { flex-direction: column; align-items: stretch; }
-.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #details .row.field input { width: auto; min-height: 40px; }
-.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #details .card { padding: 10px 12px; }
-.mobile:where([data-hk-window="addons"], [data-hk-window="install"]) #bar .button { min-height: 40px; min-width: 120px; }
-/* Nowy interfejs telefonu (etap 12d M2.1): Skórki, Emotikony i Dźwięki jak „Wtyczki” – lista na całą szerokość,
-   „Zainstaluj z pliku…” i „Usuń” w rzędzie pod nią, opis pod spodem; całe okno przewijane (bez drugiego paska
-   przewijania w opisie), lista wtyczek wyższa. Zakładki rodzajów przewijane w bok, ≥ 44 px. */
-html.touch-modern body.addons-window { overflow-y: auto; }
-html.touch-modern:where([data-hk-window="addons"], [data-hk-window="install"]) #kinds { flex: none; overflow-x: auto; scrollbar-width: none; }
-html.touch-modern:where([data-hk-window="addons"], [data-hk-window="install"]) #kinds button { flex: none; min-height: 44px; padding: 0 14px; }
-html.touch-modern .addons-window #body { flex: none; flex-direction: column; gap: 6px; }
-html.touch-modern .addons-window #list { flex: none; min-height: 96px; max-height: 45vh; }
-html.touch-modern .addons-window.plugin-kind #list { max-height: 30vh; }
-html.touch-modern .addons-window #list li { min-height: 48px; align-items: center; }
-html.touch-modern .addons-window #details { flex: none; max-height: none; overflow: visible; }
-html.touch-modern .addons-window #bar .hint { display: none; }
-html.touch-modern .addons-window #body .side .button { min-height: 44px; }
+/* addon-install.css (install) */
+.mobile:where([data-hk-window="install"]) #bar .button { min-height: 40px; min-width: 120px; }
+html.touch-modern body.install-window { overflow-y: auto; }
 
 /* appearance.css (appearance) */
 .mobile:where([data-hk-window="appearance"]) #bar .button { min-height: 40px; }
@@ -163,6 +136,9 @@ html.touch-modern .offer-actions .button { flex: 1 1 0; min-height: 44px; }
 html.touch-modern:where([data-hk-window="archive"], [data-hk-window="chat"]) #emots { height: min(260px, 45vh); border-radius: 12px 12px 0 0; }
 html.touch-modern .emots-tabs { height: 44px; overflow-x: auto; scrollbar-width: none; }
 html.touch-modern .emots-tabs button { flex: none; min-height: 36px; padding: 0 12px; }
+html.touch-modern #emots.with-stickers { height: min(420px, 60vh); }
+html.touch-modern .stickers-search { min-height: 44px; font-size: 16px; }
+html.touch-modern .stickers .reaction-set { min-height: 40px; }
 html.touch-modern .emots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; }
 html.touch-modern .emots-grid button { min-width: 44px; height: 44px; font-size: 24px; }
 /* Wiadomość głosowa w nowym interfejsie telefonu (etap 12d M3.7): nagrywanie – pasek nad polem pisania z czerwoną
@@ -352,6 +328,29 @@ html.touch-modern:where([data-hk-window="settings"]) .page label.check > :is(inp
 /* Telefon (nowy interfejs, etap 12d R3): nazwa strony jest w pasku widoku – bez powtórzenia nad treścią. */
 html.touch-modern:where([data-hk-window="settings"]) .m-level > .page > h1:first-child { display: none; }
 html.touch-modern:where([data-hk-window="settings"]) .m-level > .page { padding: 4px 12px calc(12px + env(safe-area-inset-bottom)); }
+
+/* Dodatki (settings-addons.js): szukanie i instalacja jedna pod drugą, zakładki przewijane w bok, większe cele dotyku. */
+.mobile .addon-tools { flex-wrap: wrap; }
+.mobile .addon-tools input { flex: 1 1 100%; min-height: 44px; font-size: 15px; }
+.mobile .addon-tools .button { flex: 1 1 auto; }
+.mobile #addon-tabs { overflow-x: auto; scrollbar-width: none; }
+.mobile #addon-tabs button { flex: none; min-height: 44px; }
+.mobile #addon-all .addon-open { min-height: 48px; justify-content: center; }
+.mobile #addon-page .button { min-height: 44px; }
+.mobile #addon-page .row { flex-wrap: nowrap; min-height: 44px; }
+.mobile .addon-switches input.switch { width: 44px; height: 24px; border-radius: 12px; }
+.mobile .addon-switches input.switch::after { width: 18px; height: 18px; }
+.mobile .addon-switches input.switch:checked::after { left: 22px; }
+.mobile #addon-page .button.action { align-self: stretch; min-height: 44px; text-align: center; }
+.mobile #addon-page .row.field { flex-direction: column; align-items: stretch; }
+.mobile #addon-page .row.field input { width: auto; min-height: 44px; font-size: 15px; }
+.mobile #addon-page .card { padding: 10px 12px; }
+.mobile #addon-page summary { min-height: 32px; align-content: center; }
+.mobile #addon-page .addon-end .button { flex: 1; }
+html.touch-modern .m-level > #addon-page { padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); }
+/* Nazwa dodatku jest w pasku widoku. */
+html.touch-modern .m-level > #addon-page > .title, html.touch-modern .m-level > #addon-page > .plugin-head .title { display: none; }
+html.touch-modern .m-level > #addon-page > .plugin-head .toggle { flex: 1; }
 
 /* transfers.css (avatar, delivery, news-sources, profile-avatar, transfers) */
 html.touch-modern .offer-bar { flex-wrap: wrap; margin: 8px; border: 1px solid var(--hk-accent); border-radius: 12px; }

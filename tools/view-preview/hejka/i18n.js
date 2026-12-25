@@ -4,7 +4,8 @@
 //
 // • `tr("Zakończ")`, `tr("Nie ma konta {jid}", { jid })` – tekst w kodzie okna,
 // • `trn(n, "{n} kontakt", "{n} kontakty", "{n} kontaktów")` – odmiana przez liczby,
-// • tekst i podpowiedzi zapisane w pliku HTML okna tłumaczą się same przy wczytaniu.
+// • tekst i podpowiedzi zapisane w pliku HTML okna tłumaczą się same przy wczytaniu, a w szablonach
+//   skórek (`common.js`, `buildTree`) – przy budowaniu elementu.
 // Tylko teksty programu, nigdy dane z sieci. Wynik to zwykły tekst – wstawiaj go jak dotąd (`textContent`, Lit).
 "use strict";
 
@@ -13,6 +14,8 @@ const I18n = (() => {
   // Widok na telefonie jest ramką w oknie głównym – bierze jego katalog.
   try { catalog ||= (window.parent !== window && window.parent.__HEJKA_LANG__) || null; } catch { /* obca ramka */ }
   const language = catalog ? catalog.language : "pl";
+  // Zapis dat i godzin: angielski brytyjski – dzień przed miesiącem i 24 godziny, jak w reszcie programu.
+  const locale = language === "en" ? "en-GB" : language;
   const texts = catalog ? catalog.texts : {};
   const entry = (key) => (Object.hasOwn(texts, key) ? texts[key] : undefined);
 
@@ -39,18 +42,27 @@ const I18n = (() => {
     return fill(text || forms[polishForm(n)], { ...args, n });
   }
 
+  /** Liczba z kropką („12.3 KB”) w zapisie języka: po polsku z przecinkiem. */
+  const decimal = (text) => (language === "pl" ? text.replace(".", ",") : text);
+
   // Atrybuty HTML z tekstem dla użytkownika (ta sama lista w tools/i18n.py).
   const ATTRIBUTES = ["title", "placeholder", "aria-label", "alt"];
 
-  /** Tłumaczy teksty zapisane w pliku HTML; odstępy wokół tekstu zostają. */
+  /** Tekst zapisany w pliku HTML okna albo szablonu skórki; odstępy wokół tekstu zostają. */
+  function trHtml(text) {
+    const key = text.trim().replace(/\s+/g, " ");
+    const t = key && entry(key);
+    return typeof t === "string" && t ? text.replace(/^(\s*)[^]*?(\s*)$/, (_, a, b) => a + t + b) : text;
+  }
+
+  /** Tłumaczy teksty zapisane w pliku HTML. */
   function translatePage(root) {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const node = walker.currentNode;
       if (/^(SCRIPT|STYLE)$/.test(node.parentNode.nodeName)) continue;
-      const key = node.data.trim().replace(/\s+/g, " ");
-      const t = key && entry(key);
-      if (typeof t === "string" && t) node.data = node.data.replace(/^(\s*)[^]*?(\s*)$/, (_, a, b) => a + t + b);
+      const t = trHtml(node.data);
+      if (t !== node.data) node.data = t;
     }
     for (const name of ATTRIBUTES) {
       for (const el of root.querySelectorAll(`[${name}]`)) el.setAttribute(name, tr(el.getAttribute(name)));
@@ -62,6 +74,6 @@ const I18n = (() => {
     translatePage(document.documentElement);
   }
 
-  return Object.freeze({ language, tr, trn });
+  return Object.freeze({ language, locale, decimal, tr, trn, trHtml, ATTRIBUTES });
 })();
 const { tr, trn } = I18n;

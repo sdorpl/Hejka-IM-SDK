@@ -468,6 +468,8 @@ dialog.servers-dialog { width: min(393px, calc(100vw - 24px)); }
 .servers-list { height: 110px; max-height: none; }
 .servers-list li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .servers-dialog .buttons .left { margin-right: auto; }
+.servers-dialog .buttons { gap: 4px; }
+.servers-dialog .buttons .button { min-width: 0; padding-inline: 10px; }
 .mobile .rv-list li { min-height: 40px; align-items: center; }
 /* Drzewo kanałów sieci dodatku w „Czatach” (etap 12c B): przestrzeń – pigułka jak nagłówek grupy kontaktów,
    plakietki nieprzeczytanych (żółta) i wzmianek (czerwona), wątki wcięte, wyciszone przyciemnione. */

@@ -32,6 +32,9 @@ if (/Android/i.test(navigator.userAgent) || window.__HEJKA_TEST_PHONE__ === true
   document.documentElement.classList.add("mobile");
 }
 
+// Dopisek przy poprawionej wiadomości jest treścią `::after` (chat.css) – przetłumaczony tekst idzie zmienną.
+document.documentElement.style.setProperty("--msg-edited", JSON.stringify(` ${tr("(poprawiona)")}`));
+
 const Hejka = (() => {
   const invoke = (cmd, args, opts) => window.__TAURI__.core.invoke(cmd, args, opts);
   const listen = (name, fn) => window.__TAURI__.event.listen(name, (ev) => fn(ev.payload));
@@ -1039,8 +1042,9 @@ const Hejka = (() => {
   const tpl = { skin: {}, builtin: {} };
   const templateListeners = [];
 
-  function piecesText(pieces, values) {
-    return pieces.map((p) => (typeof p === "string" ? p : String(values[p.m] ?? ""))).join("");
+  /** `text` – kawałki stałe to tekst dla użytkownika (tłumaczony), nie klasa ani inny atrybut. */
+  function piecesText(pieces, values, text) {
+    return pieces.map((p) => (typeof p !== "string" ? String(values[p.m] ?? "") : text ? I18n.trHtml(p) : p)).join("");
   }
 
   function slotNodes(v) {
@@ -1051,9 +1055,9 @@ const Hejka = (() => {
 
   function buildTree(node, ctx) {
     if (node.s !== undefined) return slotNodes(ctx.slots[node.s]);
-    if (node.t !== undefined) return [document.createTextNode(piecesText(node.t, ctx.values))];
+    if (node.t !== undefined) return [document.createTextNode(piecesText(node.t, ctx.values, true))];
     const el = document.createElement(node.e);
-    for (const [name, pieces] of node.a || []) el.setAttribute(name, piecesText(pieces, ctx.values));
+    for (const [name, pieces] of node.a || []) el.setAttribute(name, piecesText(pieces, ctx.values, I18n.ATTRIBUTES.includes(name)));
     const action = el.getAttribute("data-hk-action");
     if (action && ctx.actions[action]) {
       el.addEventListener("click", (ev) => { ev.stopPropagation(); ctx.actions[action](ev); });
@@ -1296,13 +1300,16 @@ const Hejka = (() => {
   /** Znaczniki emoji sieci wtyczek (`{emoji:<id>:<nazwa>}`, od 0.9.23) jako `:nazwa:` – tam, gdzie jest sam tekst. */
   const plainEmoji = (s) => (s && s.includes("{emoji:")
     ? s.replace(/\{emoji:[a-z0-9_-]{1,32}:([A-Za-z0-9_~-]{1,32})\}/g, ":$1:") : s);
+  /** Znaczniki naklejek (`{sticker:<id>:<nazwa>}`) jako napis – jak `sticker::as_text` w rdzeniu. */
+  const stickerText = (s) => (s && s.includes("{sticker:")
+    ? s.replace(/\{sticker:[a-z0-9_-]{1,64}:([^{}\n]{1,64})\}/g, (_, name) => tr("[naklejka: {name}]", { name })) : s);
   /** Sam odnośnik do zaszyfrowanego pliku (`aesgcm://…#klucz`) – nazwa pliku, bez klucza. */
   const secretText = (s) => {
     const m = /^\s*aesgcm:\/\/[^\s#?]*\/([^\s#?/]+)(?:\?[^\s#]*)?#\S+\s*$/i.exec(s);
     return m ? `🔒 ${m[1]}` : s;
   };
-  /** Treść wiersza jako sam tekst: bez znaczników emoji i plików. */
-  const emojiText = (text) => plainEmoji(text && secretText(mediaText(text)));
+  /** Treść wiersza jako sam tekst: bez znaczników emoji, naklejek i plików. */
+  const emojiText = (text) => stickerText(plainEmoji(text && secretText(mediaText(text))));
 
   /** Adres sieci z wtyczki (`protocol.uri`, API 3), np. `gg:12345` – otwiera program (rdzeń sprawdza login). */
   const NET_SCHEME = /^[a-z][a-z0-9+.-]{1,31}$/;
