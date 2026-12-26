@@ -148,7 +148,7 @@ html.touch-modern #voice-preview { flex-wrap: wrap; gap: 8px; padding: 8px; }
 html.touch-modern #voice-preview.recording > :not(#voice-rec) { display: none; }
 html.touch-modern #voice-rec:not([hidden]) { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 html.touch-modern #voice-rec .rec-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #e5484d;
-  animation: hk-blink 1s steps(2, start) infinite; }
+  animation: hk-blink 1s steps(1) infinite; }
 html.touch-modern #voice-rec-time { font-size: 18px; font-weight: bold; font-variant-numeric: tabular-nums; }
 html.touch-modern #voice-rec .rec-label { flex: 1 1 60%; color: var(--hk-muted); }
 /* Przyciski w drugim wierszu (etykieta zajmuje resztę pierwszego) – „Odsłuchaj” nie jest ucinane. */

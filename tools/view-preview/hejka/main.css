@@ -244,8 +244,10 @@ html[data-hk-avatar="circle"] { --hk-avatar-radius: 50%; }
 .status-dot[data-status="away"] { background: var(--hk-away); }
 .status-dot[data-status="extended_away"] { background: var(--hk-xa); }
 .status-dot[data-status="busy"] { background: var(--hk-busy); }
-.status-dot[data-status="connecting"] { background: var(--hk-accent); animation: hk-blink 1s steps(2) infinite; }
-@keyframes hk-blink { 50% { opacity: 0.3; } }
+.status-dot[data-status="connecting"] { background: var(--hk-accent); animation: hk-blink 1s steps(1) infinite; }
+/* Miganie przez `visibility`: animacja `opacity` każe WebKitowi składać okno 60 razy na sekundę (na Linuksie ok. 15%
+   rdzenia przez cały czas łączenia), a tu rysują się dwie klatki na sekundę. */
+@keyframes hk-blink { 50%, 100% { visibility: hidden; } }
 /* Nieprzeczytane (etap 11): znak w miejscu ikony stanu (bez ikony skórki – prostokąt „koperty”),
    licznik przy kontakcie i suma w nagłówku grupy. */
 .status-dot[data-status="unread"] { border-radius: 2px; height: 11px; margin-top: 2px; background: var(--hk-unread); }
