@@ -1059,7 +1059,8 @@ numeruje program); koniec sesji kończy trwające transfery błędem.
 
 Odebrany plik, który jest obrazkiem (PNG, JPEG, GIF, WebP) albo nagraniem (M4A, MP3, Ogg, WAV, AAC) do 16 MiB –
 rodzaj program rozpoznaje po zawartości – pojawia się też w oknie rozmowy: obrazek albo odtwarzacz (kopia
-w pamięci programu, plik zostaje w folderze odebranych).
+w pamięci programu, plik zostaje w folderze odebranych). Od programu 0.9.34 tak samo film (MP4, MOV, WebM z obrazem VP8,
+VP9 albo AV1) do 32 MiB; film bez dźwięku do 30 s okno odtwarza w pętli jak GIF.
 
 Od programu 0.8.7 akcja `message` może nieść `media`: do 4 odnośników `{ "url": "https://…", "name":
 "glos.m4a", "user_agent": "…" }` (`name` i `user_agent` – nieobowiązkowe) do obrazka albo nagrania na serwerze
@@ -1068,6 +1069,8 @@ sieci (np. bezpośredni odnośnik z załącznika). Program pobiera plik sam – 
 wiadomością. Zły odnośnik nie gubi wiadomości (tylko wpis w dzienniku); starszy program pole pomija.
 Od programu 0.8.9 odnośnik może mieć też `"cookie": "nazwa=wartość"` – jedną parę ze znaków tokenu, do
 256 bajtów – wysyłaną nagłówkiem `Cookie` (np. Dysk GG wydaje plik tylko z ciasteczkiem strony pliku).
+Od programu 0.9.34 `media` przyjmuje też film (jak wyżej, z tego pola do 16 MiB) – bez nowych pól. Starszy program film
+pomija, a w miejscu pliku z historii daje „[obrazek niedostępny]”, więc przed wysłaniem filmu sprawdź `host.version`.
 
 Od programu 0.9.24 `media` działa też w `room-message` (bieżącej i z `time`) i w pozycjach `history-page`, z tymi
 samymi ograniczeniami. **Sprawdź listę `host.media` w zdarzeniu `start`** – akcje, w których program czyta to pole:
@@ -1081,7 +1084,7 @@ niego zostaw adres w treści, bo wiadomość z samym obrazkiem i pustym `body` p
   wysłaniu strony.
 - **Powiadomienia:** obrazek z `time` albo z historii nie daje dźwięku, powiadomienia ani licznika.
 - **Błąd:** zły odnośnik nie gubi wiadomości. Gdy nie ma ona treści albo plik się nie pobrał, w miejscu pliku jest napis
-  „[obrazek niedostępny]” albo „[nagranie niedostępne]” (o rodzaju napisu decyduje rozszerzenie w `name`).
+  „[obrazek niedostępny]” „[nagranie niedostępne]” albo „[film niedostępny]” (o rodzaju napisu decyduje rozszerzenie w `name`).
 - **`message`** z treścią od rozmówcy działa jak dotąd (plik osobno, po pobraniu). Od 0.9.24 `media` działa w niej także
   z pustym `body` i razem z `sent: true` – **sprawdź listę `host.message_media`** (`["empty", "sent"]`); starszy program
   wiadomość z pustym `body` pomija w całości, a przy `sent: true` pola nie czyta, więc zostaw mu adres w treści. Program
