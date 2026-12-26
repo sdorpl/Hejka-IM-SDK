@@ -750,13 +750,13 @@ wiedzieć, czemu nic się nie otworzyło).
 | `save-file` | 3 | `request` (własny numer), `name` (proponowana nazwa, do 128 znaków), `text` (do 4 MiB) | zapis tekstu w pliku wybranym przez użytkownika w oknie „Zapisz jako” (np. eksport listy kontaktów); wynik – `save-file-reply`; opis niżej |
 | `location-get` | 3 | `request` (własny numer) | położenie użytkownika za jego zgodą (od 0.9.25; `host.location`) – do 60 s po działaniu użytkownika, wynik – `location-reply`; opis: „Położenie użytkownika” |
 | `open-file` | 3 | `request`, `title` (tytuł okna, może nie być) | wybór pliku przez użytkownika w oknie „Otwórz” (np. import listy); treść – `open-file-reply`; opis niżej |
-| `file-offer` | 3 | `transfer` (własny numer, poniżej 2³¹), `from`, `name`, `size` (1 B – 1 GiB) | kontakt wysyła plik – program pyta użytkownika (`file-accept` / `file-reject`) |
+| `file-offer` | 3 | `transfer` (własny numer, poniżej 2³¹), `from`, `name`, `size` (1 B – 1 GiB); od 0.9.34 `room` i `nick` – plik z konferencji | kontakt wysyła plik – program pyta użytkownika (`file-accept` / `file-reject`) |
 | `file-data` | 3 | `transfer`, `data` (base64, do 64 KiB) | porcja przyjętego pliku (razem nie więcej niż `size`) |
 | `file-next` | 3 | `transfer`, `max` (bajty, do 64 KiB; domyślnie 64 KiB) | prośba o porcję wysyłanego pliku – odpowiedź `file-read` |
 | `file-done` | 3 | `transfer` | koniec: odbiór – po wszystkich bajtach (wcześniej – błąd), wysyłka – plik dotarł |
 | `file-error` | 3 | `transfer`, `text` | transfer nieudany (błąd w oknie Transfery plików) |
 | `room-joined` | 3 | `room` (identyfikator jak login), `title` (do 200 znaków, może nie być), `participants` (loginy, do 100); od 0.9.2 `nick` – własny pseudonim w pokoju (bez – login konta) | sesja jest w konferencji – okno pokoju programu; drugi raz – nowi uczestnicy i tytuł |
-| `room-participant` | 3 | `room`, `id`, `present`; od 0.9.2 `nick` – nazwa wyświetlana uczestnika (do 64 znaków; powtórzona u innej osoby – z loginem w nawiasie; bez – login) | uczestnik doszedł albo wyszedł |
+| `room-participant` | 3 | `room`, `id`, `present`; od 0.9.2 `nick` – nazwa wyświetlana uczestnika (do 64 znaków; powtórzona u innej osoby – z loginem w nawiasie; bez – login); od 0.9.34 `role` | uczestnik doszedł albo wyszedł |
 | `room-notice` | 3 | `room` (konferencja, w której jesteśmy), `text` (do 300 znaków), `kind`: `info` (domyślnie), `join`, `leave`, `error`; przy `join` i `leave` opcjonalnie `id` uczestnika – od 0.9.21 | wiersz informacji w oknie konferencji, np. „Ala dodaje: Ola”. Z `id` wyślij go przed `room-participant` – program nie dopisze wtedy własnego wiersza o wejściu albo wyjściu. Wiersze `join` i `leave` podlegają ustawieniu użytkownika. Starszy program odrzuca akcję |
 | `room-message` | 3 | `room`, `from`, `body`, `time` jak w `message`; `sent: true` zamiast `from` – własna z innego programu; od 0.9.2 `nick` jak w `room-participant` (nowa nazwa zmienia wpis na liście uczestników); od 0.9.6 `id` jak w `message` – granica starszych wiadomości; od 0.9.24 (`host.media`) `media` jak w `message` (niżej, „Pliki”) | wiadomość w konferencji (okno pokoju, archiwum) |
 | `room-left` | 3 | `room`, `reason` (może nie być) | sesja nie jest już w konferencji |
@@ -1185,7 +1185,11 @@ nie musi sprawdzać wersji.
 `id` własnej wiadomości wysłanej z programu to identyfikator programu z `send-message` – w `before` może przyjść
 każdy z nich, a w `items` wtyczka podaje identyfikator programu, gdy go zna (program pomija wiadomości już
 pokazane – po `id`, a własne i bez `id` także po treści i czasie). Zła pozycja jest pomijana, odpowiedź na nieznaną
-prośbę – odrzucana. Strona jest tylko w oknie (karta mieści 500 wierszy, po kliknięciu cytatu dawnej wiadomości – 1500) – do archiwum programu nie trafia.
+prośbę – odrzucana. Karta mieści 500 wierszy, po kliknięciu cytatu dawnej wiadomości – 1500. Do programu 0.9.33 strona była tylko w oknie; od 0.9.34 brakujące wiadomości trafiają też do archiwum programu (gdy jest włączone).
+
+Od programu 0.9.34 otwarta konferencja pokazuje od razu wiersze z archiwum, a program prosi w tle o najnowszą stronę:
+`history-request` z `before: null` przychodzi więc także wtedy, gdy karta ma już wiersze – raz na otwarcie i po ponownym
+wejściu. Odpowiedz najnowszymi wiadomościami. Po `id` program odsiewa powtórzenia i przejmuje zmienioną treść oraz reakcje.
 
 **Stan własny z sieci.** Akcja `own-status` `{status, description}` – stan konta zmieniony w innym programie
 (np. w kliencie WWW sieci): program pokazuje go jako stan tego konta i nie odsyła go do sieci; `unavailable`
@@ -1613,6 +1617,63 @@ rodzajami pól. Działa w każdym widoku, nie tylko w oknie konta.
 
 Przykład: `examples/przekaznik/`. Budowniczy w Ruście: `Field::password`, `ACCOUNT_VIEW`, `account_save`,
 `account_delete`.
+
+### Od programu 0.9.34: stany rozmów, znikające wiadomości, plik w konferencji, role
+
+Rozpoznasz po polach `host` w zdarzeniu `start` (starszy program ich nie przysyła, pomija nowe sekcje opisu, a nieznaną
+akcję odrzuca):
+
+| Pole `host` | Co daje |
+|---|---|
+| `chat_state` (lista nazw) | sekcja opisu `chat_state`, zdarzenia i akcje `message-hide`, `chat-mute`, `chat-pin`, `chat-archive` |
+| `expires` (lista miejsc) | pole `expires` w `message`, `room-message`, `history-message` i pozycji `history-page` |
+| `file_rooms: true` | `file-offer` z `room` i `nick` |
+| `roles` (lista ról) | pole `role` w `room-participant` i sekcja opisu `command_roles` |
+
+**Stany rozmów wspólne z siecią.** Sieć, która uzgadnia stany między urządzeniami użytkownika, wymienia je w opisie
+**obok** `plugin` (tylko API 3 z `protocol`). Podaj tylko te, które naprawdę obsługujesz: program pokazuje pozycje
+„Usuń u mnie”, „Wycisz” i „Ukryj” wyłącznie w kontach takiej sieci.
+
+```json
+"chat_state": ["hide", "mute", "pin", "archive"]
+```
+
+Nazwy i pola są te same w obie strony: **zdarzenie**, gdy stan zmienił użytkownik w programie, **akcja**, gdy zrobił to
+w innym kliencie sieci. Na akcję nie wraca zdarzenie, więc nie powstanie pętla. Rozmowę wskazuje `to` (osoba) albo
+`room` (konferencja).
+
+| Nazwa | Stan | Pola | Znaczenie |
+|---|---|---|---|
+| `message-hide` | `hide` | `to` albo `room`, `id`, `sent` (`true` – własna) | wiadomość usunięta tylko u użytkownika, bez śladu w rozmowie; znika z okna i archiwum. W konferencji – tylko gdy sesja w niej jest |
+| `chat-mute` | `mute` | `to` albo `room`, `until`: sekundy od 1970, `0` – wyłączone, `-1` – na stałe | rozmowa bez dźwięku, powiadomień i otwierania okna; rozmowy głosowe nadal dzwonią. Miniona chwila = wyłączone, najdalej 10 lat naprzód |
+| `chat-pin` | `pin` | `to` albo `room`, `pinned` | przypięcie rozmowy. Przypięcia z sieci ponad limit programu są pomijane |
+| `chat-archive` | `archive` | `to` albo `room`, `archived` | rozmowa ukryta na liście do nowej wiadomości |
+
+- `chat-mute`, `chat-pin` i `chat-archive` wolno wysłać, zanim sesja wejdzie do konferencji, np. zaraz po połączeniu.
+- Nowa albo wysłana wiadomość sama przywraca ukrytą rozmowę i program **nie wysyła** wtedy zdarzenia: jeśli twoja sieć
+  tego nie robi, odnotuj to u siebie. Wiadomości z historii rozmowy nie przywracają.
+- Bez połączenia użytkownik nie wyciszy, nie ukryje rozmowy ani nie usunie wiadomości u siebie. Przypięcie działa też
+  wtedy, ale zostaje tylko w programie – zdarzenia nie będzie po połączeniu.
+
+**Znikające wiadomości.** `expires` (sekundy od 1970, do 10 lat naprzód) to chwila, w której program usunie wiadomość
+z okna i archiwum. Dokładność to kilka sekund, a gdy program był wyłączony – przy następnym uruchomieniu. Wiadomości,
+której termin już minął, program nie pokaże i nie zapisze. Zła wartość to błąd akcji. Pliki i obrazki zapisane na dysku
+zostają. Wiadomości wysłane z programu terminu nie mają.
+
+**Plik w konferencji.** `file-offer` z `room` (konferencja, w której sesja jest) i opcjonalnym `nick` (jak
+w `room-message`): pytanie o przyjęcie i „Transfery plików” podają nadawcę i konferencję, a odebrany obrazek trafia do niej,
+nie do rozmowy prywatnej. `from` jest nadal wymagane.
+
+**Role.** `role` w `room-participant`: `owner`, `admin`, `member`; `null` – brak roli, bez pola – bez zmian. Własną rolę
+podajesz wpisem z loginem konta. Sekcja opisu **obok** `plugin` (sieć z funkcją `rooms`) ogranicza polecenia z miejsc
+`participant`, `message` i `chat` do użytkowników, którzy mają w konferencji jedną z podanych ról:
+
+```json
+"command_roles": { "wyrzuc": ["owner", "admin"] }
+```
+
+Program ukrywa wtedy polecenie i sam odmawia jego wykonania. Starszy program pokazuje je wszystkim, więc błąd serwera
+obsłuż tak jak dotąd.
 
 ### Widoki – przewodnik (od programu 0.9.20)
 
