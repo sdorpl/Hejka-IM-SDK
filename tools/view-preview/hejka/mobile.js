@@ -350,11 +350,11 @@ Hejka.m = (() => {
   /** Wyraźny przycisk u dołu poziomu (pełna szerokość) albo – z `fab` – pływający okrągły „+”. */
   function primary({ label, icon, run, fab = false }) {
     if (fab) {
-      return node(tpl`<button type="button" class="m-fab" aria-label=${label} title=${label} data-icon=${icon || nothing}
+      return node(tpl`<button type="button" class="m-fab" aria-label=${label} title=${label} data-glyph data-icon=${icon || nothing}
         @click=${() => run()}>${icon ? nothing : "+"}</button>`);
     }
     // Bez przekazania kliknięcia do dokumentu – to zamyka menu, a akcja może właśnie otworzyć arkusz (R2).
-    return node(tpl`<div class="m-primary-box"><button type="button" class="button m-primary" data-icon=${icon || nothing}
+    return node(tpl`<div class="m-primary-box"><button type="button" class="button m-primary" data-glyph data-icon=${icon || nothing}
       @click=${(ev) => { ev.stopPropagation(); run(); }}>${label}</button></div>`);
   }
 

@@ -737,8 +737,9 @@ const Hejka = (() => {
   }
 
   // Ikony (wbudowane albo ze skórki; rdzeń sprawdził pliki): zmienne --hk-icon-<nazwa> i reguły –
-  // element z atrybutem data-icon dostaje ikonę w ::before (akcje – maska w kolorze tekstu,
-  // stany i ikony skórki – obrazek), kropka stanu – ikonę stanu. Nazwa i adres jeszcze raz
+  // element z atrybutem data-icon dostaje ikonę w ::before (kolorowe – obrazek, jednobarwne – maska w kolorze
+  // tekstu), kropka stanu – ikonę stanu. Z atrybutem data-glyph (kolorowe tło) i w kółkach rozmowy: jednobarwny
+  // znak `--hk-glyph-<nazwa>` jako maska, a gdy go nie ma (ikona skórki) – ikona. Nazwa i adres jeszcze raz
   // sprawdzane, bo trafiają do tekstu arkusza.
   function applyIcons(icons) {
     const root = document.documentElement.style;
@@ -756,6 +757,13 @@ const Hejka = (() => {
       rules.push(i.mask
         ? `${sel} { background-color: currentColor; -webkit-mask-image: var(${v}); mask-image: var(${v}); }`
         : `${sel} { background-image: var(${v}); }`);
+      const glyph = ICON_URL.test(i.glyph || "") ? i.glyph : null;
+      const g = `--hk-glyph-${i.name}`;
+      root.setProperty(g, `url("${glyph || i.url}")`);
+      iconVars.push(g);
+      if (glyph) {
+        rules.push(`[data-glyph]${sel} { background: currentColor; -webkit-mask-image: var(${g}); mask-image: var(${g}); }`);
+      }
     }
     for (const [status, name] of Object.entries(STATE_ICONS)) {
       if (!have.has(name)) continue;
@@ -900,6 +908,19 @@ const Hejka = (() => {
       delete html.dataset.hkShadow;
       html.style.removeProperty("--hk-frame-shadow");
     }
+    frame.round = html.dataset.hkFrame !== undefined && html.dataset.hkTransparent === undefined && style.transparent_ok !== false;
+    frameRound();
+  }
+
+  /** Zaokrąglone rogi nieprzezroczystej ramki (main.css, `data-hk-rounded`): kolor tła <html> według skórki przechodzi
+   * do `--hk-frame-fill`. Liczony od nowa po zmianie skórki i aktywności okna (skórka może mieć inne tło nieaktywnego). */
+  function frameRound() {
+    delete html.dataset.hkRounded;
+    if (!frame.round) return html.style.removeProperty("--hk-frame-fill");
+    const css = getComputedStyle(html);
+    const [color, image] = [css.backgroundColor, css.backgroundImage];
+    html.style.setProperty("--hk-frame-fill", color);
+    html.dataset.hkRounded = image === "none" ? "flat" : "image";
   }
 
   // ---------------------------------------------------------------- własna ramka okna
@@ -907,7 +928,7 @@ const Hejka = (() => {
   // tytułu – ikona, tytuł, przyciski według wzoru okna (rdzeń: `platform::frame_of`), strefy zmiany rozmiaru.
   // Wzór: ramka kompozycji AQQ 3.0; kod na podstawie AQQ-RS (app/ui/skin.js – pasek, przeciąganie, strefy), MIT.
   // Przeciąganie i dwuklik (maksymalizacja) – `data-tauri-drag-region`; uprawnienia – app/capabilities/frame.json.
-  const frame = { key: null, unlisten: [], icon: null, tabsMark: null };
+  const frame = { key: null, unlisten: [], icon: null, tabsMark: null, round: false };
   // Tytuł paska idzie za tytułem okna: setTitle() okien zmienia też <title>.
   try {
     const W = window.__TAURI__.window.Window;
@@ -935,7 +956,7 @@ const Hejka = (() => {
     if (frame.icon) el.dataset.status = frame.icon;
   }
 
-  const frameButton = (id, label, icon, run) => view`<button type="button" id=${id} title=${label} aria-label=${label} data-icon=${icon}
+  const frameButton = (id, label, icon, run) => view`<button type="button" id=${id} title=${label} aria-label=${label} data-icon=${icon} data-glyph
     @mousedown=${(ev) => ev.stopPropagation()} @click=${(ev) => { ev.stopPropagation(); run(); }}></button>`;
 
   async function frameMaximized(win) {
@@ -974,7 +995,7 @@ const Hejka = (() => {
       // Pasek się nie zbudował – bez niego okna nie dałoby się przesunąć: ramka systemu.
       document.getElementById("titlebar")?.remove();
       document.getElementById("frame-bg")?.remove();
-      for (const a of ["hkFrame", "hkActive", "hkMaximized", "hkTiled", "hkTransparent", "hkShadow"]) delete html.dataset[a];
+      for (const a of ["hkFrame", "hkActive", "hkMaximized", "hkTiled", "hkTransparent", "hkShadow", "hkRounded"]) delete html.dataset[a];
       invoke("frame_failed").catch(() => {});
       notice(tr("Ramka skórki: {error}", { error: e }));
     }
@@ -1030,7 +1051,7 @@ const Hejka = (() => {
     win.listen("frame-tiled", (ev) => { frame.tiled = ev.payload === true; frameMaximized(win); })
       .then((u) => frame.unlisten.push(u)).catch(() => {});
     win.onResized(() => frameMaximized(win)).then((u) => frame.unlisten.push(u)).catch(() => {});
-    win.onFocusChanged((ev) => { html.dataset.hkActive = String(ev.payload === true); })
+    win.onFocusChanged((ev) => { html.dataset.hkActive = String(ev.payload === true); frameRound(); })
       .then((u) => frame.unlisten.push(u)).catch(() => {});
   }
 
@@ -1297,10 +1318,11 @@ const Hejka = (() => {
   }
 
   // Wiersz z samym plikiem (`{media:…}`, `{media-wait:…}`) – napis, jak `media::MediaMark` w rdzeniu.
-  const MEDIA_LINE = /^\s*\{media(?::[0-9a-f]{40}\.(?:(png|jpg|gif|webp)|m4a|mp3|ogg|wav|aac|webm)|-wait:[0-9a-f]{40}\.(?:(image)|audio))\}\s*$/;
+  const MEDIA_LINE = /^\s*\{media(?::[0-9a-f]{40}\.(?:(png|jpg|gif|webp)|(mp4|mov|mkv)|m4a|mp3|ogg|wav|aac|webm)|-wait:[0-9a-f]{40}\.(?:(image)|(video)|audio))\}\s*$/;
   const mediaText = (s) => {
     const m = MEDIA_LINE.exec(s);
-    return m ? (m[1] || m[2] ? tr("[obrazek]") : tr("[nagranie]")) : s;
+    if (!m) return s;
+    return m[1] || m[3] ? tr("[obrazek]") : m[2] || m[4] ? tr("[film]") : tr("[nagranie]");
   };
   /** Znaczniki emoji sieci wtyczek (`{emoji:<id>:<nazwa>}`, od 0.9.23) jako `:nazwa:` – tam, gdzie jest sam tekst. */
   const plainEmoji = (s) => (s && s.includes("{emoji:")
@@ -2263,6 +2285,9 @@ const Hejka = (() => {
   }
   const protocolsReady = loadProtocols();
 
+  /** Od kogo jest plik na liście transferów: rozmówca albo nadawca i konferencja (od 0.9.34). */
+  const transferPeer = (t) => (t.sender ? tr("{nick} ({room})", { nick: t.sender, room: t.place || t.jid }) : t.jid);
+
   /** Otwiera w przeglądarce stronę sieci z opisu wtyczki (`register`, `password`, `account`). */
   function protocolLink(p, kind) {
     invoke("protocol_link_open", { id: p.id, kind }).catch(notice);
@@ -2338,7 +2363,7 @@ const Hejka = (() => {
 
   return { setNoticeSink, noticeBar, openEvent, moreButton, moreFire, onBack, touch, sheet, closeSheet, refreshIcons, iconUrl, setFrameIcon, invoke, listen, $, h, pickPackage, fileBody, STATES, stateName, CHAT_STATES, notice, position, node, ask, askForm, focusField, confirm, popup, closePopups, back, time,
     smartDate, emoticons, emoticonsVersion, withEmoticons, emoticonNode, emojiText, skinReady, fragment, hook, setPluginStyles, hasTemplate, onTemplates, defineSkeleton,
-    avatarNode, fillAvatar, onAvatars, netOf, protocolOf, accountLogin, accountName, accountShort, roomProtocolOf, hasFeature, stateDot, loadProtocols, protocolsReady,
+    avatarNode, fillAvatar, onAvatars, netOf, protocolOf, accountLogin, accountName, accountShort, roomProtocolOf, hasFeature, transferPeer, stateDot, loadProtocols, protocolsReady,
     protocolLink, protocolLinkFields, registerAccount, ownAccountWindow, accountWindow,
     protocols: () => protocols };
 })();

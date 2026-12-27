@@ -27,6 +27,7 @@
   --hk-pick: rgba(255, 214, 0, 0.18);
   --hk-row-hover: rgba(255, 255, 255, 0.04);
   --hk-shadow: rgba(0, 0, 0, 0.5);
+  --hk-frame-radius: 8px;
   --hk-backdrop: rgba(0, 0, 0, 0.55);
   --hk-link: #8fb8ff;
   --hk-notice-bg: #3a2a1a;
@@ -228,6 +229,8 @@ html[data-hk-avatar="circle"] { --hk-avatar-radius: 50%; }
   -webkit-mask: center / contain no-repeat;
   mask: center / contain no-repeat;
 }
+/* Kolorowa ikona nie szarzeje razem z napisem. */
+:disabled[data-icon]::before { opacity: 0.45; filter: grayscale(1); }
 
 /* Stan: ikona stanu (reguły z common.js); bez ikon – kropka w kolorze stanu */
 .status-dot {
@@ -370,6 +373,25 @@ html[data-hk-shadow] #frame-bg { box-shadow: 0 1px calc(var(--hk-sh) * 0.8) rgba
 html[data-hk-shadow] #titlebar { margin: var(--hk-sh) var(--hk-sh) 0; }
 /* Strefy zmiany rozmiaru sięgają do 4 px w cień (łatwiej trafić w krawędź). */
 html[data-hk-shadow] .resize-edge { margin: calc(var(--hk-sh) - min(var(--hk-sh), 4px)); }
+/* Zaokrąglone rogi nieprzezroczystej ramki (data-hk-rounded="image|flat", common.js `frameRound`): Linux i Windows 8–10
+   same okna bez dekoracji nie zaokrąglają. Promień 8 px jak w Windows 11; skórka zmienia go zmienną --hk-frame-radius.
+   Chromium bierze jednolity kolor tła <html> na całe okno i nie przycina go przez clip-path, dlatego kolor leży na
+   ::before, a „flat” (tło bez obrazka) dostaje przezroczysty obrazek – bez niego płótno wzięłoby tło z <body>. */
+html[data-hk-rounded]:not([data-hk-maximized]) {
+  border-radius: var(--hk-frame-radius); clip-path: inset(0 round var(--hk-frame-radius)); background-color: transparent !important;
+}
+html[data-hk-rounded="flat"]:not([data-hk-maximized]) { background-image: linear-gradient(transparent, transparent) !important; }
+html[data-hk-rounded]:not([data-hk-maximized])::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: inherit; background-color: var(--hk-frame-fill);
+}
+/* Obramowanie na wierzchu: pasek tytułu i treść mają proste rogi i zakrywałyby jego łuk. */
+html[data-hk-rounded]:not([data-hk-maximized])::after {
+  content: ""; position: fixed; inset: 0; z-index: 1001; pointer-events: none; box-sizing: border-box;
+  border: inherit; border-radius: var(--hk-frame-radius); box-shadow: inherit;
+}
+/* Przyciemnienie pod oknem dialogowym leży nad <html>, więc clip-path go nie obejmuje. */
+html[data-hk-rounded]:not([data-hk-maximized]) dialog::backdrop { border-radius: var(--hk-frame-radius); }
+html[data-hk-shadow]:not([data-hk-maximized]) dialog::backdrop { inset: var(--hk-sh, 0px); border-radius: 8px; }
 #titlebar {
   position: fixed; z-index: 1000; top: 1px; left: 1px; right: 1px; height: 26px;
   display: flex; align-items: center; gap: 6px; padding-left: 6px;
@@ -431,6 +453,14 @@ html[data-hk-maximized]:not([data-hk-tiled]) .resize-edge { display: none; }
   color: var(--hk-muted); font-size: 0.9em; }
 .event-row.unread .ev-preview { color: var(--hk-fg); }
 .unread-count.fresh { min-width: 8px; padding: 0 3px; }
+.event-row.muted .ev-name { opacity: 0.6; }
+/* „Ukryte rozmowy” pod listą powiadomień */
+.ev-hidden { list-style: none; }
+.ev-hidden-head { width: 100%; padding: 6px; border: 0; background: none; color: var(--hk-muted); font: inherit; text-align: left; cursor: pointer; }
+.ev-hidden-head:hover, .ev-hidden-name:hover { color: var(--hk-fg); }
+.ev-hidden-row { display: flex; align-items: center; gap: 6px; padding: 2px 6px 2px 20px; }
+.ev-hidden-name { flex: 1; min-width: 0; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .ev-empty { padding: 16px 8px; text-align: center; color: var(--hk-muted); }
 
 /* Widok „Czaty”: pokoje z oznaczeniami i liczbą osób, wczytywanie nad listą, edycja serwerów */
@@ -1122,8 +1152,8 @@ html.touch-modern .ev-list .event-row.unread .ev-time { color: var(--hk-accent);
 .ev-lead .ev-avatar.empty::after { content: attr(data-initial); }
 .ev-lead .ev-dot { position: absolute; right: -2px; bottom: -2px; width: 12px; height: 12px; box-shadow: 0 0 0 2px var(--hk-bg); }
 .ev-lead .ev-kind { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%;
-  background: var(--hk-accent); color: var(--hk-bg-deep); display: grid; place-items: center; box-shadow: 0 0 0 2px var(--hk-bg); }
-.ev-lead .ev-kind[data-icon]::before { width: 12px; height: 12px; margin: 0; }
+  background: var(--hk-card); color: var(--hk-fg); display: grid; place-items: center; box-shadow: 0 0 0 2px var(--hk-bg); }
+.ev-lead .ev-kind[data-icon]::before { width: 14px; height: 14px; margin: 0; }
 .ev-tile { width: 44px; height: 44px; border-radius: 12px; background: var(--hk-card); border: 1px solid var(--hk-card-border);
   box-sizing: border-box; display: grid; place-items: center; }
 .ev-tile.warn { border-color: var(--hk-error, #d92d20); }

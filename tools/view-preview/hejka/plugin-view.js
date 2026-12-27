@@ -689,7 +689,7 @@ function wizard(v) {
     ${Lit.keyed(step, html`<div>${v.view.blocks.map((b) => block(v, b))}</div>`)}
     <footer class="view-buttons">${step ? html`<button type="button" class="button" ?disabled=${wait}
       @click=${() => go("back")}>${tr("Wstecz")}</button>` : nothing}<button type="button" class="button primary" ?disabled=${wait}
-      aria-busy=${String(wait)} @click=${() => go(last ? "finish" : "next")}>${last ? tr("Zakończ") : tr("Dalej")}</button></footer>`;
+      aria-busy=${String(wait)} @click=${() => go(last ? "finish" : "next")}>${last ? tr("Gotowe") : tr("Dalej")}</button></footer>`;
 }
 
 /** Nawigacja sekcji z nagłówkami grup (komputer i telefon bez `touch-modern`). */

@@ -48,6 +48,10 @@ html.touch-modern #stranger-bar .close { min-width: 40px; min-height: 40px; }
 .touch-modern:where([data-hk-window="archive"], [data-hk-window="chat"]) #messages { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 html.mobile .attachment .button.image-get { width: 40px; height: 40px; font-size: 20px; }
 html.mobile .image-wait { width: 112px; height: 84px; }
+html.mobile .film-play { width: 60px; height: 60px; margin: -30px 0 0 -30px; }
+html.mobile .film-play::before { left: 24px; top: 19px; }
+html.mobile .film.loading .film-play::before { left: 19px; top: 19px; }
+html.mobile .camera-bar .button { flex: 1 1 28%; min-width: 0; min-height: 48px; }
 html.mobile .attachment .button.gallery-arrow { width: 36px; height: 52px; }
 html.mobile .gallery-thumb { width: 52px; height: 52px; }
 html.mobile .voice-wave { gap: 1px; }
