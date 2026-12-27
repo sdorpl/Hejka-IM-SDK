@@ -674,11 +674,50 @@ const Hejka = (() => {
   systemLink.rel = "stylesheet";
   systemLink.href = "system.css";
   document.head.append(systemLink);
-  const FLUENT = ["mica", "acrylic", "mica-alt"];
+  const FLUENT = ["mica", "acrylic", "mica-alt", "blur"]; // blur – rozmycie tła na Linuksie
   function setAppearance(system, fluent) {
     if (system) html.dataset.hkAppearance = "system"; else delete html.dataset.hkAppearance;
     if (system && FLUENT.includes(fluent)) html.dataset.hkFluent = fluent; else delete html.dataset.hkFluent;
   }
+  // Barwy systemu (rdzeń: `system_colors.rs`) jako zmienne `--sys-*` na <html>: używa ich system.css i podgląd
+  // w Ustawieniach. Paletę wybiera motyw systemu; `scheme` – motyw podanych teł, gdy system zna tylko bieżący.
+  const SYS_COLORS = ["accent", "accent_fg", "accent_text", "bg", "bar", "fg", "border"];
+  const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+  const forcedQuery = matchMedia("(forced-colors: active)");
+  let sysColors = null;
+  let sysStyle = "";
+  const SYS_STYLES = ["breeze", "adwaita", "fluent", "material"];
+  /** Rozmiar czcionki systemu względem 12 px programu (`--hk-fs`); `font: menu` podaje silnik okna. */
+  function systemFontScale() {
+    const probe = document.createElement("span");
+    probe.hidden = true;
+    probe.style.font = "menu";
+    html.append(probe);
+    const px = parseFloat(getComputedStyle(probe).fontSize);
+    probe.remove();
+    return px > 0 ? Math.min(1.4, Math.max(0.9, px / 12)) : 1;
+  }
+  function applySystemColors() {
+    const c = sysColors || {};
+    // Duży kontrast – tylko kolory systemowe CSS.
+    const p = (!forcedQuery.matches && (darkQuery.matches ? c.dark : c.light)) || {};
+    for (const key of SYS_COLORS) {
+      const name = `--sys-${key.replace("_", "-")}`;
+      if (/^#[0-9a-f]{6}$/.test(p[key] || "")) html.style.setProperty(name, p[key]);
+      else html.style.removeProperty(name);
+    }
+    const system = html.dataset.hkAppearance === "system";
+    html.toggleAttribute("data-hk-syspalette", system && !!p.bg);
+    html.toggleAttribute("data-hk-sysaccent", system && !!p.accent);
+    // Styl kontrolek systemu; przy dużym kontraście zostają natywne.
+    if (system && !forcedQuery.matches && SYS_STYLES.includes(sysStyle)) html.dataset.hkStyle = sysStyle;
+    else delete html.dataset.hkStyle;
+    // Telefon powiększa tekst sam (textZoom WebView).
+    if (system && !html.classList.contains("mobile")) html.style.setProperty("--hk-fs", String(systemFontScale()));
+    else html.style.removeProperty("--hk-fs");
+    html.style.colorScheme = system && p.bg && ["light", "dark"].includes(c.scheme) ? c.scheme : "";
+  }
+  for (const q of [darkQuery, forcedQuery]) q.addEventListener("change", applySystemColors);
   // Nowy interfejs telefonu (etap 13, eksperyment – `settings.touch`): klasa `touch-modern` na <html> tylko
   // na telefonie (`mobile`) przy włączonej opcji; pasek widoków na dole albo u góry, gesty przesuwania.
   // Wyłączony – telefon wygląda i działa jak przed etapem 13; na komputerze klasy nie ma nigdy.
@@ -741,13 +780,19 @@ const Hejka = (() => {
   // tekstu), kropka stanu – ikonę stanu. Z atrybutem data-glyph (kolorowe tło) i w kółkach rozmowy: jednobarwny
   // znak `--hk-glyph-<nazwa>` jako maska, a gdy go nie ma (ikona skórki) – ikona. Nazwa i adres jeszcze raz
   // sprawdzane, bo trafiają do tekstu arkusza.
+  // Duży PNG skórki ma też wersję `small` – do 150% skali; po zmianie skali ekranu ikony wybierane są ponownie.
+  let iconList = [];
+  const denseScreen = typeof matchMedia === "function" ? matchMedia("(min-resolution: 1.6dppx)") : null;
+  denseScreen?.addEventListener?.("change", () => { if (iconList.some((i) => i.small)) applyIcons(iconList); });
   function applyIcons(icons) {
+    iconList = icons;
+    const small = (i) => (i.small && denseScreen && !denseScreen.matches ? i.small : i.url);
     const root = document.documentElement.style;
     for (const name of iconVars) root.removeProperty(name);
     iconVars = [];
     const rules = [];
     const have = new Set();
-    icons = icons.map((i) => ({ ...i, url: iconUrl(i.url) })).filter((i) => ICON_NAME.test(i.name) && ICON_URL.test(i.url));
+    icons = icons.map((i) => ({ ...i, url: iconUrl(small(i)) })).filter((i) => ICON_NAME.test(i.name) && ICON_URL.test(i.url));
     for (const i of icons) {
       const v = `--hk-icon-${i.name}`;
       root.setProperty(v, `url("${i.url}")`);
@@ -757,6 +802,10 @@ const Hejka = (() => {
       rules.push(i.mask
         ? `${sel} { background-color: currentColor; -webkit-mask-image: var(${v}); mask-image: var(${v}); }`
         : `${sel} { background-image: var(${v}); }`);
+      if (i.mask) {
+        rules.push(`img.icon-mask[data-hk-icon="${i.name}"] { background-color: currentColor; `
+          + `-webkit-mask: var(${v}) center / contain no-repeat; mask: var(${v}) center / contain no-repeat; }`);
+      }
       const glyph = ICON_URL.test(i.glyph || "") ? i.glyph : null;
       const g = `--hk-glyph-${i.name}`;
       root.setProperty(g, `url("${glyph || i.url}")`);
@@ -772,14 +821,18 @@ const Hejka = (() => {
     }
     iconSheet.replaceSync(rules.join("\n"));
     // Obrazki z data-hk-icon (pasek widoków) – adres z zestawu skórki albo wbudowanego.
-    iconUrls = new Map(icons.map((i) => [i.name, i.url]));
+    iconUrls = new Map(icons.map((i) => [i.name, i.mask ? "" : i.url]));
     refreshIcons();
   }
   let iconUrls = new Map();
+  // Jednobarwna ikona jako <img> byłaby zawsze czarna – pusty obrazek, a rysunek z maski w kolorze tekstu.
+  const NO_IMAGE = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
   /** Obrazki z data-hk-icon (także dobudowane później, np. dolny pasek telefonu) – adres z zestawu. */
   function refreshIcons() {
     for (const img of document.querySelectorAll("img[data-hk-icon]")) {
-      const url = iconUrls.get(img.dataset.hkIcon);
+      const found = iconUrls.get(img.dataset.hkIcon);
+      const url = found === "" ? NO_IMAGE : found;
+      img.classList.toggle("icon-mask", found === "");
       if (url && img.getAttribute("src") !== url) img.src = url;
     }
   }
@@ -835,7 +888,11 @@ const Hejka = (() => {
     tpl.skin = style.templates || {};
     tpl.builtin = style.builtin_templates || {};
     const system = style.system === true;
-    setAppearance(system, style.fluent);
+    const effect = style.blur ? "blur" : style.fluent;
+    setAppearance(system, effect);
+    sysColors = style.system_colors;
+    sysStyle = style.system_style;
+    applySystemColors();
     // Styl okna głównego i układ menu kompaktowego (okno listy; arkusze i main.js czytają atrybuty).
     html.dataset.hkMainStyle = style.main_style === "compact" ? "compact" : "normal";
     // (hybrid – niżej, po ramce)
@@ -868,14 +925,14 @@ const Hejka = (() => {
     });
     applyTouch(style.touch);
     try {
-      localStorage.setItem("hk-appearance", JSON.stringify({ system, fluent: style.fluent,
+      localStorage.setItem("hk-appearance", JSON.stringify({ system, fluent: effect,
         main_style: style.main_style, touch: style.touch }));
     } catch { /* bez zapamiętania */ }
     const root = document.documentElement.style;
     for (const name of skinVars) root.removeProperty(name);
     skinVars = style.variables.map(([name]) => name);
     // Margines cienia ustawia program (rozmiar okna liczy rdzeń) – skórka go nie nadpisze.
-    for (const [name, value] of style.variables) if (name !== "--hk-sh" && name !== "--hk-frame-shadow") root.setProperty(name, value);
+    for (const [name, value] of style.variables) if (!["--hk-sh", "--hk-frame-shadow", "--hk-fs"].includes(name)) root.setProperty(name, value);
     if (!skinSheet) {
       // Ikony przed arkuszem skórki – skórka może nadpisać ich reguły.
       iconSheet = new CSSStyleSheet();

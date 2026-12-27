@@ -69,9 +69,9 @@ html.touch-modern #touch-send:disabled { opacity: 0.45; }
 html.touch-modern:where([data-hk-window="archive"], [data-hk-window="chat"]) #toolbar { height: auto; gap: 4px; padding: 2px 4px; overflow-x: auto; }
 html.touch-modern:where([data-hk-window="archive"], [data-hk-window="chat"]) #toolbar button { min-width: 48px; min-height: 44px; }
 html.touch-modern:where([data-hk-window="archive"], [data-hk-window="chat"]) #tabs { height: 44px; }
-/* Nowy widok rozmowy w nowym interfejsie (etap 12d M3.5): przy jednej rozmowie bez paska zakładek (Znajdź
-   i Zamknij zakładkę są w „⋯” nagłówka, rozmowy – w „☰”), bez stopki z godziną („pisze…” jest w nagłówku). */
-html.touch-modern[data-hk-conv] body.single-chat #tabs, html.touch-modern[data-hk-conv]:where([data-hk-window="archive"], [data-hk-window="chat"]) #chatbar { display: none; }
+/* Nowy widok rozmowy w nowym interfejsie (etap 12d M3.5 i M5): bez paska zakładek (Znajdź i Zamknij rozmowę są
+   w „⋯” nagłówka, otwarte rozmowy – w „☰”), bez stopki z godziną („pisze…” jest w nagłówku). */
+html.touch-modern[data-hk-conv]:where([data-hk-window="chat"]) #tabs, html.touch-modern[data-hk-conv]:where([data-hk-window="archive"], [data-hk-window="chat"]) #chatbar { display: none; }
 html.touch-modern .empty-chat { display: flex; align-items: center; justify-content: center; min-height: 60%;
   padding: 24px; color: var(--hk-dim); font-size: 15px; text-align: center; }
 /* Telefon (oba interfejsy): zakładki z „×” i listą zakładek do dotknięcia (odpowiedniki Ctrl+W, Ctrl+Tab – lista
@@ -762,21 +762,61 @@ html.touch-modern:where([data-hk-window="disco"]) .m-adopt #refresh, html.touch-
 .view-m-level .view-subtabs button.active { background: var(--hk-accent); border-color: var(--hk-accent); color: var(--hk-bg-deep); font-weight: bold; }
 .m-root .plugin-view label.view-perm { flex-direction: row; align-items: center; gap: 12px; }
 
-/* Okno rozmowy – szuflada rozmów (chat-drawer.js, etap 12d M4): wspólna lista z drugim wierszem, szyna z „Wszystkie
-   rozmowy” nad przestrzeniami, licznik na „☰”. */
+/* Okno rozmowy – szuflada rozmów (chat-drawer.js, etap 12d M4 i M5): nagłówek z szukaniem, sekcje bez ramek, wiersz
+   pełny (nieprzeczytane) i zwarty, szyna z „Wszystkie rozmowy” nad przestrzeniami, licznik na „☰”. */
 .touch-modern #conv-context { position: relative; }
 /* Szuflada i nagłówek rozmowy: przytrzymanie i gest nie zaznaczają napisów (jak na listach okna głównego). */
 .touch-modern :is(#context, #conv-head) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .touch-modern #conv-context-badge { right: 0; bottom: auto; top: 2px; background: var(--hk-unread, #d92d20); color: #fff; font-weight: bold; }
 .touch-modern #conv-context-badge[hidden] { display: none; }
 .touch-modern #context-rail { width: 62px; }
-.touch-modern #context.with-rail #context-tree { width: min(68vw, 280px); }
+.touch-modern:where([data-hk-window="chat"]) #context-tree { width: min(84vw, 340px); padding-top: 0; border-right: 1px solid var(--hk-card-border); }
+.touch-modern:where([data-hk-window="chat"]) #context.with-rail #context-tree { width: min(76vw, 320px); }
 .touch-modern .rail-all { display: flex; align-items: center; justify-content: center; }
 .touch-modern .rail-all[data-icon]::before { width: 22px; height: 22px; margin: 0; }
 .touch-modern :is(.rail-all .rail-badge, .ctx-badge) { background: var(--hk-unread, #d92d20); color: #fff; }
 .touch-modern .rail-line { flex: none; width: 32px; border-top: 1px solid var(--hk-line); }
 .touch-modern :is(.rail-badge, #conv-context-badge).fresh { min-width: 10px; width: 10px; height: 10px; padding: 0; }
-.touch-modern .ctx-sub { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--hk-dim); font-size: 13px; font-weight: normal; }
+.touch-modern .rail-badge.fresh:not(#conv-context-badge) { background: var(--hk-accent); }
+.ctx-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; height: 60px; padding: 0 4px 0 16px; background: inherit; }
+.ctx-bar-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hk-fg);
+  font-size: 20px; font-weight: bold; line-height: 1.15; }
+.ctx-act, .ctx-close { flex: none; display: grid; place-items: center; min-width: 0; height: 46px; padding: 0; border: 0;
+  background: none; box-shadow: none; line-height: 1; }
+.ctx-act { width: 46px; color: var(--hk-accent); font-size: 26px; }
+.ctx-act[data-icon]::before { width: 22px; height: 22px; margin: 0; }
+.ctx-find { flex: 1; min-width: 0; height: 44px; margin-left: -8px; padding: 0 12px; border: 1px solid var(--hk-card-border);
+  border-radius: 22px; background: var(--hk-card); color: var(--hk-fg); font: inherit; font-size: 16px; }
+.ctx-find::-webkit-search-cancel-button { display: none; }
+.ctx-sec { display: flex; justify-content: space-between; gap: 8px; padding: 12px 16px 4px; color: var(--hk-dim); font-size: 13px; font-weight: bold; }
+.ctx-sec > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctx-count { flex: none; font-weight: normal; }
+button.ctx-sec { width: 100%; min-height: 44px; align-items: end; padding-bottom: 8px; border: 0; background: none; box-shadow: none; text-align: left; }
+.ctx-row { --ctx-on: color-mix(in srgb, var(--hk-fg) 11%, transparent); display: flex; align-items: center; margin: 0 6px; border-radius: 12px; }
+.ctx-row.active { background: var(--ctx-on); }
+.touch-modern .ctx-row .ctx-item { flex: 1; min-width: 0; min-height: 46px; gap: 12px; padding: 0 10px; border-radius: 12px;
+  background: none; box-shadow: none; color: var(--hk-fg); font-size: 16px; }
+.touch-modern .ctx-row.full .ctx-item { min-height: 58px; }
+.touch-modern .ctx-row .ctx-item:is(.channel, .forum, .thread, .voice):not(.unread) { color: var(--hk-muted); }
+.touch-modern .ctx-row.active .ctx-item { color: var(--hk-fg); }
+.touch-modern .ctx-row .ctx-item.thread { padding-left: 32px; }
+.ctx-row .ctx-hash { width: 18px; }
+.ctx-row .ctx-hash[data-icon]::before { width: 18px; height: 18px; margin: 0; }
+.ctx-pic { position: relative; flex: none; width: 30px; height: 30px; margin: 0 5px; border-radius: var(--hk-avatar-radius, 8px); }
+.ctx-row.full .ctx-pic { width: 40px; height: 40px; margin: 0; }
+.ctx-pic .ctx-av { display: block; width: 100%; margin: 0; border: 1px solid var(--hk-card-border); border-radius: 8px;
+  background-size: cover; background-position: center; }
+.ctx-pic.room { display: grid; place-items: center; border: 1px solid var(--hk-card-border); background: var(--hk-card);
+  color: var(--hk-muted); font-weight: bold; }
+.ctx-pic .status-dot { position: absolute; right: -5px; bottom: -4px; width: 14px; height: 14px; margin: 0; }
+.ctx-row.full .ctx-pic .status-dot { width: 17px; height: 17px; }
+.ctx-sub { color: var(--hk-dim); font-size: 13px; font-weight: normal; }
+:is(.ctx-row.full, .ctx-bar-title) .ctx-sub { display: block; overflow: hidden; text-overflow: ellipsis; }
+.ctx-row:not(.full) .ctx-sub { margin-left: 8px; }
+.ctx-end { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; color: var(--hk-dim); font-size: 12px; font-weight: normal; }
+.touch-modern .ctx-row .ctx-badge.fresh { width: 9px; min-width: 9px; height: 9px; background: var(--hk-accent); }
+.ctx-close { width: 44px; color: var(--hk-dim); font-size: 22px; }
+.touch-modern #context-tree .empty { padding: 16px; color: var(--hk-dim); }
 
 /* Reakcje w dymku (chat.js, `reactionsNode`): duże przyciski; pole dotyku „☺+” sięga 44 px, choć przycisk ma 36. */
 .mobile .msg-reactions { gap: 8px; margin-top: 6px; }

@@ -23,7 +23,7 @@ body.room-window { display: flex; flex-direction: column; padding: 8px; gap: 6px
 .page[hidden] { display: none; }
 #form { display: flex; flex-direction: column; gap: 6px; }
 #form .instructions, #form .fixed { color: var(--hk-muted); white-space: pre-wrap; }
-#form .desc { color: var(--hk-dim); font-size: 11px; }
+#form .desc { color: var(--hk-dim); font-size: calc(11px * var(--hk-fs, 1)); }
 #form .required::after { content: " *"; color: var(--hk-error); }
 #form .wait { color: var(--hk-dim); }
 #affiliations { display: flex; gap: 8px; height: 100%; }
