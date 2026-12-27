@@ -1629,7 +1629,7 @@ akcję odrzuca):
 | Pole `host` | Co daje |
 |---|---|
 | `chat_state` (lista nazw) | sekcja opisu `chat_state`, zdarzenia i akcje `message-hide`, `chat-mute`, `chat-pin`, `chat-archive` |
-| `expires` (lista miejsc) | pole `expires` w `message`, `room-message`, `history-message` i pozycji `history-page` |
+| `expires` (lista miejsc) | pole `expires` w `message`, `room-message`, `history-message` i pozycji `history-page`; `message-expires` na liście – także akcja o tej nazwie |
 | `file_rooms: true` | `file-offer` z `room` i `nick` |
 | `roles` (lista ról) | pole `role` w `room-participant` i sekcja opisu `command_roles` |
 
@@ -1661,7 +1661,16 @@ w innym kliencie sieci. Na akcję nie wraca zdarzenie, więc nie powstanie pętl
 **Znikające wiadomości.** `expires` (sekundy od 1970, do 10 lat naprzód) to chwila, w której program usunie wiadomość
 z okna i archiwum. Dokładność to kilka sekund, a gdy program był wyłączony – przy następnym uruchomieniu. Wiadomości,
 której termin już minął, program nie pokaże i nie zapisze. Zła wartość to błąd akcji. Pliki i obrazki zapisane na dysku
-zostają. Wiadomości wysłane z programu terminu nie mają.
+zostają.
+
+Wiadomości, która już jest w rozmowie, termin nadaje akcja `message-expires`: `to` albo `room` (konferencja, w której sesja
+jest), `id`, `expires` i `sent` (bez pola albo `true` – własna, `false` – cudza). Wyślij ją po przyjęciu przez sieć
+wiadomości wysłanej z programu, z `id` ze zdarzenia `send-message` albo `room-send`. Termin obejmuje też wiersze plików tej
+wiadomości. Miniony usuwa ją od razu, a nowy zastępuje poprzedni. Nieznany `id` jest pomijany bez błędu.
+
+```json
+{"action": "message-expires", "args": {"to": "ala", "id": "m17", "expires": 1767225600}}
+```
 
 **Plik w konferencji.** `file-offer` z `room` (konferencja, w której sesja jest) i opcjonalnym `nick` (jak
 w `room-message`): pytanie o przyjęcie i „Transfery plików” podają nadawcę i konferencję, a odebrany obrazek trafia do niej,
