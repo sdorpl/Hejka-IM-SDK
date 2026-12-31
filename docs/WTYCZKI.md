@@ -733,7 +733,7 @@ wiedzieć, czemu nic się nie otworzyło).
 | `http-post` | 2 | jak `http-get` oraz `body` (tekst, do 64 KiB) i `type` (domyślnie `text/plain; charset=utf-8`) | wysłanie treści żądaniem `POST` – zasady jak w `http-get`; wynik – zdarzenie `http-response` |
 | `http-request` | 3 | `request` (własny numer), `method` (`GET`, `POST`, `PUT`, `DELETE`; od 0.9.4 także `PATCH`), od 0.9.4 `cookies: true` – ciasteczka ze słoika sesji (niżej), `url` (jak w `http-get`), `headers` (obiekt, do 16: `Authorization`, `Accept`, `Accept-Language`, `Content-Language`, `Content-Type`, `If-Match`, `If-None-Match`, `User-Agent` (od 0.8.6 – zastępuje domyślny „Hejka IM”, np. usługa sprawdzająca klienta sieci) od 0.9.2 `Origin` i `Referer` (strona logowania sieci), od 0.9.3 `Range` (jeden przedział `bytes=od-[do]` – plik porcjami, odpowiedź niesie `Content-Range`) i `X-*` poza `X-Forwarded-*` i `X-Real-IP`; wartości bez znaków sterujących, do 4 KiB), treść – najwyżej jedno z: `body` (tekst), `form` (obiekt albo lista par `[nazwa, wartość]` – formularz `application/x-www-form-urlencoded`, do 64 pól), `data` (base64) – do 4 MiB, `file` (numer transferu z `file-send`, sieć z `files`; plik do 100 MiB czyta program – wtyczka nie dostaje treści, transfer kończy jej `file-done` albo `file-error`), od 0.9.29 `parts` (treść z porcji `http-part`, do 64 MiB); `max` jak w `http-get`; od 0.9.14 `save` (numer przyjętego odbioru z `file-offer`, sieć z `files`, tylko `GET`) – treść odpowiedzi 2xx program zapisuje wprost do pliku odbioru, bez limitu `max` (do brakującej reszty zgłoszonego rozmiaru), wtyczka nie dostaje jej w `data`; w czasie zapisu `file-data` tego transferu jest odrzucane | żądanie do usługi sieci (np. z tokenem sesji) – zasady adresu jak w `http-get` (hosty `plugin.http`, bez przekierowań i adresów lokalnych); `Authorization` tylko po `https://`; `GET` bez treści; wartości nagłówków nie trafiają do komunikatów ani dziennika. Wynik – `http-response` z kodem i nagłówkami także przy 3xx–5xx |
 | `open-url` | 3 | `url` (`https://`, do 2048 znaków, bez odstępów) | strona w przeglądarce systemu (np. zalogowana strona konta sieci) – od programu 0.8.3, **tylko do 60 s po poleceniu użytkownika (`command`) albo jego odpowiedzi w oknie wtyczki (`dialog-reply`) i raz na takie działanie**; inaczej odrzucona |
-| `open` | 3 | `window` (`chat` – rozmowa na wierzchu, także z kimś spoza listy; `vcard` – wizytówka; `add-contact` – okno „Dodaj kontakt” z wpisanym adresem, użytkownik zatwierdza sam), `id` (login kontaktu tej sieci) | okno programu dla kontaktu tej sieci – od 0.8.3, zasady jak `open-url` (jedno na działanie użytkownika) |
+| `open` | 3 | `window` (`chat` – rozmowa na wierzchu, także z kimś spoza listy; `vcard` – wizytówka; `add-contact` – okno „Dodaj kontakt” z wpisanym adresem, użytkownik zatwierdza sam), `id` (login kontaktu tej sieci); od 0.9.36 `chat` z `room` zamiast `id` – okno konferencji | okno programu dla kontaktu tej sieci – od 0.8.3, zasady jak `open-url` (jedno na działanie użytkownika) |
 | `vcard` | 3 | `id`, `card` – pola wizytówki (od 0.9.14 także `roles` – do 20 nazw ról osoby w konferencji z `vcard-get`, do 64 znaków, tylko do odczytu): `full_name`, `nickname`, `given`, `middle`, `family`, `cell_phone`, `url`, `role`, `birthday`, `emails` (lista), `description`, `org_name`, `org_unit`, `title`, `home` i `work` (`street`, `extra`, `locality`, `region`, `postcode`, `country`, `phone`, `fax`); brak `card` – pusta. Od 0.9.21 obok `card` (starszy program pomija): `extra` – do 16 pól własnych sieci `{id, label, value, editable}` (`id` do 32 znaków, `label` do 64; `editable: true` – użytkownik może zmienić we własnej wizytówce) i `gallery` – do 16 zdjęć `{url, label, headers}` (`https://` z hostów `plugin.http`, nagłówki jak w `http-request`, do 4 MiB każde; pobiera je program, niedostępne pomija) | wizytówka do okna „Wizytówka”; nieznane pole – odrzucona; program przycina pola i usuwa znaki sterujące |
 | `vcard-saved` | 3 | – | sieć zapisała własną wizytówkę (`vcard-set`) – okno „Wizytówka” się zamyka; błąd – akcja `error` |
 | `avatar-saved` | 3 | – | sieć zapisała własny awatar (`avatar-set`, od 0.8.3) – program od razu pokazuje nowy obrazek (albo jego brak); tylko po `avatar-set`, raz; błąd – akcja `error` |
@@ -1611,8 +1611,8 @@ kontakty, konferencje ani `connection`. To, co wtyczka zapisze w magazynie (np. 
   kliknięcie, najpóźniej 10 minut po nim. Gdy czekasz na serwer dłużej, pokaż przycisk „Zakończ”.
 - Wtyczka zapisuje tylko konta własnej sieci. `login` sprawdza program według `protocol.login`.
 - Po `account-saved` z `ok: true` zamknij okno (`view-close`); przy `ok: false` pokaż `error` i zostaw dane.
-- Konto bez zapamiętanego hasła się nie łączy. Sieć, która hasła nie używa, zapisuje w `password` dowolny niepusty
-  znacznik (np. `"-"`) – użytkownik nie musi go wtedy wymyślać.
+- Konto bez zapamiętanego hasła się nie łączy, chyba że sieć ma w opisie `password` (od 0.9.36, niżej). Dla starszego
+  programu sieć bez haseł zapisuje w `password` dowolny niepusty znacznik (np. `"-"`).
 
 **Pole hasła.** Pole widoku z `password: true` jest zamaskowane, zawsze puste na początku (`value` jest pomijane), a jego
 wartość przychodzi bez przycinania i nie trafia do dziennika. Nie łączy się z `send`, `multiline`, `options` i innymi
@@ -1686,6 +1686,36 @@ podajesz wpisem z loginem konta. Sekcja opisu **obok** `plugin` (sieć z funkcj�
 
 Program ukrywa wtedy polecenie i sam odmawia jego wykonania. Starszy program pokazuje je wszystkim, więc błąd serwera
 obsłuż tak jak dotąd.
+
+### Od programu 0.9.36: okno konferencji i konto bez hasła
+
+**Okno konferencji.** Gdy użytkownik wybierze konferencję w oknie albo poleceniu wtyczki (np. „Wejdź na kanał…”), po
+wejściu do niej (`room-joined`) poproś program o jej okno:
+
+```json
+{"action": "open", "args": {"window": "chat", "room": "hejka"}}
+```
+
+- Rozpoznasz po polu `open_rooms: true` w `host` zdarzenia `start`. Starszy program akcję odrzuca.
+- Tylko konferencja, w której sesja jest. `room` i `id` naraz to błąd.
+- Zasady jak przy pozostałych oknach: jedno okno na polecenie, odpowiedź w oknie albo działanie w widoku, do 60 sekund po
+  nim. Wiadomość wpisana w rozmowie (np. `/join`) nie jest takim działaniem.
+- Nie otwieraj okien konferencji, do których wracasz sam po połączeniu.
+
+**Konto bez hasła.** Program nie łączy konta, dla którego nie ma zapamiętanego hasła. Sieć, która go nie wymaga, mówi
+o tym w opisie **obok** `plugin` (tylko API 3 z `protocol`; starszy program sekcję pomija i nadal wymaga hasła):
+
+```json
+"password": "optional"
+```
+
+| Wartość | Znaczenie |
+|---|---|
+| bez sekcji | hasło jest potrzebne |
+| `optional` | pole hasła może zostać puste; konto łączy się z pustym `password` w `connect` (np. IRC bez zarejestrowanego nicku) |
+| `none` | sieć nie zna haseł: okna konta nie pokazują pola, a `password` w `connect` jest puste |
+
+Gdy program nie odczytał magazynu haseł, konto `optional` się nie łączy, bo hasło mogło być zapamiętane.
 
 ### Widoki – przewodnik (od programu 0.9.20)
 
